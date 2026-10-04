@@ -24,5 +24,6 @@ the environment and deadline each check gets, the exit status of an unknown
 check, and that a test past its deadline stops with status 124.
 
 ```console
-$ bundle exec scripts/check unit scripts/version-check/tests/version_check_test.rb
+$ bundle exec scripts/check unit \
+    scripts/version-check/tests/version_check_test.rb
 ```

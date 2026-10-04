@@ -201,6 +201,17 @@ $ mise exec -- bundle exec scripts/format --check
 
 Standard formats and lints the Ruby files under `scripts/`.
 
+The shared width check reads tracked Markdown and example files. Download the
+[pinned checker][example-width-checker] and run it from the checkout with
+Python 3.11 or newer:
+
+```console
+$ python3 /path/to/check_example_width.py --root .
+```
+
+[example-width-checker]: https://raw.githubusercontent.com/libtmux/.github/bd3bae79572512da032287202d74c8da03b5967b/actions/check-example-width/check_example_width.py
+
+
 Check unstaged changes for whitespace errors:
 
 ```console

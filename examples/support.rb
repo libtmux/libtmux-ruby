@@ -29,7 +29,8 @@ module Example
         elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
         remaining = timeout - elapsed
         unless remaining.positive?
-          raise "#{stage} did not return a complete frame after #{format("%.2f", elapsed)}s#{child_state}"
+          message = "#{stage} did not return a complete frame"
+          raise "#{message} after #{format("%.2f", elapsed)}s#{child_state}"
         end
 
         case (
@@ -42,7 +43,8 @@ module Example
         when :wait_readable
           @io.wait_readable(remaining)
         when nil
-          raise "#{stage} closed before returning a complete frame#{child_state}"
+          message = "#{stage} closed before returning a complete frame"
+          raise "#{message}#{child_state}"
         else
           @buffer << chunk
         end

@@ -301,7 +301,8 @@ LibTmux::Server.start do |server|
     )
   puts "success: #{group.success?}"
   puts "steps: #{group.steps.map { |step| step.fetch(:outcome) }.join(", ")}"
-  puts "@before: #{server.options(scope: :session).get("@before").as(:string)}"
+  before = server.options(scope: :session).get("@before").as(:string)
+  puts "@before: #{before}"
 end
 ```
 <!-- /example -->

@@ -99,7 +99,11 @@ A client that reads a JSON configuration, such as Claude Desktop's
   "mcpServers": {
     "tmux": {
       "command": "libtmux-mcp",
-      "args": ["--socket-name", "agent", "--start-session", "work", "--endpoint", "dev"]
+      "args": [
+        "--socket-name", "agent",
+        "--start-session", "work",
+        "--endpoint", "dev"
+      ]
     }
   }
 }

@@ -224,8 +224,9 @@ Example.run("mcp_protocol") do |server|
     *enrollment_arguments
   ) do |input, output, errors, process|
     reader = Example::FrameReader.new(output, child: process)
+    response_timeout = Example::MCP_RESPONSE_TIMEOUT
     request =
-      lambda do |id, method, params = {}, timeout: Example::MCP_RESPONSE_TIMEOUT|
+      lambda do |id, method, params = {}, timeout: response_timeout|
         input.write(
           JSON.generate(
             { jsonrpc: "2.0", id: id, method: method, params: params }
