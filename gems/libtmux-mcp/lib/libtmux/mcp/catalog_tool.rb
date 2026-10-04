@@ -32,8 +32,12 @@ module LibTmux
           unless (arguments.keys - fields).empty?
             return "Unexpected property. Use #{fields.join(", ")}."
           end
-          return "Provide entity or cursor." unless arguments.key?("entity") || arguments.key?("cursor")
-          return "Provide cursor alone to continue a capture." if arguments.key?("cursor") && arguments.size > 1
+          unless arguments.key?("entity") || arguments.key?("cursor")
+            return "Provide entity or cursor."
+          end
+          if arguments.key?("cursor") && arguments.size > 1
+            return "Provide cursor alone to continue a capture."
+          end
 
           @input_diagnostics ||= JSONSchemer.schema(@input_definition, format: false)
           issue = @input_diagnostics.validate(arguments).first
@@ -48,9 +52,12 @@ module LibTmux
 
           schema = issue.fetch("schema")
           case issue.fetch("type")
-          when "enum" then "#{pointer} must be one of #{schema.fetch("enum").join(", ")}."
-          when "minimum" then "#{pointer} must be at least #{schema.fetch("minimum")}."
-          when "maximum" then "#{pointer} must be at most #{schema.fetch("maximum")}."
+          when "enum"
+            "#{pointer} must be one of #{schema.fetch("enum").join(", ")}."
+          when "minimum"
+            "#{pointer} must be at least #{schema.fetch("minimum")}."
+          when "maximum"
+            "#{pointer} must be at most #{schema.fetch("maximum")}."
           else
             if issue["x-error"] || issue["i18n"]
               "#{pointer} must match the advertised schema."

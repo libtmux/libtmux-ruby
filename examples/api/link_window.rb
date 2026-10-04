@@ -10,8 +10,8 @@ begin
     session.link_window(window.ref, index: 4)
     session.link_window(window.ref, index: 9)
     links = session.list_window_links
-    puts "indexes: #{links.map(&:index).join(', ')}"
-    puts "windows: #{links.map { |link| link.window.id }.uniq.join(', ')}"
+    puts "indexes: #{links.map(&:index).join(", ")}"
+    puts "windows: #{links.map { |link| link.window.id }.uniq.join(", ")}"
   end
   # docs:end main
 rescue StandardError => error

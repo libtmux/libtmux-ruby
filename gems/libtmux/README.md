@@ -66,18 +66,22 @@ window with its panes:
 ```ruby
 require "libtmux"
 
-snapshot = LibTmux::Server.start do |server|
-  session = server.new_session(
-    name: "work", window_name: "main", command: ["/bin/cat"]
-  )
-  window = session.new_window(name: "logs", command: ["/bin/cat"])
-  window.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
+snapshot =
+  LibTmux::Server.start do |server|
+    session =
+      server.new_session(
+        name: "work",
+        window_name: "main",
+        command: ["/bin/cat"]
+      )
+    window = session.new_window(name: "logs", command: ["/bin/cat"])
+    window.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
 
-  server.snapshot
-end
+    server.snapshot
+  end
 
 snapshot.windows.each do |window|
-  puts "#{window.name}: #{window.panes.map(&:id).join(', ')}"
+  puts "#{window.name}: #{window.panes.map(&:id).join(", ")}"
 end
 ```
 <!-- /example -->
@@ -118,7 +122,7 @@ LibTmux::Server.start do |server|
   server.new_session(name: "work", command: ["/bin/cat"])
   server.new_session(name: "logs", command: ["/bin/cat"])
   sessions = server.list_sessions
-  puts "sessions: #{sessions.map(&:id).sort.join(', ')}"
+  puts "sessions: #{sessions.map(&:id).sort.join(", ")}"
 end
 ```
 <!-- /example -->
@@ -143,15 +147,19 @@ make no tmux calls:
 ```ruby
 require "libtmux"
 
-snapshot = LibTmux::Server.start do |server|
-  session = server.new_session(
-    name: "work", window_name: "main", command: ["/bin/cat"]
-  )
-  window = session.new_window(name: "logs", command: ["/bin/cat"])
-  window.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
+snapshot =
+  LibTmux::Server.start do |server|
+    session =
+      server.new_session(
+        name: "work",
+        window_name: "main",
+        command: ["/bin/cat"]
+      )
+    window = session.new_window(name: "logs", command: ["/bin/cat"])
+    window.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
 
-  server.snapshot
-end
+    server.snapshot
+  end
 
 panes = snapshot.panes
 active_ids = panes.where(active: true).map(&:id)
@@ -161,8 +169,8 @@ panes_by_window = panes.group_by { |pane| pane.window.name }
 logs = snapshot.windows.one(name: "logs")
 missing = snapshot.windows.one_or_nil(name: "missing")
 
-puts "active: #{active_ids.join(', ')}"
-puts "wide: #{wide_panes.map(&:id).join(', ')}"
+puts "active: #{active_ids.join(", ")}"
+puts "wide: #{wide_panes.map(&:id).join(", ")}"
 puts "logs panes: #{logs.panes.length}"
 puts "missing: #{missing.inspect}"
 ```
@@ -195,14 +203,15 @@ fields match `where:`. This program also uses the snapshot queries above:
 require "libtmux"
 
 LibTmux::Server.start do |server|
-  work = server.new_session(name: "work", command: ["/bin/cat"], receipt: true)
+  work =
+    server.new_session(name: "work", command: ["/bin/cat"], receipt: true)
   server.new_session(name: "logs", command: ["/bin/cat"])
   snapshot = server.snapshot
   session = snapshot.sessions.where(name: "work").one
   puts "matching session: #{session.name}"
   missing = snapshot.sessions.one_or_nil(name: "missing")
   puts "missing session: #{missing.nil?}"
-  panes = server.search_panes(where: {id: work.pane.id})
+  panes = server.search_panes(where: { id: work.pane.id })
   puts "matching pane: #{panes.one.id}"
 end
 ```
@@ -227,11 +236,11 @@ require "libtmux"
 
 LibTmux::Server.start do |server|
   server.new_session(name: "work", command: ["/bin/cat"])
-  criteria = {active: true}
+  criteria = { active: true }
   plan = server.explain_panes(where: criteria)
   puts "tmux reads: #{plan.fetch(:capture)}"
-  puts "tmux filters: #{plan.fetch(:pushed) || 'nothing'}"
-  puts "Ruby filters: #{plan.fetch(:residual).fetch('where').keys.join(', ')}"
+  puts "tmux filters: #{plan.fetch(:pushed) || "nothing"}"
+  puts "Ruby filters: #{plan.fetch(:residual).fetch("where").keys.join(", ")}"
   puts "matching panes: #{server.search_panes(where: criteria).length}"
 end
 ```
@@ -261,9 +270,13 @@ effective name from a snapshot.
 require "libtmux"
 
 LibTmux::Server.start do |server|
-  created = server.new_session(
-    name: "work", window_name: "main", command: ["/bin/cat"], receipt: true
-  )
+  created =
+    server.new_session(
+      name: "work",
+      window_name: "main",
+      command: ["/bin/cat"],
+      receipt: true
+    )
   ref = created.entity.ref
   puts "session: #{ref.id}"
   puts "name: #{server.session(ref).snapshot.name}"
@@ -361,9 +374,8 @@ RUBY
 
 LibTmux::Server.start do |server|
   server.options(scope: :window).set("remain-on-exit", true)
-  pane = server.new_session(
-    name: "greeting", command: command, receipt: true
-  ).pane
+  pane =
+    server.new_session(name: "greeting", command: command, receipt: true).pane
 
   wait_until("CLI did not prompt for a name") do |remaining|
     lines = pane.capture(timeout: remaining).text.lines(chomp: true)
@@ -372,15 +384,19 @@ LibTmux::Server.start do |server|
   pane.send_text("Ada")
   pane.send_keys("Enter")
 
-  status = wait_until("CLI did not report an exit status") do |remaining|
-    state = pane.snapshot(timeout: remaining)
-    state.dead_status if state.dead?
-  end
+  status =
+    wait_until("CLI did not report an exit status") do |remaining|
+      state = pane.snapshot(timeout: remaining)
+      state.dead_status if state.dead?
+    end
   raise "CLI exited with status #{status}" unless status == 0
 
-  greeting = pane.capture(start: "-").text.lines(chomp: true).find do |line|
-    line == "Hello, Ada!"
-  end
+  greeting =
+    pane
+      .capture(start: "-")
+      .text
+      .lines(chomp: true)
+      .find { |line| line == "Hello, Ada!" }
   raise "CLI did not greet Ada" unless greeting
   puts greeting
 end
@@ -449,14 +465,22 @@ program = <<~'RUBY'
 RUBY
 
 LibTmux::Server.start do |server|
-  pane = server.new_session(name: "reply", command: [Gem.ruby, "-e", program],
-    receipt: true).pane
+  pane =
+    server.new_session(
+      name: "reply",
+      command: [Gem.ruby, "-e", program],
+      receipt: true
+    ).pane
   pane.send_text("green")
   pane.send_keys("Enter")
 
   reply = "Reply from the fixture"
   result = pane.wait_for_text(reply)
-  puts result.text.lines(chomp: true).map(&:rstrip).find { |line| line == reply }
+  puts result
+         .text
+         .lines(chomp: true)
+         .map(&:rstrip)
+         .find { |line| line == reply }
 end
 ```
 <!-- /example -->
@@ -528,12 +552,16 @@ require "libtmux"
 LibTmux::Server.start do |server|
   server.new_session(name: "work", command: ["/bin/cat"])
   cancellation = LibTmux::Cancellation.new
-  waiting = Thread.new do
-    server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"],
-      timeout: 5, cancel: cancellation)
-  rescue LibTmux::Cancelled => error
-    error
-  end
+  waiting =
+    Thread.new do
+      server.run(
+        %w[wait-for -S ready ; wait-for held],
+        timeout: 5,
+        cancel: cancellation
+      )
+    rescue LibTmux::Cancelled => error
+      error
+    end
   server.wait_for("ready", timeout: 5)
   cancellation.cancel
   failure = waiting.value
@@ -583,8 +611,8 @@ LibTmux::Server.start do |server|
   session.link_window(window.ref, index: 4)
   session.link_window(window.ref, index: 9)
   links = session.list_window_links
-  puts "indexes: #{links.map(&:index).join(', ')}"
-  puts "windows: #{links.map { |link| link.window.id }.uniq.join(', ')}"
+  puts "indexes: #{links.map(&:index).join(", ")}"
+  puts "windows: #{links.map { |link| link.window.id }.uniq.join(", ")}"
 end
 ```
 <!-- /example -->
@@ -625,7 +653,7 @@ LibTmux::Server.start do |server|
   puts "history-limit: #{limit.as(:integer)}"
   puts "inherited: #{limit.inherited?}"
   session.hooks.set("after-new-window", command: "display-message created")
-  puts "hook: #{session.hooks.get('after-new-window').as(:string)}"
+  puts "hook: #{session.hooks.get("after-new-window").as(:string)}"
 end
 ```
 <!-- /example -->
@@ -723,14 +751,17 @@ require "libtmux"
 
 LibTmux::Server.start do |server|
   server.new_session(name: "work", command: ["/bin/cat"])
-  group = server.run_group([
-    ["set-option", "-g", "@before", "kept"],
-    ["select-pane", "-t", "%4294967294"],
-    ["set-option", "-g", "@after", "never run"]
-  ])
+  group =
+    server.run_group(
+      [
+        %w[set-option -g @before kept],
+        %w[select-pane -t %4294967294],
+        ["set-option", "-g", "@after", "never run"]
+      ]
+    )
   puts "success: #{group.success?}"
-  puts "steps: #{group.steps.map { |step| step.fetch(:outcome) }.join(', ')}"
-  puts "@before: #{server.options(scope: :session).get('@before').as(:string)}"
+  puts "steps: #{group.steps.map { |step| step.fetch(:outcome) }.join(", ")}"
+  puts "@before: #{server.options(scope: :session).get("@before").as(:string)}"
 end
 ```
 <!-- /example -->
@@ -795,9 +826,10 @@ LibTmux::Server.start do |server|
   Async do |parent|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
       refs = scope.server.list_panes.map(&:ref)
-      screens = scope.map(refs, concurrency: 2) do |ref|
-        scope.server.pane(ref).capture
-      end
+      screens =
+        scope.map(refs, concurrency: 2) do |ref|
+          scope.server.pane(ref).capture
+        end
       puts "captured panes: #{screens.length}"
       puts "all succeeded: #{screens.all?(&:success?)}"
     end

@@ -17,7 +17,8 @@ class TmuxFeaturesTest < Minitest::Test
       assert_instance_of LibTmux::Capabilities, report
       assert_equal server.tmux_version, report.version
       assert_equal fixture.tmux("display-message", "-p", '#{pid}').first.to_i, report.pid
-      assert_equal fixture.tmux("display-message", "-p", '#{start_time}').first.to_i, report.start_time
+      assert_equal fixture.tmux("display-message", "-p", '#{start_time}').first.to_i,
+                   report.start_time
       registry = LibTmux::Internal::Capabilities
       release = LibTmux::Internal::TmuxVersion.parse(report.version)
       assert_equal registry::CAPABILITIES.map(&:id), report.features.map(&:id)
@@ -68,9 +69,9 @@ class TmuxFeaturesTest < Minitest::Test
   def test_daemon_reports_reject_an_oversize_pid
     with_daemon_identity_value("pid", "12345678901") do |server|
       snapshot_error = assert_raises(LibTmux::ProtocolError) { server.snapshot }
-      assert_equal [:capture, :observed], [snapshot_error.phase, snapshot_error.delivery]
+      assert_equal %i[capture observed], [snapshot_error.phase, snapshot_error.delivery]
       report_error = assert_raises(LibTmux::ProtocolError) { server.capabilities }
-      assert_equal [:decode, :observed], [report_error.phase, report_error.delivery]
+      assert_equal %i[decode observed], [report_error.phase, report_error.delivery]
     end
   end
 
@@ -79,13 +80,17 @@ class TmuxFeaturesTest < Minitest::Test
       session = server.list_sessions.first
       if control_supported?(server)
         server.open_control(session: session.ref) do |control|
-          assert_equal "ready\n", control.exchange("display-message -p ready", timeout: 0.5).blocks.last.body
+          assert_equal "ready\n",
+                       control.exchange("display-message -p ready", timeout: 0.5).blocks.last.body
         end
       else
         refute require_control_support(server, session)
         Async do |parent|
           LibTmux::Async.open(parent: parent, server: server) do |scope|
-            error = assert_raises(LibTmux::UnsupportedFeatureError) { scope.server.open_control(session: session.ref) }
+            error =
+              assert_raises(LibTmux::UnsupportedFeatureError) do
+                scope.server.open_control(session: session.ref)
+              end
             assert_equal :not_sent, error.delivery
           end
         end.wait
@@ -107,13 +112,15 @@ class TmuxFeaturesTest < Minitest::Test
       server.write_buffer(name: "target", data: "target")
       before = server.list_buffers.map { |buffer| buffer.fetch(:name) }.sort
       if release_before?(server, 3, 4)
-        [-> { server.delete_buffer("target") },
+        [
+          -> { server.delete_buffer("target") },
           -> { server.run(%w[delete-buffer -b target]) },
           -> { server.run(%w[deleteb -b target]) },
           -> { server.run(%w[set-option -g @x 1 ; delete-buffer -b target]) },
-          -> { server.run(%w[set-buffer -b target -n renamed]) }].each do |attempt|
+          -> { server.run(%w[set-buffer -b target -n renamed]) }
+        ].each do |attempt|
           error = assert_raises(LibTmux::UnsupportedFeatureError) { attempt.call }
-          assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+          assert_equal %i[not_sent admission], [error.delivery, error.phase]
           assert_match(/requires tmux 3\.4 or newer/, error.message)
         end
         assert_equal before, server.list_buffers.map { |buffer| buffer.fetch(:name) }.sort
@@ -136,10 +143,13 @@ class TmuxFeaturesTest < Minitest::Test
     routes = {
       "LibTmux::Server#delete_buffer" => ->(target) { target.delete_buffer("target") },
       "LibTmux::Server#run" => ->(target) { target.run(%w[delete-buffer -b target]) },
-      "LibTmux::Server#run_group" => ->(target) { target.run_group([%w[display-message -p x], %w[delete-buffer -b target]]) }
+      "LibTmux::Server#run_group" => ->(target) do
+        target.run_group([%w[display-message -p x], %w[delete-buffer -b target]])
+      end
     }
     named = LibTmux::Internal::Capabilities.capability("buffer-delete-named").apis
-    assert_equal named.map { |name| name.sub("LibTmux::Async::", "LibTmux::") }.uniq.sort, routes.keys.sort
+    assert_equal named.map { |name| name.sub("LibTmux::Async::", "LibTmux::") }.uniq.sort,
+                 routes.keys.sort
     with_server do |server, _fixture|
       server.write_buffer(name: "target", data: "target")
       Async do |parent|
@@ -149,7 +159,7 @@ class TmuxFeaturesTest < Minitest::Test
             attempt = routes.fetch(name.sub("LibTmux::Async::", "LibTmux::"))
             if release_before?(server, 3, 4)
               error = assert_raises(LibTmux::UnsupportedFeatureError, name) { attempt.call(target) }
-              assert_equal [:not_sent, :admission], [error.delivery, error.phase], name
+              assert_equal %i[not_sent admission], [error.delivery, error.phase], name
             else
               attempt.call(target)
               server.write_buffer(name: "target", data: "target")
@@ -164,16 +174,25 @@ class TmuxFeaturesTest < Minitest::Test
   def test_break_out_names_the_window_and_reads_back_a_sole_pane
     with_server do |server, fixture|
       home = server.list_sessions.first
-      pane = home.list_windows.first.list_panes.first.split(direction: :vertical, command: ["/bin/cat"])
+      pane =
+        home.list_windows.first.list_panes.first.split(direction: :vertical, command: ["/bin/cat"])
       window = pane.break_out(session: home.ref, name: "broken")
-      assert_equal "broken", fixture.tmux("display-message", "-p", "-t", window.id, '#{window_name}').first.strip
+      assert_equal "broken",
+                   fixture
+                     .tmux("display-message", "-p", "-t", window.id, '#{window_name}')
+                     .first
+                     .strip
       assert_equal [pane.id], window.list_panes.map(&:id)
 
       other = server.new_session(name: "other", command: ["/bin/cat"])
       second = other.new_window(name: "solo", command: ["/bin/cat"])
       sole = second.list_panes.first
       moved = sole.break_out(session: home.ref, name: "relocated")
-      assert_equal "relocated", fixture.tmux("display-message", "-p", "-t", moved.id, '#{window_name}').first.strip
+      assert_equal "relocated",
+                   fixture
+                     .tmux("display-message", "-p", "-t", moved.id, '#{window_name}')
+                     .first
+                     .strip
       assert_includes moved.list_panes.map(&:id), sole.id
     end
   end
@@ -182,7 +201,15 @@ class TmuxFeaturesTest < Minitest::Test
   # and read-back reads that used it ran a user's hook as a side effect.
   def test_identity_and_readback_reads_fire_no_display_message_hook
     with_server do |server, fixture|
-      assert fixture.tmux("set-hook", "-g", "after-display-message", "set-option -g @hook-display fired ; wait-for -S hook-display").last.success?
+      assert fixture
+               .tmux(
+                 "set-hook",
+                 "-g",
+                 "after-display-message",
+                 "set-option -g @hook-display fired ; wait-for -S hook-display"
+               )
+               .last
+               .success?
       snapshot = server.snapshot
       assert_equal snapshot.server_info.fetch(:version), server.capabilities.version
       assert_equal server.__send__(:tmux_release).text, snapshot.server_info.fetch(:version)
@@ -202,8 +229,11 @@ class TmuxFeaturesTest < Minitest::Test
       pane = server.list_panes.first.split(direction: :vertical, command: ["/bin/cat"])
       windows = server.list_windows.map(&:id)
       if exact_release?(server, 3, 7)
-        error = assert_raises(LibTmux::UnsupportedFeatureError) { server.run(["break-pane", "-d", "-s", pane.id]) }
-        assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+        error =
+          assert_raises(LibTmux::UnsupportedFeatureError) do
+            server.run(["break-pane", "-d", "-s", pane.id])
+          end
+        assert_equal %i[not_sent admission], [error.delivery, error.phase]
         assert_equal windows, server.list_windows.map(&:id)
       else
         assert server.run(["break-pane", "-d", "-s", pane.id]).success?
@@ -223,11 +253,15 @@ class TmuxFeaturesTest < Minitest::Test
         lines = ["break-pane", "breakp -d", "break-p", "display-message -p ok ; break-pane"]
         if exact_release?(server, 3, 7)
           lines.each do |line|
-            error = assert_raises(LibTmux::UnsupportedFeatureError, line) { control.exchange(line, timeout: 1) }
-            assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+            error =
+              assert_raises(LibTmux::UnsupportedFeatureError, line) do
+                control.exchange(line, timeout: 1)
+              end
+            assert_equal %i[not_sent admission], [error.delivery, error.phase]
           end
           assert_equal windows, server.list_windows.map(&:id)
-          assert_equal "alive\n", control.exchange("display-message -p alive", timeout: 1).blocks.last.body
+          assert_equal "alive\n",
+                       control.exchange("display-message -p alive", timeout: 1).blocks.last.body
         else
           control.exchange("break-pane -d", timeout: 1)
           assert_equal windows.length + 1, server.list_windows.length
@@ -245,11 +279,17 @@ class TmuxFeaturesTest < Minitest::Test
 
       Async do |parent|
         LibTmux::Async.open(parent: parent, server: server) do |scope|
-          scope.server.open_control(session: session.ref) do |control|
-            error = assert_raises(LibTmux::UnsupportedFeatureError) { control.exchange("break-pane", timeout: 1) }
-            assert_equal [:not_sent, :admission], [error.delivery, error.phase]
-            assert_equal "alive\n", control.exchange("display-message -p alive", timeout: 1).blocks.last.body
-          end
+          scope
+            .server
+            .open_control(session: session.ref) do |control|
+              error =
+                assert_raises(LibTmux::UnsupportedFeatureError) do
+                  control.exchange("break-pane", timeout: 1)
+                end
+              assert_equal %i[not_sent admission], [error.delivery, error.phase]
+              assert_equal "alive\n",
+                           control.exchange("display-message -p alive", timeout: 1).blocks.last.body
+            end
         end
       end.wait
       assert fixture.tmux("has-session", "-t", "fixture").last.success?
@@ -261,13 +301,21 @@ class TmuxFeaturesTest < Minitest::Test
       session = server.list_sessions.first
       sessions = server.list_sessions.map(&:id)
       windows = server.list_windows.map(&:id)
-      raw = [%w[new-session -d -s a.b], %w[new -d -s c:d], %w[new-window -d -n a.b], %w[neww -d -n c:d],
-        ["rename-window", "-t", session.id, "a.b"], ["renamew", "-t", session.id, "a.b"],
-        ["rename-session", "-t", session.id, "a.b"], ["rename", "-t", session.id, "c:d"]]
+      raw = [
+        %w[new-session -d -s a.b],
+        %w[new -d -s c:d],
+        %w[new-window -d -n a.b],
+        %w[neww -d -n c:d],
+        ["rename-window", "-t", session.id, "a.b"],
+        ["renamew", "-t", session.id, "a.b"],
+        ["rename-session", "-t", session.id, "a.b"],
+        ["rename", "-t", session.id, "c:d"]
+      ]
       if exact_release?(server, 3, 7)
         raw.each do |argv|
-          error = assert_raises(LibTmux::UnsupportedFeatureError, argv.join(" ")) { server.run(argv) }
-          assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+          error =
+            assert_raises(LibTmux::UnsupportedFeatureError, argv.join(" ")) { server.run(argv) }
+          assert_equal %i[not_sent admission], [error.delivery, error.phase]
         end
         assert_equal sessions, server.list_sessions.map(&:id)
         assert_equal windows, server.list_windows.map(&:id)
@@ -283,9 +331,14 @@ class TmuxFeaturesTest < Minitest::Test
       names = %w[item.v2 item:v2]
       if exact_release?(server, 3, 7)
         names.each do |name|
-          error = assert_raises(LibTmux::UnsupportedFeatureError) { server.new_session(name: name, command: ["/bin/cat"]) }
-          assert_equal [:not_sent, :admission], [error.delivery, error.phase]
-          assert_raises(LibTmux::UnsupportedFeatureError) { server.list_sessions.first.rename(name) }
+          error =
+            assert_raises(LibTmux::UnsupportedFeatureError) do
+              server.new_session(name: name, command: ["/bin/cat"])
+            end
+          assert_equal %i[not_sent admission], [error.delivery, error.phase]
+          assert_raises(LibTmux::UnsupportedFeatureError) do
+            server.list_sessions.first.rename(name)
+          end
           _, error, status = fixture.tmux("new-session", "-d", "-s", name, "/bin/cat")
           refute status.success?
           assert_includes error, "invalid session name: #{name}"
@@ -296,16 +349,18 @@ class TmuxFeaturesTest < Minitest::Test
         if release < LibTmux::Internal::TmuxVersion.parse("3.7")
           session = server.new_session(name: names.first, command: ["/bin/cat"])
           assert_session_name(server, fixture, session.ref, "item_v2")
-          collision = assert_raises(LibTmux::CommandError) do
-            server.new_session(name: names.last, command: ["/bin/cat"])
-          end
+          collision =
+            assert_raises(LibTmux::CommandError) do
+              server.new_session(name: names.last, command: ["/bin/cat"])
+            end
           assert_includes collision.result.stderr, "duplicate session: item_v2"
         else
-          refs = names.map do |name|
-            session = server.new_session(name: name, command: ["/bin/cat"])
-            assert_session_name(server, fixture, session.ref, name)
-            session.ref
-          end
+          refs =
+            names.map do |name|
+              session = server.new_session(name: name, command: ["/bin/cat"])
+              assert_session_name(server, fixture, session.ref, name)
+              session.ref
+            end
           refute_equal refs.first, refs.last
         end
       end
@@ -317,10 +372,14 @@ class TmuxFeaturesTest < Minitest::Test
   def test_percentage_splits_use_the_portable_size_flag_and_raw_p_is_refused_on_3_4
     with_server do |server, _fixture|
       pane = server.list_panes.first
-      assert_kind_of LibTmux::Pane, pane.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
+      assert_kind_of LibTmux::Pane,
+                     pane.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
       panes = server.list_panes.length
       if exact_release?(server, 3, 4)
-        error = assert_raises(LibTmux::UnsupportedFeatureError) { server.run(["split-window", "-d", "-p", "30", "-t", pane.id]) }
+        error =
+          assert_raises(LibTmux::UnsupportedFeatureError) do
+            server.run(["split-window", "-d", "-p", "30", "-t", pane.id])
+          end
         assert_equal :not_sent, error.delivery
         assert_equal panes, server.list_panes.length
       else
@@ -334,8 +393,11 @@ class TmuxFeaturesTest < Minitest::Test
     with_server do |server, fixture|
       window = server.list_windows.first
       if release_before?(server, 3, 4)
-        ["garbage", "zzzz,0x0"].each do |layout|
-          error = assert_raises(LibTmux::UnsupportedFeatureError) { server.run(["select-layout", "-t", window.id, layout]) }
+        %w[garbage zzzz,0x0].each do |layout|
+          error =
+            assert_raises(LibTmux::UnsupportedFeatureError) do
+              server.run(["select-layout", "-t", window.id, layout])
+            end
           assert_equal :not_sent, error.delivery
           assert_raises(ArgumentError) { window.select_layout(layout) }
         end
@@ -357,19 +419,31 @@ class TmuxFeaturesTest < Minitest::Test
         error = assert_raises(LibTmux::UnsupportedFeatureError) { window.select_layout(json) }
         assert_equal :not_sent, error.delivery
         assert_match(/JSON layouts require tmux 3\.8 or newer/, error.message)
-        raw = assert_raises(LibTmux::UnsupportedFeatureError) { server.run(["select-layout", "-t", window.id, json]) }
+        raw =
+          assert_raises(LibTmux::UnsupportedFeatureError) do
+            server.run(["select-layout", "-t", window.id, json])
+          end
         assert_equal :not_sent, raw.delivery
         if server.supports_control?
           layout = fixture.tmux("display-message", "-p", "-t", window.id, "\#{window_layout}").first
           server.open_control(session: server.list_sessions.first.ref) do |control|
             line = "select-layout -t #{window.id} #{json}"
-            error = assert_raises(LibTmux::UnsupportedFeatureError) { control.exchange(line, timeout: 1) }
-            assert_equal [:not_sent, :admission], [error.delivery, error.phase]
-            assert_equal layout, fixture.tmux("display-message", "-p", "-t", window.id, "\#{window_layout}").first
+            error =
+              assert_raises(LibTmux::UnsupportedFeatureError) { control.exchange(line, timeout: 1) }
+            assert_equal %i[not_sent admission], [error.delivery, error.phase]
+            assert_equal layout,
+                         fixture.tmux(
+                           "display-message",
+                           "-p",
+                           "-t",
+                           window.id,
+                           "\#{window_layout}"
+                         ).first
           end
         end
       else
-        saved = fixture.tmux("display-message", "-p", "-t", window.id, "\#{window_layout}").first.strip
+        saved =
+          fixture.tmux("display-message", "-p", "-t", window.id, "\#{window_layout}").first.strip
         assert saved.start_with?("{"), saved
         assert window.select_layout(saved).success?
       end
@@ -389,7 +463,8 @@ class TmuxFeaturesTest < Minitest::Test
           assert_equal :not_sent, error.delivery
         end
       else
-        refute server.run(%w[refresh-client -l]).success?, "with no client tmux reports no current client"
+        refute server.run(%w[refresh-client -l]).success?,
+               "with no client tmux reports no current client"
       end
       assert fixture.tmux("has-session", "-t", "fixture").last.success?
     end
@@ -400,21 +475,30 @@ class TmuxFeaturesTest < Minitest::Test
   def with_daemon_identity_value(field, value)
     LibTmuxTest::TmuxFixture.open do |fixture|
       wrapper = File.join(File.dirname(fixture.socket_path), "identity-tmux")
-      LibTmuxTest::StubExecutable.write(wrapper, <<~'RUBY', CLIENT: fixture.executable, FIELD: field, VALUE: value)
+      LibTmuxTest::StubExecutable.write(
+        wrapper,
+        <<~'RUBY',
         arguments = ARGV.map do |argument|
           argument.start_with?("libtmux-identity-") ? argument.gsub("\#{#{FIELD}}", VALUE) : argument
         end
         exec CLIENT, *arguments
       RUBY
-      LibTmux::Server.open(socket_path: fixture.socket_path, executable: wrapper) { |server| yield server }
+        CLIENT: fixture.executable,
+        FIELD: field,
+        VALUE: value
+      )
+      LibTmux::Server.open(socket_path: fixture.socket_path, executable: wrapper) do |server|
+        yield server
+      end
     end
   end
 
   def with_server
     LibTmuxTest::TmuxFixture.open do |fixture|
-      LibTmux::Server.open(socket_path: fixture.socket_path, executable: fixture.executable) do |server|
-        yield server, fixture
-      end
+      LibTmux::Server.open(
+        socket_path: fixture.socket_path,
+        executable: fixture.executable
+      ) { |server| yield server, fixture }
     end
   end
 

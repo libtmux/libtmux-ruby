@@ -6,16 +6,21 @@ begin
   require "rbconfig"
 
   command = [
-    RbConfig.ruby, "-e", "warn ARGV.fetch(0); exit 7",
+    RbConfig.ruby,
+    "-e",
+    "warn ARGV.fetch(0); exit 7",
     "Migration stopped: café table missing"
   ]
 
   result = LibTmux.run_program(command)
-  diagnostic = result.screen.lines(chomp: true).find do |line|
-    line.start_with?("Migration stopped:")
+  diagnostic =
+    result
+      .screen
+      .lines(chomp: true)
+      .find { |line| line.start_with?("Migration stopped:") }
+  unless result.exit_status == 7 && diagnostic
+    raise "Expected a migration failure with a diagnostic"
   end
-  raise "Expected a migration failure with a diagnostic" unless
-    result.exit_status == 7 && diagnostic
 
   puts "Exit #{result.exit_status}. #{diagnostic}"
   # docs:end main

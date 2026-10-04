@@ -21,10 +21,18 @@ class ChangelogTest < Minitest::Test
 
       lines = outside_fences(File.read(path))
       problems = []
-      problems << "#{name}: does not open with its own name" unless lines.include?("Notable changes to `#{name}`.")
-      problems << "#{name}: has no unreleased section" unless lines.any? { |line| line.match?(/\A## \S+ \(unreleased\)\z/) }
-      problems << "#{name}: gemspec does not ship CHANGELOG.md" unless spec_files(File.join(directory, "#{name}.gemspec")).include?("CHANGELOG.md")
-      problems << "#{name}: README does not link CHANGELOG.md" unless File.read(File.join(directory, "README.md")).include?("](CHANGELOG.md)")
+      unless lines.include?("Notable changes to `#{name}`.")
+        problems << "#{name}: does not open with its own name"
+      end
+      unless lines.any? { |line| line.match?(/\A## \S+ \(unreleased\)\z/) }
+        problems << "#{name}: has no unreleased section"
+      end
+      unless spec_files(File.join(directory, "#{name}.gemspec")).include?("CHANGELOG.md")
+        problems << "#{name}: gemspec does not ship CHANGELOG.md"
+      end
+      unless File.read(File.join(directory, "README.md")).include?("](CHANGELOG.md)")
+        problems << "#{name}: README does not link CHANGELOG.md"
+      end
       problems
     end
   end
@@ -40,11 +48,13 @@ class ChangelogTest < Minitest::Test
 
   def outside_fences(text)
     fenced = false
-    text.lines(chomp: true).reject do |line|
-      toggled = line.match?(/\A {0,3}(```|~~~)/)
-      fenced = !fenced if toggled
-      toggled || fenced
-    end
+    text
+      .lines(chomp: true)
+      .reject do |line|
+        toggled = line.match?(/\A {0,3}(```|~~~)/)
+        fenced = !fenced if toggled
+        toggled || fenced
+      end
   end
 
   def test_every_gem_keeps_a_changelog_it_ships_and_links
@@ -60,7 +70,10 @@ class ChangelogTest < Minitest::Test
 
   def test_another_gems_changelog_is_reported
     with_copy do |root|
-      FileUtils.cp(File.join(root, "gems/libtmux/CHANGELOG.md"), File.join(root, "gems/libtmux-mcp/CHANGELOG.md"))
+      FileUtils.cp(
+        File.join(root, "gems/libtmux/CHANGELOG.md"),
+        File.join(root, "gems/libtmux-mcp/CHANGELOG.md")
+      )
       assert_equal ["libtmux-mcp: does not open with its own name"], shortfalls(root)
     end
   end
@@ -70,7 +83,10 @@ class ChangelogTest < Minitest::Test
       path = File.join(root, "gems/libtmux-async/CHANGELOG.md")
       File.write(path, File.read(path).sub(/^## \S+ \(unreleased\)$/, "## 9.9.9 (2026-01-01)"))
       assert_equal ["libtmux-async: has no unreleased section"], shortfalls(root)
-      File.write(path, "Notable changes to `libtmux-async`.\n\n```markdown\n## 0.1.2 (unreleased)\n```\n")
+      File.write(
+        path,
+        "Notable changes to `libtmux-async`.\n\n```markdown\n## 0.1.2 (unreleased)\n```\n"
+      )
       assert_equal ["libtmux-async: has no unreleased section"], shortfalls(root)
     end
   end
@@ -101,7 +117,9 @@ class ChangelogTest < Minitest::Test
         %W[CHANGELOG.md README.md #{name}.gemspec].each do |file|
           FileUtils.cp(File.join(ROOT, "gems", name, file), File.join(root, "gems", name, file))
         end
-        FileUtils.cp_r(File.join(ROOT, "gems", name, "lib"), File.join(root, "gems", name, "lib")) if File.directory?(File.join(ROOT, "gems", name, "lib"))
+        if File.directory?(File.join(ROOT, "gems", name, "lib"))
+          FileUtils.cp_r(File.join(ROOT, "gems", name, "lib"), File.join(root, "gems", name, "lib"))
+        end
       end
       yield root
     end

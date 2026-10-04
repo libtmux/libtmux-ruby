@@ -7,7 +7,8 @@ module LibTmux
   module MCP
     class CLI
       # The tmux server --start-session asked for did not come up.
-      class StartError < StandardError; end
+      class StartError < StandardError
+      end
       private_constant :StartError
 
       SESSION_NAME = /\A[A-Za-z0-9][A-Za-z0-9_-]{0,127}\z/
@@ -18,11 +19,25 @@ module LibTmux
       end
 
       def initialize(arguments, input, output, error, environment = ENV)
-        @arguments, @input, @output, @error, @environment = arguments.dup, input, output, error, environment
-        @options = {endpoint_name: "local", executable: "tmux", tools: Catalog::READ_ONLY.dup,
-          timeout: 5.0, concurrency: 4, max_requests: 32, max_frame_bytes: 1 << 20,
-          max_output_bytes: 1 << 22, max_response_bytes: 1 << 20,
-          enrollments: [], enrollment_timeout: 60.0}
+        @arguments, @input, @output, @error, @environment =
+          arguments.dup,
+          input,
+          output,
+          error,
+          environment
+        @options = {
+          endpoint_name: "local",
+          executable: "tmux",
+          tools: Catalog::READ_ONLY.dup,
+          timeout: 5.0,
+          concurrency: 4,
+          max_requests: 32,
+          max_frame_bytes: 1 << 20,
+          max_output_bytes: 1 << 22,
+          max_response_bytes: 1 << 20,
+          enrollments: [],
+          enrollment_timeout: 60.0
+        }
         @setup_files, @enrollment_tasks = [], []
       end
       private_class_method :new
@@ -44,15 +59,24 @@ module LibTmux
           rescue StartError => error
             report("MCP #{error.message}.", 1, failure: error)
           rescue StandardError => error
-            if error.is_a?(LibTmux::UnsupportedFeatureError) && error.phase == :admission && error.delivery == :not_sent
+            if error.is_a?(LibTmux::UnsupportedFeatureError) && error.phase == :admission &&
+                 error.delivery == :not_sent
               report("MCP refused to start: #{error.message}.", 1, failure: error)
             else
-              report("MCP execution failed (#{error.class}); dispatched effects may remain.", 1, failure: error)
+              report(
+                "MCP execution failed (#{error.class}); dispatched effects may remain.",
+                1,
+                failure: error
+              )
             end
           end
         end.wait
       rescue OptionParser::ParseError, ArgumentError => error
-        report(@invalid_endpoint || "Invalid arguments; use --help for supported options.", 2, failure: error)
+        report(
+          @invalid_endpoint || "Invalid arguments; use --help for supported options.",
+          2,
+          failure: error
+        )
       rescue Interrupt, LibTmux::Cancelled => error
         report("MCP interrupted; dispatched effects may remain.", 130, failure: error)
       rescue StandardError => error
@@ -66,8 +90,12 @@ module LibTmux
       def build_endpoint
         socket_path = @options[:socket_path]
         socket_path = expand_socket(socket_path) unless socket_path.nil? || socket_path.empty?
-        Endpoint.new(socket_path: socket_path, socket_name: @options[:socket_name],
-          executable: @options.fetch(:executable), environment: @environment)
+        Endpoint.new(
+          socket_path: socket_path,
+          socket_name: @options[:socket_name],
+          executable: @options.fetch(:executable),
+          environment: @environment
+        )
       rescue ArgumentError => error
         @invalid_endpoint = "Invalid arguments: #{error.message}."
         raise
@@ -77,7 +105,8 @@ module LibTmux
       def expand_socket(socket)
         File.expand_path(socket)
       rescue ArgumentError
-        raise ArgumentError, "--socket cannot be expanded to a path; its leading ~ names no home directory"
+        raise ArgumentError,
+              "--socket cannot be expanded to a path; its leading ~ names no home directory"
       end
 
       def serve(endpoint, task)
@@ -93,7 +122,10 @@ module LibTmux
               stop_started_server(endpoint, started)
             rescue Exception => error
               if failure
-                ProcessIdentity.attach_cleanup(failure, ["MCP could not stop the tmux server it started (#{error.class})"])
+                ProcessIdentity.attach_cleanup(
+                  failure,
+                  ["MCP could not stop the tmux server it started (#{error.class})"]
+                )
               else
                 failure = error
               end
@@ -113,11 +145,44 @@ module LibTmux
 
         directory = File.dirname(endpoint.socket_path)
         # tmux makes this directory itself for a socket named with -L, not for -S.
-        Dir.mkdir(directory, 0o700) if File.basename(directory) == "tmux-#{Process.uid}" && !File.exist?(directory)
-        argv = [endpoint.executable, "-S", endpoint.socket_path, "-f", File::NULL, "new-session", "-d", "-s", name]
-        result = Internal::ProcessExecutor.new.run(argv, timeout: @options.fetch(:timeout), discard_stdout: true)
-        reason = result.stderr.dup.force_encoding(Encoding::UTF_8).scrub.lines.first.to_s.gsub(/[[:cntrl:]]/, " ").strip.byteslice(0, 200).to_s.scrub
-        failure = StartError.new("could not start session #{name}: #{reason.empty? ? 'tmux started no server' : reason}")
+        if File.basename(directory) == "tmux-#{Process.uid}" && !File.exist?(directory)
+          Dir.mkdir(directory, 0o700)
+        end
+        argv = [
+          endpoint.executable,
+          "-S",
+          endpoint.socket_path,
+          "-f",
+          File::NULL,
+          "new-session",
+          "-d",
+          "-s",
+          name
+        ]
+        result =
+          Internal::ProcessExecutor.new.run(
+            argv,
+            timeout: @options.fetch(:timeout),
+            discard_stdout: true
+          )
+        reason =
+          result
+            .stderr
+            .dup
+            .force_encoding(Encoding::UTF_8)
+            .scrub
+            .lines
+            .first
+            .to_s
+            .gsub(/[[:cntrl:]]/, " ")
+            .strip
+            .byteslice(0, 200)
+            .to_s
+            .scrub
+        failure =
+          StartError.new(
+            "could not start session #{name}: #{reason.empty? ? "tmux started no server" : reason}"
+          )
         raise failure unless result.success?
 
         begin
@@ -149,7 +214,9 @@ module LibTmux
       # Stops the server this process started, and only that one: when the
       # socket now answers with another pid, the one it started is already gone.
       def stop_started_server(endpoint, pid)
-        Server.open(endpoint: endpoint) { |server| server.kill(timeout: @options.fetch(:timeout)) if server_pid(server) == pid }
+        Server.open(endpoint: endpoint) do |server|
+          server.kill(timeout: @options.fetch(:timeout)) if server_pid(server) == pid
+        end
       rescue TargetNotFoundError
         nil
       end
@@ -157,21 +224,38 @@ module LibTmux
       def serve_endpoint(endpoint, task)
         Server.open(endpoint: endpoint) do |server|
           LibTmux::Async.open(server: server, parent: task) do |scope|
-            app = Application.new(server: scope.server, endpoint_name: @options.fetch(:endpoint_name),
-              enabled_tools: @options.fetch(:tools).uniq, request_timeout: @options.fetch(:timeout),
-              max_response_bytes: @options.fetch(:max_response_bytes))
+            app =
+              Application.new(
+                server: scope.server,
+                endpoint_name: @options.fetch(:endpoint_name),
+                enabled_tools: @options.fetch(:tools).uniq,
+                request_timeout: @options.fetch(:timeout),
+                max_response_bytes: @options.fetch(:max_response_bytes)
+              )
             failure = transport = nil
             begin
               prepare_enrollments(app, scope.server, task)
-              transport = StdioTransport.new(server: app.sdk_server, parent: task, input: @input, output: @output,
-                concurrency: @options.fetch(:concurrency), max_requests: @options.fetch(:max_requests),
-                max_frame_bytes: @options.fetch(:max_frame_bytes), max_output_bytes: @options.fetch(:max_output_bytes),
-                request_timeout: @options.fetch(:timeout))
+              transport =
+                StdioTransport.new(
+                  server: app.sdk_server,
+                  parent: task,
+                  input: @input,
+                  output: @output,
+                  concurrency: @options.fetch(:concurrency),
+                  max_requests: @options.fetch(:max_requests),
+                  max_frame_bytes: @options.fetch(:max_frame_bytes),
+                  max_output_bytes: @options.fetch(:max_output_bytes),
+                  request_timeout: @options.fetch(:timeout)
+                )
               transport.run
             rescue Exception => error
               failure = error
             ensure
-              [-> { transport&.close }, -> { close_enrollments }, -> { app.close }].each do |cleanup|
+              [
+                -> { transport&.close },
+                -> { close_enrollments },
+                -> { app.close }
+              ].each do |cleanup|
                 begin
                   cleanup.call
                 rescue Exception => error
@@ -191,33 +275,50 @@ module LibTmux
       def prepare_enrollments(app, server, task)
         return if @options.fetch(:enrollments).empty?
 
-        panes = server.list_panes(timeout: @options.fetch(:timeout)).to_h { |pane| [pane.id, pane.ref] }
-        @options.fetch(:enrollments).each do |id, path|
-          reference = panes[id]
-          raise TargetNotFoundError.new("enrollment pane does not exist", phase: :admission) unless reference
-
-          invitation = app.invite_shell(reference, timeout: @options.fetch(:timeout),
-            expires_in: @options.fetch(:enrollment_timeout))
-          arguments = invitation.shell_arguments.map do |value|
-            raise ArgumentError if value.include?("\0") || value.include?("\n") || value.include?("\r")
-
-            "'#{value.gsub("'") { %q('\'') }}'"
-          end
-          owned = publish_setup_file(path, "source #{arguments.join(' ')}\n")
-          child = ::Async::Task.new(task) do
-            begin
-              app.accept_shell(invitation)
-            rescue LibTmux::Cancelled, ::Async::Cancel => error
-              diagnostic("Shell enrollment was cancelled.", failure: error) unless @enrollment_stopping
-            rescue StandardError => error
-              diagnostic("Shell enrollment failed (#{error.class}).", failure: error) unless @enrollment_stopping
-            ensure
-              remove_setup_file(owned)
+        panes =
+          server.list_panes(timeout: @options.fetch(:timeout)).to_h { |pane| [pane.id, pane.ref] }
+        @options
+          .fetch(:enrollments)
+          .each do |id, path|
+            reference = panes[id]
+            unless reference
+              raise TargetNotFoundError.new("enrollment pane does not exist", phase: :admission)
             end
+
+            invitation =
+              app.invite_shell(
+                reference,
+                timeout: @options.fetch(:timeout),
+                expires_in: @options.fetch(:enrollment_timeout)
+              )
+            arguments =
+              invitation.shell_arguments.map do |value|
+                if value.include?("\0") || value.include?("\n") || value.include?("\r")
+                  raise ArgumentError
+                end
+
+                "'#{value.gsub("'") { %q('\'') }}'"
+              end
+            owned = publish_setup_file(path, "source #{arguments.join(" ")}\n")
+            child =
+              ::Async::Task.new(task) do
+                begin
+                  app.accept_shell(invitation)
+                rescue LibTmux::Cancelled, ::Async::Cancel => error
+                  unless @enrollment_stopping
+                    diagnostic("Shell enrollment was cancelled.", failure: error)
+                  end
+                rescue StandardError => error
+                  unless @enrollment_stopping
+                    diagnostic("Shell enrollment failed (#{error.class}).", failure: error)
+                  end
+                ensure
+                  remove_setup_file(owned)
+                end
+              end
+            @enrollment_tasks << child
+            child.run
           end
-          @enrollment_tasks << child
-          child.run
-        end
       end
 
       def publish_setup_file(path, command)
@@ -255,12 +356,15 @@ module LibTmux
         errors = []
         interrupted = nil
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.5
-        actions = @enrollment_tasks.map do |child|
-          lambda do
-            child.cancel unless child.finished?
-            child.wait(timeout: [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max)
+        actions =
+          @enrollment_tasks.map do |child|
+            lambda do
+              child.cancel unless child.finished?
+              child.wait(
+                timeout: [deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max
+              )
+            end
           end
-        end
         actions.concat(@setup_files.dup.map { |owned| -> { remove_setup_file(owned) } })
         actions.each do |action|
           begin
@@ -279,61 +383,133 @@ module LibTmux
           ProcessIdentity.attach_cleanup(interrupted, errors) unless errors.empty?
           raise interrupted
         end
-        raise TransportError.new("shell setup cleanup remains pending", phase: :retire, cleanup_errors: errors) unless errors.empty?
+        unless errors.empty?
+          raise TransportError.new(
+                  "shell setup cleanup remains pending",
+                  phase: :retire,
+                  cleanup_errors: errors
+                )
+        end
 
         nil
       end
 
       def parser
-        @parser ||= OptionParser.new do |options|
-          options.banner = "Usage: libtmux-mcp [--socket PATH | --socket-name NAME] [options]"
-          options.on("--socket PATH", "Borrow the tmux server at this Unix socket",
-            "Default: LIBTMUX_SOCKET_PATH, then LIBTMUX_SOCKET, then the",
-            "server TMUX names, then tmux's default socket") { |value| @options[:socket_path] = value }
-          options.on("--socket-name NAME", "Borrow the tmux server with this socket name",
-            "Not with --socket") { |value| @options[:socket_name] = value }
-          options.on("--start-session NAME", "When no tmux server answers at the socket, start one with an",
-            "empty configuration that holds session NAME, and stop it at",
-            "exit. A server that answers is borrowed as it is") { |value| @options[:start_session] = value }
-          options.on("--keep", "With --start-session, leave the server it started running at exit") { @options[:keep] = true }
-          options.on("--endpoint NAME", "Public endpoint alias (default: local)") { |value| @options[:endpoint_name] = value }
-          options.on("--tmux EXECUTABLE", "Resolve and pin this tmux executable at startup") { |value| @options[:executable] = value }
-          options.on("--enable-tool NAME", "Enable one additional tool; repeat as needed") { |value| @options.fetch(:tools) << value }
-          options.on("--enroll-pane %ID=FILE", "Write a private zsh setup file for this exact pane; requires tmux_run") do |value|
-            id, path = value.split("=", 2)
-            raise ArgumentError unless id && /\A%\d+\z/.match?(id) && path && !path.empty? && path.bytesize <= 4096 && !/[\0\r\n]/.match?(path)
+        @parser ||=
+          OptionParser.new do |options|
+            options.banner = "Usage: libtmux-mcp [--socket PATH | --socket-name NAME] [options]"
+            options.on(
+              "--socket PATH",
+              "Borrow the tmux server at this Unix socket",
+              "Default: LIBTMUX_SOCKET_PATH, then LIBTMUX_SOCKET, then the",
+              "server TMUX names, then tmux's default socket"
+            ) { |value| @options[:socket_path] = value }
+            options.on(
+              "--socket-name NAME",
+              "Borrow the tmux server with this socket name",
+              "Not with --socket"
+            ) { |value| @options[:socket_name] = value }
+            options.on(
+              "--start-session NAME",
+              "When no tmux server answers at the socket, start one with an",
+              "empty configuration that holds session NAME, and stop it at",
+              "exit. A server that answers is borrowed as it is"
+            ) { |value| @options[:start_session] = value }
+            options.on(
+              "--keep",
+              "With --start-session, leave the server it started running at exit"
+            ) { @options[:keep] = true }
+            options.on("--endpoint NAME", "Public endpoint alias (default: local)") do |value|
+              @options[:endpoint_name] = value
+            end
+            options.on(
+              "--tmux EXECUTABLE",
+              "Resolve and pin this tmux executable at startup"
+            ) { |value| @options[:executable] = value }
+            options.on(
+              "--enable-tool NAME",
+              "Enable one additional tool; repeat as needed"
+            ) { |value| @options.fetch(:tools) << value }
+            options.on(
+              "--enroll-pane %ID=FILE",
+              "Write a private zsh setup file for this exact pane; requires tmux_run"
+            ) do |value|
+              id, path = value.split("=", 2)
+              unless id && /\A%\d+\z/.match?(id) && path && !path.empty? && path.bytesize <= 4096 &&
+                       !/[\0\r\n]/.match?(path)
+                raise ArgumentError
+              end
 
-            @options.fetch(:enrollments) << [id.freeze, File.expand_path(path).freeze].freeze
+              @options.fetch(:enrollments) << [id.freeze, File.expand_path(path).freeze].freeze
+            end
+            options.on(
+              "--enrollment-timeout SECONDS",
+              Float,
+              "Setup file lifetime, at most 300 seconds (default: 60)"
+            ) { |value| @options[:enrollment_timeout] = value }
+            options.on("--timeout SECONDS", Float, "Total request deadline (default: 5)") do |value|
+              @options[:timeout] = value
+            end
+            options.on("--concurrency COUNT", Integer, "Active requests (default: 4)") do |value|
+              @options[:concurrency] = value
+            end
+            options.on(
+              "--max-requests COUNT",
+              Integer,
+              "Active plus waiting requests (default: 32)"
+            ) { |value| @options[:max_requests] = value }
+            options.on(
+              "--max-frame-bytes BYTES",
+              Integer,
+              "Input frame limit (default: 1048576)"
+            ) { |value| @options[:max_frame_bytes] = value }
+            options.on(
+              "--max-output-bytes BYTES",
+              Integer,
+              "Queued protocol output limit (default: 4194304)"
+            ) { |value| @options[:max_output_bytes] = value }
+            options.on(
+              "--max-response-bytes BYTES",
+              Integer,
+              "Structured tool response limit (default: 1048576)"
+            ) { |value| @options[:max_response_bytes] = value }
+            options.on("--version", "Print the gem version") { @options[:version] = true }
+            options.on("-h", "--help", "Show supported options") { @options[:help] = true }
           end
-          options.on("--enrollment-timeout SECONDS", Float, "Setup file lifetime, at most 300 seconds (default: 60)") { |value| @options[:enrollment_timeout] = value }
-          options.on("--timeout SECONDS", Float, "Total request deadline (default: 5)") { |value| @options[:timeout] = value }
-          options.on("--concurrency COUNT", Integer, "Active requests (default: 4)") { |value| @options[:concurrency] = value }
-          options.on("--max-requests COUNT", Integer, "Active plus waiting requests (default: 32)") { |value| @options[:max_requests] = value }
-          options.on("--max-frame-bytes BYTES", Integer, "Input frame limit (default: 1048576)") { |value| @options[:max_frame_bytes] = value }
-          options.on("--max-output-bytes BYTES", Integer, "Queued protocol output limit (default: 4194304)") { |value| @options[:max_output_bytes] = value }
-          options.on("--max-response-bytes BYTES", Integer, "Structured tool response limit (default: 1048576)") { |value| @options[:max_response_bytes] = value }
-          options.on("--version", "Print the gem version") { @options[:version] = true }
-          options.on("-h", "--help", "Show supported options") { @options[:help] = true }
-        end
       end
 
       def validate_arguments
         raise ArgumentError unless @arguments.empty?
         raise ArgumentError if @options[:socket_path] && @options[:socket_name]
-        raise ArgumentError if @options[:start_session] && !SESSION_NAME.match?(@options[:start_session])
+        if @options[:start_session] && !SESSION_NAME.match?(@options[:start_session])
+          raise ArgumentError
+        end
         raise ArgumentError if @options[:keep] && !@options[:start_session]
-        raise ArgumentError unless @options.fetch(:tools).all? { |name| Catalog::NAMES.include?(name) }
-        raise ArgumentError unless /\A[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\z/.match?(@options.fetch(:endpoint_name))
-        raise ArgumentError unless @options.fetch(:timeout).finite? && @options.fetch(:timeout).positive?
+        unless @options.fetch(:tools).all? { |name| Catalog::NAMES.include?(name) }
+          raise ArgumentError
+        end
+        unless /\A[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\z/.match?(@options.fetch(:endpoint_name))
+          raise ArgumentError
+        end
+        unless @options.fetch(:timeout).finite? && @options.fetch(:timeout).positive?
+          raise ArgumentError
+        end
         lifetime = @options.fetch(:enrollment_timeout)
         raise ArgumentError unless lifetime.finite? && lifetime.positive? && lifetime <= 300
         enrollments = @options.fetch(:enrollments)
         raise ArgumentError unless enrollments.length <= 8
-        raise ArgumentError unless enrollments.map(&:first).uniq.length == enrollments.length && enrollments.map(&:last).uniq.length == enrollments.length
-        raise ArgumentError if !enrollments.empty? && !@options.fetch(:tools).include?("tmux_run")
-        %i[concurrency max_requests max_frame_bytes max_output_bytes max_response_bytes].each do |key|
-          raise ArgumentError unless @options.fetch(key).positive?
+        unless enrollments.map(&:first).uniq.length == enrollments.length &&
+                 enrollments.map(&:last).uniq.length == enrollments.length
+          raise ArgumentError
         end
+        raise ArgumentError if !enrollments.empty? && !@options.fetch(:tools).include?("tmux_run")
+        %i[
+          concurrency
+          max_requests
+          max_frame_bytes
+          max_output_bytes
+          max_response_bytes
+        ].each { |key| raise ArgumentError unless @options.fetch(key).positive? }
         raise ArgumentError unless [@input, @output].all? { |io| io.is_a?(IO) && !io.closed? }
       end
 
@@ -345,7 +521,9 @@ module LibTmux
       def diagnostic(message, failure: nil)
         @error.puts(message)
       rescue Exception => error
-        ProcessIdentity.attach_cleanup(failure, ["MCP diagnostic failed (#{error.class})"]) if failure
+        if failure
+          ProcessIdentity.attach_cleanup(failure, ["MCP diagnostic failed (#{error.class})"])
+        end
         nil
       end
     end

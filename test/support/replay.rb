@@ -26,8 +26,22 @@ module LibTmuxTest
         file = file.delete_prefix("#{Dir.pwd}/")
         name = Regexp.escape("#{result.class_name}##{result.name}")
         tmux = ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")
-        command = ["env", "-u", Sandbox::MARKER, "LIBTMUX_TEST_TMUX=#{tmux}", Gem.ruby, "-rbundler/setup",
-          "-Itest", "-rsupport/sandbox", "--", file, "--seed", options.fetch(:seed).to_s, "--name", "/\\A#{name}\\z/"]
+        command = [
+          "env",
+          "-u",
+          Sandbox::MARKER,
+          "LIBTMUX_TEST_TMUX=#{tmux}",
+          Gem.ruby,
+          "-rbundler/setup",
+          "-Itest",
+          "-rsupport/sandbox",
+          "--",
+          file,
+          "--seed",
+          options.fetch(:seed).to_s,
+          "--name",
+          "/\\A#{name}\\z/"
+        ]
         io.puts("Replay: #{Shellwords.join(command)}")
       end
     end

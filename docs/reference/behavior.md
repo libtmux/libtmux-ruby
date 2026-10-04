@@ -655,10 +655,10 @@ position = catalog.options.fetch("status-position")
 created = catalog.hooks.fetch("pane-created")
 
 puts "tmux source: #{catalog.tmux_version}"
-puts "history-limit: #{history.type}, #{history.scopes.join(', ')}, " \
-  "#{history.range}"
-puts "status-position: #{position.choices.join(', ')}"
-puts "pane-created: #{created.scopes.join(', ')}"
+puts "history-limit: #{history.type}, #{history.scopes.join(", ")}, " \
+       "#{history.range}"
+puts "status-position: #{position.choices.join(", ")}"
+puts "pane-created: #{created.scopes.join(", ")}"
 ```
 <!-- /example -->
 
@@ -1259,16 +1259,21 @@ require "libtmux"
 require "rbconfig"
 
 command = [
-  RbConfig.ruby, "-e", "warn ARGV.fetch(0); exit 7",
+  RbConfig.ruby,
+  "-e",
+  "warn ARGV.fetch(0); exit 7",
   "Migration stopped: café table missing"
 ]
 
 result = LibTmux.run_program(command)
-diagnostic = result.screen.lines(chomp: true).find do |line|
-  line.start_with?("Migration stopped:")
+diagnostic =
+  result
+    .screen
+    .lines(chomp: true)
+    .find { |line| line.start_with?("Migration stopped:") }
+unless result.exit_status == 7 && diagnostic
+  raise "Expected a migration failure with a diagnostic"
 end
-raise "Expected a migration failure with a diagnostic" unless
-  result.exit_status == 7 && diagnostic
 
 puts "Exit #{result.exit_status}. #{diagnostic}"
 ```
@@ -1294,8 +1299,14 @@ LibTmux::Server.start do |server|
     program.send_text("café")
     program.send_keys("Enter")
     result = program.wait
-    reply = result.screen.lines(chomp: true).find { |line| line == "Received: café" }
-    raise "Missing confirmation from the program" unless reply && result.exit_status == 0
+    reply =
+      result
+        .screen
+        .lines(chomp: true)
+        .find { |line| line == "Received: café" }
+    unless reply && result.exit_status == 0
+      raise "Missing confirmation from the program"
+    end
     puts reply
   end
 end

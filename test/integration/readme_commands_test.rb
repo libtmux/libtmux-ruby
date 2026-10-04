@@ -22,9 +22,7 @@ class ReadmeCommandsTest < Minitest::Test
   CATALOG = LibTmux::MCP.const_get(:Catalog)
 
   # What a README says a command shows or does, beyond exiting successfully.
-  CLAIMS = {
-    /list-windows -t work\z/ => /editor/
-  }.freeze
+  CLAIMS = { /list-windows -t work\z/ => /editor/ }.freeze
 
   class Sandbox
     attr_reader :directory, :work
@@ -40,21 +38,38 @@ class ReadmeCommandsTest < Minitest::Test
       [work, home, bin, File.join(directory, "t")].each { |path| FileUtils.mkdir_p(path) }
       File.symlink(tmux, File.join(bin, "tmux"))
       %w[libtmux-mcp libtmux-workspace].each do |name|
-        LibTmuxTest::StubExecutable.write(File.join(bin, name), 'exec RUBY, "-W:no-experimental", EXECUTABLE, *ARGV',
-          RUBY: Gem.ruby, EXECUTABLE: Gem.bin_path(name, name))
+        LibTmuxTest::StubExecutable.write(
+          File.join(bin, name),
+          'exec RUBY, "-W:no-experimental", EXECUTABLE, *ARGV',
+          RUBY: Gem.ruby,
+          EXECUTABLE: Gem.bin_path(name, name)
+        )
       end
-      @env = LibTmuxTest::Sandbox.scrub(ENV).merge(
-        "HOME" => home, "TMPDIR" => directory, "TMUX_TMPDIR" => File.join(directory, "t"),
-        "PATH" => "#{bin}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}", "XDG_CONFIG_HOME" => File.join(home, ".config")
-      )
+      @env =
+        LibTmuxTest::Sandbox.scrub(ENV).merge(
+          "HOME" => home,
+          "TMPDIR" => directory,
+          "TMUX_TMPDIR" => File.join(directory, "t"),
+          "PATH" => "#{bin}#{File::PATH_SEPARATOR}#{ENV.fetch("PATH")}",
+          "XDG_CONFIG_HOME" => File.join(home, ".config")
+        )
     end
 
     def tmux
-      @tmux ||= begin
-        name = ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")
-        candidates = name.include?(File::SEPARATOR) ? [name] : ENV.fetch("PATH").split(File::PATH_SEPARATOR).map { |dir| File.join(dir, name) }
-        candidates.find { |path| File.file?(path) && File.executable?(path) } or raise "tmux executable is unavailable"
-      end
+      @tmux ||=
+        begin
+          name = ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")
+          candidates =
+            (
+              if name.include?(File::SEPARATOR)
+                [name]
+              else
+                ENV.fetch("PATH").split(File::PATH_SEPARATOR).map { |dir| File.join(dir, name) }
+              end
+            )
+          candidates.find { |path| File.file?(path) && File.executable?(path) } or
+            raise "tmux executable is unavailable"
+        end
     end
 
     def tmux_release
@@ -64,14 +79,19 @@ class ReadmeCommandsTest < Minitest::Test
     Result = Struct.new(:stdout, :stderr, :status)
 
     def run(*command, input: "")
-      Open3.popen3(@env.merge(@variables), *command, chdir: work, pgroup: true) do |stdin, stdout, stderr, thread|
+      Open3.popen3(
+        @env.merge(@variables),
+        *command,
+        chdir: work,
+        pgroup: true
+      ) do |stdin, stdout, stderr, thread|
         stdin.write(input)
         stdin.close
         readers = [stdout, stderr].map { |io| Thread.new { io.read } }
         unless thread.join(DEADLINE)
           Process.kill("KILL", -thread.pid)
           thread.join
-          raise "#{command.join(' ')} did not finish in #{DEADLINE} seconds"
+          raise "#{command.join(" ")} did not finish in #{DEADLINE} seconds"
         end
         Result.new(readers[0].value, readers[1].value, thread.value)
       end
@@ -93,7 +113,9 @@ class ReadmeCommandsTest < Minitest::Test
       @sockets = @sockets.to_i + 1
       socket = File.join(directory, "env#{@sockets}.sock")
       created = run(tmux, "-S", socket, "-f", "/dev/null", "new-session", "-d", "-s", "existing")
-      raise "could not start the TMUX_SOCKET server: #{created.stderr}" unless created.status.success?
+      unless created.status.success?
+        raise "could not start the TMUX_SOCKET server: #{created.stderr}"
+      end
 
       @variables["TMUX_SOCKET"] = socket
     end
@@ -110,9 +132,25 @@ class ReadmeCommandsTest < Minitest::Test
     # under the Unix socket limit; CI sets TMPDIR to /tmp for the same reason.
     def mcp(argv, where)
       executable = Gem.bin_path("libtmux-mcp", "libtmux-mcp")
-      Open3.popen3(@env.merge(@variables, "TMPDIR" => "/tmp"), Gem.ruby, "-W:no-experimental", executable, *argv, chdir: work) do |stdin, stdout, stderr, thread|
-        session = McpSession.new(stdin, stdout, stderr, "#{where}: libtmux-mcp #{argv.join(' ')}")
-        session.request("initialize", protocolVersion: "2025-11-25", capabilities: {}, clientInfo: {name: "readme", version: "1"})
+      Open3.popen3(
+        @env.merge(@variables, "TMPDIR" => "/tmp"),
+        Gem.ruby,
+        "-W:no-experimental",
+        executable,
+        *argv,
+        chdir: work
+      ) do |stdin, stdout, stderr, thread|
+        session = McpSession.new(stdin, stdout, stderr, "#{where}: libtmux-mcp #{argv.join(" ")}")
+        session.request(
+          "initialize",
+          protocolVersion: "2025-11-25",
+          capabilities: {
+          },
+          clientInfo: {
+            name: "readme",
+            version: "1"
+          }
+        )
         session.notify("notifications/initialized")
         yield session
         stdin.close
@@ -130,7 +168,8 @@ class ReadmeCommandsTest < Minitest::Test
       released = LibTmuxTest::Sandbox.release(directory, tmux: tmux)
       return if released.answering.empty?
 
-      message = "a server still answers at #{released.answering.join(', ')}, so #{File.basename(directory)} was kept"
+      message =
+        "a server still answers at #{released.answering.join(", ")}, so #{File.basename(directory)} was kept"
       raise Minitest::Assertion, message unless $!
 
       warn message
@@ -143,16 +182,21 @@ class ReadmeCommandsTest < Minitest::Test
     end
 
     def notify(method)
-      @input.write(JSON.generate({jsonrpc: "2.0", method: method}) + "\n")
+      @input.write(JSON.generate({ jsonrpc: "2.0", method: method }) + "\n")
     end
 
     def request(method, **params)
       @id += 1
-      @input.write(JSON.generate({jsonrpc: "2.0", id: @id, method: method, params: params}) + "\n")
+      @input.write(
+        JSON.generate({ jsonrpc: "2.0", id: @id, method: method, params: params }) + "\n"
+      )
       loop do
-        raise Minitest::Assertion, "#{@label}: no response to #{method}" unless IO.select([@output], nil, nil, DEADLINE)
+        unless IO.select([@output], nil, nil, DEADLINE)
+          raise Minitest::Assertion, "#{@label}: no response to #{method}"
+        end
 
-        line = @output.gets or raise Minitest::Assertion, "#{@label}: output closed during #{method}: #{@error.read}"
+        line = @output.gets or
+          raise Minitest::Assertion, "#{@label}: output closed during #{method}: #{@error.read}"
         message = JSON.parse(line)
         return message.fetch("result") if message["id"] == @id
       end
@@ -163,12 +207,14 @@ class ReadmeCommandsTest < Minitest::Test
     end
 
     def capabilities
-      request("tools/call", name: "tmux_capabilities", arguments: {}).fetch("structuredContent").fetch("data")
+      request("tools/call", name: "tmux_capabilities", arguments: {}).fetch(
+        "structuredContent"
+      ).fetch("data")
     end
   end
 
   Blocks::DOCUMENTS.each do |path|
-    define_method("test_commands_in_#{path.tr('/.-', '___')}_run_as_written") do
+    define_method("test_commands_in_#{path.tr("/.-", "___")}_run_as_written") do
       run_markdown(Blocks.read(path), path)
     end
   end
@@ -180,9 +226,25 @@ class ReadmeCommandsTest < Minitest::Test
     assert_equal CATALOG::READ_ONLY.sort, table.select { |_, enabled| enabled }.keys.sort
     sandbox = Sandbox.new
     begin
-      assert sandbox.run(sandbox.tmux, "-L", "agent", "-f", "/dev/null", "new-session", "-d", "-s", "work").status.success?
-      everything = table.reject { |_, enabled| enabled }.keys.flat_map { |name| ["--enable-tool", name] }
-      sandbox.mcp(["--socket-name", "agent", *everything], "tool table") { |session| assert_equal table.keys.sort, session.tools.sort }
+      assert sandbox
+               .run(
+                 sandbox.tmux,
+                 "-L",
+                 "agent",
+                 "-f",
+                 "/dev/null",
+                 "new-session",
+                 "-d",
+                 "-s",
+                 "work"
+               )
+               .status
+               .success?
+      everything =
+        table.reject { |_, enabled| enabled }.keys.flat_map { |name| ["--enable-tool", name] }
+      sandbox.mcp(["--socket-name", "agent", *everything], "tool table") do |session|
+        assert_equal table.keys.sort, session.tools.sort
+      end
     ensure
       sandbox.close
     end
@@ -193,33 +255,49 @@ class ReadmeCommandsTest < Minitest::Test
       error = assert_raises(Minitest::Assertion) { sandbox.close }
       assert_includes error.message, "a server still answers at t/tmux-#{Process.uid}/agent"
       assert_includes error.message, "#{File.basename(sandbox.directory)} was kept"
-      assert File.directory?(sandbox.directory), "removed the directory of a server that was not stopped"
+      assert File.directory?(sandbox.directory),
+             "removed the directory of a server that was not stopped"
     end
   end
 
   def test_a_server_the_runner_cannot_stop_does_not_replace_the_failure_that_ended_the_test
     with_a_server_kill_server_leaves do |sandbox|
-      error = assert_raises(RuntimeError) do
-        raise "the failure the test ended with"
-      ensure
-        _, warned = capture_io { sandbox.close }
-        assert_includes warned, "#{File.basename(sandbox.directory)} was kept"
-      end
+      error =
+        assert_raises(RuntimeError) do
+          raise "the failure the test ended with"
+        ensure
+          _, warned = capture_io { sandbox.close }
+          assert_includes warned, "#{File.basename(sandbox.directory)} was kept"
+        end
       assert_equal "the failure the test ended with", error.message
-      assert File.directory?(sandbox.directory), "removed the directory of a server that was not stopped"
+      assert File.directory?(sandbox.directory),
+             "removed the directory of a server that was not stopped"
     end
   end
 
   def test_the_runner_hands_its_commands_no_variable_that_names_a_server
-    decoys = {"TMUX" => "/decoy/server,1,0", "TMUX_PANE" => "%9", "LIBTMUX_SOCKET" => "decoy",
-              "LIBTMUX_SOCKET_PATH" => "/decoy/path", "LIBTMUX_SOCKET_NAME" => "decoy"}
+    decoys = {
+      "TMUX" => "/decoy/server,1,0",
+      "TMUX_PANE" => "%9",
+      "LIBTMUX_SOCKET" => "decoy",
+      "LIBTMUX_SOCKET_PATH" => "/decoy/path",
+      "LIBTMUX_SOCKET_NAME" => "decoy"
+    }
     saved = decoys.keys.to_h { |name| [name, ENV.fetch(name, nil)] }
     sandbox = nil
     begin
       decoys.each { |name, value| ENV[name] = value }
       sandbox = Sandbox.new
-      names = sandbox.shell("env | sed -n -E 's/^(TMUX|TMUX_PANE|LIBTMUX_SOCKET[A-Z_]*)=.*/\\1/p'").stdout.lines.map(&:chomp)
-      own = sandbox.shell("test \"$TMUX_TMPDIR\" = #{Shellwords.escape(File.join(sandbox.directory, 't'))}")
+      names =
+        sandbox
+          .shell("env | sed -n -E 's/^(TMUX|TMUX_PANE|LIBTMUX_SOCKET[A-Z_]*)=.*/\\1/p'")
+          .stdout
+          .lines
+          .map(&:chomp)
+      own =
+        sandbox.shell(
+          "test \"$TMUX_TMPDIR\" = #{Shellwords.escape(File.join(sandbox.directory, "t"))}"
+        )
     ensure
       saved.each { |name, value| ENV[name] = value }
       sandbox&.close
@@ -237,16 +315,25 @@ class ReadmeCommandsTest < Minitest::Test
 
     workspace = "```yaml\nsession_name: a\nwindows:\n  - window_name: a\n    panes: [{}]\n```\n"
     validate = "```console\n$ libtmux-workspace validate workspace.yaml\n```\n"
-    assert_match(/output differs/, refusal(workspace + validate + "```text\nWorkspace configuration is invalid.\n```\n"))
+    assert_match(
+      /output differs/,
+      refusal(workspace + validate + "```text\nWorkspace configuration is invalid.\n```\n")
+    )
 
     invalid = "```yaml\nsession_name: a\nwindows: []\n```\n"
     assert_match(/validate workspace\.yaml/, refusal(invalid + validate))
 
     start = "```console\n$ tmux -L control new-session -d\n```\n"
     wrong_default = "| [`tmux_capture`](#{Blocks::TOOL_PAGES}/tmux_capture/) | Enabled | x |\n"
-    assert_match(/tool table differs/, refusal(wrong_default + start + "```console\n$ libtmux-mcp --socket-name control\n```\n"))
+    assert_match(
+      /tool table differs/,
+      refusal(wrong_default + start + "```console\n$ libtmux-mcp --socket-name control\n```\n")
+    )
 
-    assert_match(/Invalid arguments/, refusal(start + "```console\n$ libtmux-mcp --socket-name control --no-such-option\n```\n"))
+    assert_match(
+      /Invalid arguments/,
+      refusal(start + "```console\n$ libtmux-mcp --socket-name control --no-such-option\n```\n")
+    )
 
     assert_match(/does not show a command/, refusal("Prose only.\n"))
   end
@@ -263,7 +350,8 @@ class ReadmeCommandsTest < Minitest::Test
 
   def test_each_workspace_load_runs_against_a_server_of_its_own
     workspace = "```yaml\nsession_name: a\nwindows:\n  - window_name: a\n    panes: [{}]\n```\n"
-    load = "```console\n$ libtmux-workspace load \\\n    --socket \"$TMUX_SOCKET\" \\\n    workspace.yaml\n```\n"
+    load =
+      "```console\n$ libtmux-workspace load \\\n    --socket \"$TMUX_SOCKET\" \\\n    workspace.yaml\n```\n"
     run_markdown(workspace + load + load, "control.md")
   end
 
@@ -271,7 +359,9 @@ class ReadmeCommandsTest < Minitest::Test
     previous_tmux = ENV["LIBTMUX_TEST_TMUX"]
     Dir.mktmpdir("libtmux-ruby-readme-floor-") do |directory|
       commands = File.join(directory, "commands")
-      ENV["LIBTMUX_TEST_TMUX"] = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~'STUB', COMMANDS: commands)
+      ENV["LIBTMUX_TEST_TMUX"] = LibTmuxTest::StubExecutable.write(
+        File.join(directory, "tmux"),
+        <<~'STUB',
         File.open(COMMANDS, "a") { |file| file.puts(ARGV.join(" ")) }
         case ARGV
         when ["-V"] then puts "tmux 3.4"
@@ -279,6 +369,8 @@ class ReadmeCommandsTest < Minitest::Test
         else abort "unexpected tmux command: #{ARGV.inspect}"
         end
       STUB
+        COMMANDS: commands
+      )
       markdown = <<~MARKDOWN
         ```console
         $ ruby capture.rb
@@ -311,7 +403,20 @@ class ReadmeCommandsTest < Minitest::Test
       STUB
       sandbox = Sandbox.new(executable: noop)
       begin
-        assert sandbox.run(sandbox.tmux, "-L", "agent", "-f", "/dev/null", "new-session", "-d", "-s", "work").status.success?
+        assert sandbox
+                 .run(
+                   sandbox.tmux,
+                   "-L",
+                   "agent",
+                   "-f",
+                   "/dev/null",
+                   "new-session",
+                   "-d",
+                   "-s",
+                   "work"
+                 )
+                 .status
+                 .success?
         yield sandbox
       ensure
         LibTmuxTest::Sandbox.release(sandbox.directory, tmux: real.tmux)
@@ -330,21 +435,29 @@ class ReadmeCommandsTest < Minitest::Test
     File.write(File.join(sandbox.work, "workspace.yaml"), yaml.lines.join("\n") + "\n") if yaml
     table = tool_table(markdown)
     sandbox.provide_socket if markdown.include?("$TMUX_SOCKET")
-    events = Blocks.steps(markdown).map { |step| [step.line, step] } +
-      Blocks.fences(markdown).select { |fence| fence.language == "json" }.map { |fence| [fence.line, fence] }
+    events =
+      Blocks.steps(markdown).map { |step| [step.line, step] } +
+        Blocks
+          .fences(markdown)
+          .select { |fence| fence.language == "json" }
+          .map { |fence| [fence.line, fence] }
     ran = false
-    events.sort_by(&:first).each do |line, event|
-      ran = true
-      if event.is_a?(Blocks::Fence)
-        configuration = JSON.parse(event.lines.join("\n")).fetch("mcpServers")
-        configuration.each_value do |server|
-          assert_equal "libtmux-mcp", server.fetch("command"), "#{where}:#{line}: not a libtmux-mcp client entry"
-          launch(sandbox, server.fetch("args"), table, "#{where}:#{line}")
+    events
+      .sort_by(&:first)
+      .each do |line, event|
+        ran = true
+        if event.is_a?(Blocks::Fence)
+          configuration = JSON.parse(event.lines.join("\n")).fetch("mcpServers")
+          configuration.each_value do |server|
+            assert_equal "libtmux-mcp",
+                         server.fetch("command"),
+                         "#{where}:#{line}: not a libtmux-mcp client entry"
+            launch(sandbox, server.fetch("args"), table, "#{where}:#{line}")
+          end
+        else
+          step(sandbox, event, table, "#{where}:#{line}")
         end
-      else
-        step(sandbox, event, table, "#{where}:#{line}")
       end
-    end
     assert ran, "#{where} does not show a command or client configuration to run"
   ensure
     sandbox&.close
@@ -357,24 +470,31 @@ class ReadmeCommandsTest < Minitest::Test
       assert sandbox.assign(command).status.success?, "#{where}: #{command}"
     elsif words.first == "gem"
       nil # Names and flags are checked by test/unit/readme_blocks_test.rb; installing needs the network.
-    elsif words.first(5) == %w[mise exec -- bundle exec] && words[5] == "ruby" && words[6]&.start_with?("examples/")
+    elsif words.first(5) == %w[mise exec -- bundle exec] && words[5] == "ruby" &&
+          words[6]&.start_with?("examples/")
       run_ruby_example(sandbox, File.join(Blocks::ROOT, words[6]), step, where)
     elsif words.first == "ruby" && words.length == 2 && (source = ruby_example(words[1]))
       # The page says to save the example above under that name; the example source is that program.
       run_ruby_example(sandbox, source, step, where)
     elsif words.first == "mise"
       nil # Checkout setup and builds; test/packaging builds and installs the artifacts.
-    elsif %w[claude codex].include?(words.first) && words[1, 2] == %w[mcp add] && words.include?("--")
+    elsif %w[claude codex].include?(words.first) && words[1, 2] == %w[mcp add] &&
+          words.include?("--")
       server = words.drop(words.index("--") + 1)
       assert_equal "libtmux-mcp", server.first, "#{where}: not a libtmux-mcp client command"
       launch(sandbox, server.drop(1), table, where)
     elsif words.first == "libtmux-mcp"
       launch(sandbox, words.drop(1), table, where)
     elsif %w[tmux libtmux-workspace rm].include?(words.first)
-      sandbox.provide_socket if words.first == "libtmux-workspace" && words.include?("load") && sandbox.variable("TMUX_SOCKET")
+      if words.first == "libtmux-workspace" && words.include?("load") &&
+           sandbox.variable("TMUX_SOCKET")
+        sandbox.provide_socket
+      end
       result = sandbox.shell(command)
       assert result.status.success?, "#{where}: #{command}\n#{result.stdout}#{result.stderr}"
-      assert_equal step.output, result.stdout, "#{where}: output differs from the page" if step.output
+      if step.output
+        assert_equal step.output, result.stdout, "#{where}: output differs from the page"
+      end
       inspect_output(command, words, result, where)
     else
       flunk "#{where}: no verifier for the command #{command}"
@@ -388,7 +508,7 @@ class ReadmeCommandsTest < Minitest::Test
     if entry&.dig("api", "minimum_tmux")
       release = sandbox.tmux_release
       if (minimum = manifest.unmet_example_minimum(entry, release))
-        warn "Omitted Ruby example #{entry.fetch('id')} in #{where} on tmux #{release.text}. It requires tmux #{minimum} or newer."
+        warn "Omitted Ruby example #{entry.fetch("id")} in #{where} on tmux #{release.text}. It requires tmux #{minimum} or newer."
         return
       end
     end
@@ -398,12 +518,18 @@ class ReadmeCommandsTest < Minitest::Test
   end
 
   def ruby_example(name)
-    %w[examples examples/api].map { |dir| File.join(Blocks::ROOT, dir, name) }.find { |path| File.file?(path) }
+    %w[examples examples/api]
+      .map { |dir| File.join(Blocks::ROOT, dir, name) }
+      .find { |path| File.file?(path) }
   end
 
   def inspect_output(command, words, result, where)
     if words.first == "libtmux-workspace" && words.last == "--version"
-      expected = Gem::Specification.load(File.join(Blocks::ROOT, "gems/libtmux-workspace/libtmux-workspace.gemspec")).version.to_s
+      expected =
+        Gem::Specification
+          .load(File.join(Blocks::ROOT, "gems/libtmux-workspace/libtmux-workspace.gemspec"))
+          .version
+          .to_s
       assert_equal "#{expected}\n", result.stdout, "#{where}: version differs from the gem"
     end
     if words.include?("--json")
@@ -411,7 +537,9 @@ class ReadmeCommandsTest < Minitest::Test
       refute value.key?("error"), "#{where}: #{result.stdout}"
       assert value.fetch("success"), "#{where}: #{result.stdout}" if words[1] == "load"
     end
-    CLAIMS.each { |pattern, shown| assert_match shown, result.stdout, "#{where}: #{command}" if command.match?(pattern) }
+    CLAIMS.each do |pattern, shown|
+      assert_match shown, result.stdout, "#{where}: #{command}" if command.match?(pattern)
+    end
   end
 
   # Runs `libtmux-mcp ARGS` against the server the page started, over stdio.
@@ -419,27 +547,41 @@ class ReadmeCommandsTest < Minitest::Test
     socket = sandbox.variable("TMUX_SOCKET")
     argv = argv.map { |word| word.gsub("$TMUX_SOCKET", socket.to_s) }
     options = argv.each_cons(2).to_h { |flag, value| [flag, value] }
-    enabled = CATALOG::READ_ONLY + argv.each_cons(2).filter_map { |flag, value| value if flag == "--enable-tool" }
+    enabled =
+      CATALOG::READ_ONLY +
+        argv.each_cons(2).filter_map { |flag, value| value if flag == "--enable-tool" }
     endpoint = options.fetch("--endpoint", "local")
-    setup = argv.each_cons(2).filter_map { |flag, value| value.split("=", 2).last if flag == "--enroll-pane" }
+    setup =
+      argv
+        .each_cons(2)
+        .filter_map { |flag, value| value.split("=", 2).last if flag == "--enroll-pane" }
     setup = setup.map { |name| File.expand_path(name, sandbox.work) }
     served = nil
-    flag = options.key?("--socket-name") ? ["-L", options["--socket-name"]] : ["-S", options["--socket"]]
+    flag =
+      options.key?("--socket-name") ? ["-L", options["--socket-name"]] : ["-S", options["--socket"]]
     # --start-session starts a server only when none answers, and then stops it at EOF unless --keep.
     answering = sandbox.run(sandbox.tmux, *flag, "has-session").status.success?
-    result = sandbox.mcp(argv, where) do |session|
-      served = session.tools.sort
-      assert_equal endpoint, session.capabilities.fetch("endpoint"), "#{where}: --endpoint is not the public alias"
-      setup.each do |file|
-        assert_equal 0o600, File.stat(file).mode & 0o777, "#{where}: setup file is not private"
-        assert File.read(file).start_with?("source "), "#{where}: setup file does not source the helper"
+    result =
+      sandbox.mcp(argv, where) do |session|
+        served = session.tools.sort
+        assert_equal endpoint,
+                     session.capabilities.fetch("endpoint"),
+                     "#{where}: --endpoint is not the public alias"
+        setup.each do |file|
+          assert_equal 0o600, File.stat(file).mode & 0o777, "#{where}: setup file is not private"
+          assert File.read(file).start_with?("source "),
+                 "#{where}: setup file does not source the helper"
+        end
       end
-    end
     assert_equal enabled.uniq.sort, served, "#{where}: tools served differ from the tools enabled"
     unless table.empty? || argv.include?("--enable-tool")
-      assert_equal table.select { |_, on| on }.keys.sort, served, "#{where}: the tool table differs from the default tools"
+      assert_equal table.select { |_, on| on }.keys.sort,
+                   served,
+                   "#{where}: the tool table differs from the default tools"
     end
-    assert_equal 0, result.status&.exitstatus, "#{where}: EOF did not end the server: #{result.stderr}"
+    assert_equal 0,
+                 result.status&.exitstatus,
+                 "#{where}: EOF did not end the server: #{result.stderr}"
     assert_empty result.stderr, "#{where}: the server wrote to stderr"
     setup.each { |file| refute File.exist?(file), "#{where}: setup file survived EOF" }
     stops = options.key?("--start-session") && !answering && !argv.include?("--keep")
@@ -453,9 +595,12 @@ class ReadmeCommandsTest < Minitest::Test
 
   # Tool name => enabled by default, from the rows of the Tools | Default table.
   def tool_table(markdown)
-    markdown.lines.grep(/\A\| .*\[`tmux_[a-z_]+`\].* \| (?:Enabled|Disabled) \|/).each_with_object({}) do |row, table|
-      state = row[/\| (Enabled|Disabled) \|/, 1] == "Enabled"
-      row.split(" | ").first.scan(/\[`(tmux_[a-z_]+)`\]/) { |(name)| table[name] = state }
-    end
+    markdown
+      .lines
+      .grep(/\A\| .*\[`tmux_[a-z_]+`\].* \| (?:Enabled|Disabled) \|/)
+      .each_with_object({}) do |row, table|
+        state = row[/\| (Enabled|Disabled) \|/, 1] == "Enabled"
+        row.split(" | ").first.scan(/\[`(tmux_[a-z_]+)`\]/) { |(name)| table[name] = state }
+      end
   end
 end

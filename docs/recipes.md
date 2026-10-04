@@ -21,13 +21,14 @@ the captured records after closing the server.
 ```ruby
 require "libtmux"
 
-panes = LibTmux::Server.start do |server|
-  session = server.new_session(name: "capture", command: ["/bin/cat"])
-  session.new_window(name: "second", command: ["/bin/cat"])
-  captured = server.snapshot.panes
-  session.new_window(name: "later", command: ["/bin/cat"])
-  captured
-end
+panes =
+  LibTmux::Server.start do |server|
+    session = server.new_session(name: "capture", command: ["/bin/cat"])
+    session.new_window(name: "second", command: ["/bin/cat"])
+    captured = server.snapshot.panes
+    session.new_window(name: "later", command: ["/bin/cat"])
+    captured
+  end
 
 first = panes.one(id: panes.first.id)
 puts "captured panes: #{panes.size}"
@@ -53,10 +54,15 @@ bytes.
 require "libtmux"
 
 LibTmux::Server.start do |server|
-  receipt = server.new_session(
-    name: "layout", command: ["/bin/sh"], receipt: true,
-    environment: {"ENV" => "/dev/null"}
-  )
+  receipt =
+    server.new_session(
+      name: "layout",
+      command: ["/bin/sh"],
+      receipt: true,
+      environment: {
+        "ENV" => "/dev/null"
+      }
+    )
   pane = receipt.pane
   side = pane.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
   receipt.window.select_layout("tiled")
@@ -66,17 +72,17 @@ LibTmux::Server.start do |server|
   end
 
   expected = "pane prête"
-  send_command = lambda do
-    pane.send_text("printf '\\n%s %s\\n' 'pane' 'prête'")
-    pane.send_keys("Enter")
-  end
+  send_command =
+    lambda do
+      pane.send_text("printf '\\n%s %s\\n' 'pane' 'prête'")
+      pane.send_keys("Enter")
+    end
   deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
   if server.supports_control?
     server.open_control(session: receipt.entity.ref) do |control|
       control.exchange("display-message -p ready")
-      output = control.subscribe(
-        pane_id: pane.id, max_bytes: 8192, max_events: 32
-      )
+      output =
+        control.subscribe(pane_id: pane.id, max_bytes: 8192, max_events: 32)
       send_command.call
       received = +"".b
       until received.include?(expected.b)
@@ -125,8 +131,8 @@ LibTmux::Server.start do |server|
   session.link_window(window.ref, index: 4)
   session.link_window(window.ref, index: 9)
   links = session.list_window_links
-  puts "indexes: #{links.map(&:index).join(', ')}"
-  puts "windows: #{links.map { |link| link.window.id }.uniq.join(', ')}"
+  puts "indexes: #{links.map(&:index).join(", ")}"
+  puts "windows: #{links.map { |link| link.window.id }.uniq.join(", ")}"
 end
 ```
 <!-- /example -->
@@ -143,12 +149,16 @@ require "libtmux"
 LibTmux::Server.start do |server|
   server.new_session(name: "work", command: ["/bin/cat"])
   cancellation = LibTmux::Cancellation.new
-  waiting = Thread.new do
-    server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"],
-      timeout: 5, cancel: cancellation)
-  rescue LibTmux::Cancelled => error
-    error
-  end
+  waiting =
+    Thread.new do
+      server.run(
+        %w[wait-for -S ready ; wait-for held],
+        timeout: 5,
+        cancel: cancellation
+      )
+    rescue LibTmux::Cancelled => error
+      error
+    end
   server.wait_for("ready", timeout: 5)
   cancellation.cancel
   failure = waiting.value
@@ -185,17 +195,18 @@ LibTmux::Server.start do |server|
   server.new_session(name: "async", command: ["/bin/cat"])
   Async do |parent|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
-      waiting = parent.async do
-        scope.server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"],
-          timeout: 5)
-      rescue LibTmux::Cancelled => error
-        error
-      end
+      waiting =
+        parent.async do
+          scope.server.run(%w[wait-for -S ready ; wait-for held], timeout: 5)
+        rescue LibTmux::Cancelled => error
+          error
+        end
       scope.server.wait_for("ready", timeout: 5)
       panes = scope.server.list_panes.map(&:ref)
-      captures = scope.map(panes, concurrency: 2) do |ref|
-        scope.server.pane(ref).capture
-      end
+      captures =
+        scope.map(panes, concurrency: 2) do |ref|
+          scope.server.pane(ref).capture
+        end
       raise "A pane capture failed" unless captures.all?(&:success?)
       puts "captures: #{captures.length}"
 
@@ -261,8 +272,9 @@ LibTmux::Server.start do |server|
     rescue LibTmux::SubscriptionOverflow
     end
     gap = tail.next(timeout: 5)
-    raise "Expected an output gap with dropped bytes" unless gap.kind == :gap &&
-      gap.dropped_bytes.positive?
+    unless gap.kind == :gap && gap.dropped_bytes.positive?
+      raise "Expected an output gap with dropped bytes"
+    end
   end
 end
 ```
@@ -279,14 +291,17 @@ require "libtmux"
 
 LibTmux::Server.start do |server|
   server.new_session(name: "work", command: ["/bin/cat"])
-  group = server.run_group([
-    ["set-option", "-g", "@before", "kept"],
-    ["select-pane", "-t", "%4294967294"],
-    ["set-option", "-g", "@after", "never run"]
-  ])
+  group =
+    server.run_group(
+      [
+        %w[set-option -g @before kept],
+        %w[select-pane -t %4294967294],
+        ["set-option", "-g", "@after", "never run"]
+      ]
+    )
   puts "success: #{group.success?}"
-  puts "steps: #{group.steps.map { |step| step.fetch(:outcome) }.join(', ')}"
-  puts "@before: #{server.options(scope: :session).get('@before').as(:string)}"
+  puts "steps: #{group.steps.map { |step| step.fetch(:outcome) }.join(", ")}"
+  puts "@before: #{server.options(scope: :session).get("@before").as(:string)}"
 end
 ```
 <!-- /example -->
@@ -355,35 +370,63 @@ LibTmux::Server.start do |server|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
       IO.pipe do |requests, send_request|
         IO.pipe do |receive_reply, replies|
-          app = LibTmux::MCP::Application.new(
-            server: scope.server, endpoint_name: "example"
-          )
-          begin
-            transport = LibTmux::MCP::StdioTransport.new(
-              server: app.sdk_server, parent: parent, input: requests,
-              output: replies
+          app =
+            LibTmux::MCP::Application.new(
+              server: scope.server,
+              endpoint_name: "example"
             )
+          begin
+            transport =
+              LibTmux::MCP::StdioTransport.new(
+                server: app.sdk_server,
+                parent: parent,
+                input: requests,
+                output: replies
+              )
             runner = parent.async { transport.run }
-            request = lambda do |id, method, params, timeout:|
-              frame = {jsonrpc: "2.0", id: id, method: method, params: params}
-              send_request.puts(JSON.generate(frame))
-              line = parent.with_timeout(timeout) { receive_reply.readline }
-              reply = JSON.parse(line)
-              raise "Expected reply #{id}" unless reply.fetch("id") == id
+            request =
+              lambda do |id, method, params, timeout:|
+                frame = {
+                  jsonrpc: "2.0",
+                  id: id,
+                  method: method,
+                  params: params
+                }
+                send_request.puts(JSON.generate(frame))
+                line = parent.with_timeout(timeout) { receive_reply.readline }
+                reply = JSON.parse(line)
+                raise "Expected reply #{id}" unless reply.fetch("id") == id
 
-              reply.fetch("result")
-            end
-            initialized = request.call(1, "initialize", {
-              protocolVersion: "2025-11-25", capabilities: {},
-              clientInfo: {name: "recipe", version: "1"}
-            }, timeout: 10)
-            puts "protocol version: #{initialized.fetch('protocolVersion')}"
-            send_request.puts(JSON.generate(
-              {jsonrpc: "2.0", method: "notifications/initialized"}
-            ))
-            snapshot = request.call(2, "tools/call", {
-              name: "tmux_snapshot", arguments: {entity: "pane"}
-            }, timeout: 5)
+                reply.fetch("result")
+              end
+            initialized =
+              request.call(
+                1,
+                "initialize",
+                {
+                  protocolVersion: "2025-11-25",
+                  capabilities: {
+                  },
+                  clientInfo: {
+                    name: "recipe",
+                    version: "1"
+                  }
+                },
+                timeout: 10
+              )
+            puts "protocol version: #{initialized.fetch("protocolVersion")}"
+            send_request.puts(
+              JSON.generate(
+                { jsonrpc: "2.0", method: "notifications/initialized" }
+              )
+            )
+            snapshot =
+              request.call(
+                2,
+                "tools/call",
+                { name: "tmux_snapshot", arguments: { entity: "pane" } },
+                timeout: 5
+              )
             data = snapshot.fetch("structuredContent").fetch("data")
             panes = data.fetch("items")
             puts "panes: #{panes.length}"
@@ -419,32 +462,51 @@ require "timeout"
 LibTmux::Server.start do |server|
   server.new_session(name: "protocol", command: ["/bin/cat"])
   executable = Gem.bin_path("libtmux-mcp", "libtmux-mcp")
-  command = [Gem.ruby, "-W:no-experimental", executable,
-    "--socket", server.endpoint.socket_path]
+  command = [
+    Gem.ruby,
+    "-W:no-experimental",
+    executable,
+    "--socket",
+    server.endpoint.socket_path
+  ]
   Open3.popen3(*command, pgroup: true) do |input, output, errors, child|
-    request = lambda do |id, method, params = {}, timeout:|
-      frame = {jsonrpc: "2.0", id: id, method: method, params: params}
-      input.puts(JSON.generate(frame))
-      reply = JSON.parse(Timeout.timeout(timeout) { output.readline })
-      raise "Expected reply #{id} for #{method}" unless reply.fetch("id") == id
+    request =
+      lambda do |id, method, params = {}, timeout:|
+        frame = { jsonrpc: "2.0", id: id, method: method, params: params }
+        input.puts(JSON.generate(frame))
+        reply = JSON.parse(Timeout.timeout(timeout) { output.readline })
+        unless reply.fetch("id") == id
+          raise "Expected reply #{id} for #{method}"
+        end
 
-      reply.fetch("result")
-    rescue Timeout::Error
-      raise "Timed out waiting for #{method} after #{timeout} seconds"
-    rescue EOFError
-      raise "MCP closed before replying to #{method}"
-    end
+        reply.fetch("result")
+      rescue Timeout::Error
+        raise "Timed out waiting for #{method} after #{timeout} seconds"
+      rescue EOFError
+        raise "MCP closed before replying to #{method}"
+      end
 
-    initialization = request.call(1, "initialize", {
-      protocolVersion: "2025-11-25", capabilities: {},
-      clientInfo: {name: "recipe", version: "1"}
-    }, timeout: 10)
-    puts "initialized: #{initialization.fetch('protocolVersion')}"
-    input.puts(JSON.generate(
-      {jsonrpc: "2.0", method: "notifications/initialized"}
-    ))
+    initialization =
+      request.call(
+        1,
+        "initialize",
+        {
+          protocolVersion: "2025-11-25",
+          capabilities: {
+          },
+          clientInfo: {
+            name: "recipe",
+            version: "1"
+          }
+        },
+        timeout: 10
+      )
+    puts "initialized: #{initialization.fetch("protocolVersion")}"
+    input.puts(
+      JSON.generate({ jsonrpc: "2.0", method: "notifications/initialized" })
+    )
     tools = request.call(2, "tools/list", timeout: 5).fetch("tools")
-    puts "tools: #{tools.map { |tool| tool.fetch('name') }.sort.join(', ')}"
+    puts "tools: #{tools.map { |tool| tool.fetch("name") }.sort.join(", ")}"
     input.close
     raise "MCP did not exit after EOF" unless child.join(2)
     raise "MCP exited #{child.value.exitstatus}" unless child.value.success?
@@ -510,7 +572,7 @@ Dir.mktmpdir("workspace-") do |directory|
     result = plan.apply(server: server)
     puts "applied: #{result.success?}"
     sessions = server.list_sessions.map { |session| session.snapshot.name }
-    puts "sessions: #{sessions.join(', ')}"
+    puts "sessions: #{sessions.join(", ")}"
   end
 end
 ```
@@ -527,19 +589,25 @@ require "libtmux/workspace"
 
 LibTmux::Server.start do |server|
   server.new_session(name: "borrowed", command: ["/bin/cat"])
-  document = {session_name: "crowded",
-    windows: [{window_name: "small", panes: Array.new(40) { {} }}]}
-  crowded = LibTmux::Workspace.parse(JSON.generate(document),
-    format: :json, base_directory: __dir__)
+  document = {
+    session_name: "crowded",
+    windows: [{ window_name: "small", panes: Array.new(40) { {} } }]
+  }
+  crowded =
+    LibTmux::Workspace.parse(
+      JSON.generate(document),
+      format: :json,
+      base_directory: __dir__
+    )
   begin
     crowded.plan.apply(server: server, compensate: true)
   rescue LibTmux::Workspace::ApplyError => error
     puts "failed action: #{error.result.failed_action}"
-    puts "created a session: #{error.result.created_refs.key?('session')}"
+    puts "created a session: #{error.result.created_refs.key?("session")}"
     puts "compensation: #{error.result.compensation}"
   end
   sessions = server.list_sessions.map { |session| session.snapshot.name }
-  puts "sessions: #{sessions.join(', ')}"
+  puts "sessions: #{sessions.join(", ")}"
 end
 ```
 <!-- /example -->

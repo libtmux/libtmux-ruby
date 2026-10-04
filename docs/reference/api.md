@@ -27,108 +27,108 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.open](../../gems/libtmux-async/lib/libtmux/async.rb#L41) | `T` | [Async scope](behavior.md#async-scope) |
-| [.run_program](../../gems/libtmux-async/lib/libtmux/async.rb#L37) | `::LibTmux::Program::Result` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [.start_program](../../gems/libtmux-async/lib/libtmux/async.rb#L32) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [.open](../../gems/libtmux-async/lib/libtmux/async.rb#L44) | `T` | [Async scope](behavior.md#async-scope) |
+| [.run_program](../../gems/libtmux-async/lib/libtmux/async.rb#L40) | `::LibTmux::Program::Result` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [.start_program](../../gems/libtmux-async/lib/libtmux/async.rb#L35) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 
 ## LibTmux::Async::ControlConnection
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#cleanup_errors](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::Array[::String]` | [Control connections](behavior.md#control-connections) |
-| [#close](../../gems/libtmux-async/lib/libtmux/async/control.rb#L160) | `nil` | [Control connections](behavior.md#control-connections) |
-| [#closed?](../../gems/libtmux-async/lib/libtmux/async/control.rb#L191) | `bool` | [Control connections](behavior.md#control-connections) |
-| [#diagnostics](../../gems/libtmux/lib/libtmux/control.rb#L566) | `{ admitted_requests: ::Integer, incomplete_requests: ::Integer, queued_requests: ::Integer, writing_requests: ::Integer, awaiting_reply: ::Integer, reserved_wire_bytes: ::Integer, retained_reply_bytes: ::Integer, stderr_received_bytes: ::Integer, subscription_count: ::Integer, stopping: bool, finished: bool, cleanup_error_count: ::Integer, limits: { max_requests: ::Integer, max_command_bytes: ::Integer, max_queue_bytes: ::Integer, max_line_bytes: ::Integer, max_reply_bytes: ::Integer, max_stderr_bytes: ::Integer, max_subscriptions: ::Integer } }` | [Diagnostics](behavior.md#diagnostics) |
-| [#events](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::LibTmux::Async::ControlSubscription` | [Control connections](behavior.md#control-connections) |
-| [#exchange](../../gems/libtmux/lib/libtmux/control.rb#L435) | `::LibTmux::GuardedReply` | [Control connections](behavior.md#control-connections) |
-| [#generation](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::String` | [Control connections](behavior.md#control-connections) |
-| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L579) | `::String` | [Control connections](behavior.md#control-connections) |
-| [#pause_output](../../gems/libtmux/lib/libtmux/control.rb#L502) | `::LibTmux::GuardedReply` | [Control flow](behavior.md#control-flow) |
-| [#pid](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::Integer` | [Control connections](behavior.md#control-connections) |
-| [#previous_generation](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::String?` | [Control connections](behavior.md#control-connections) |
-| [#resume_output](../../gems/libtmux/lib/libtmux/control.rb#L506) | `::LibTmux::GuardedReply` | [Control flow](behavior.md#control-flow) |
-| [#subscribe](../../gems/libtmux/lib/libtmux/control.rb#L510) | `::LibTmux::Async::ControlSubscription` | [Control connections](behavior.md#control-connections) |
+| [#cleanup_errors](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::Array[::String]` | [Control connections](behavior.md#control-connections) |
+| [#close](../../gems/libtmux-async/lib/libtmux/async/control.rb#L178) | `nil` | [Control connections](behavior.md#control-connections) |
+| [#closed?](../../gems/libtmux-async/lib/libtmux/async/control.rb#L214) | `bool` | [Control connections](behavior.md#control-connections) |
+| [#diagnostics](../../gems/libtmux/lib/libtmux/control.rb#L726) | `{ admitted_requests: ::Integer, incomplete_requests: ::Integer, queued_requests: ::Integer, writing_requests: ::Integer, awaiting_reply: ::Integer, reserved_wire_bytes: ::Integer, retained_reply_bytes: ::Integer, stderr_received_bytes: ::Integer, subscription_count: ::Integer, stopping: bool, finished: bool, cleanup_error_count: ::Integer, limits: { max_requests: ::Integer, max_command_bytes: ::Integer, max_queue_bytes: ::Integer, max_line_bytes: ::Integer, max_reply_bytes: ::Integer, max_stderr_bytes: ::Integer, max_subscriptions: ::Integer } }` | [Diagnostics](behavior.md#diagnostics) |
+| [#events](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::LibTmux::Async::ControlSubscription` | [Control connections](behavior.md#control-connections) |
+| [#exchange](../../gems/libtmux/lib/libtmux/control.rb#L565) | `::LibTmux::GuardedReply` | [Control connections](behavior.md#control-connections) |
+| [#generation](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::String` | [Control connections](behavior.md#control-connections) |
+| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L747) | `::String` | [Control connections](behavior.md#control-connections) |
+| [#pause_output](../../gems/libtmux/lib/libtmux/control.rb#L641) | `::LibTmux::GuardedReply` | [Control flow](behavior.md#control-flow) |
+| [#pid](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::Integer` | [Control connections](behavior.md#control-connections) |
+| [#previous_generation](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::String?` | [Control connections](behavior.md#control-connections) |
+| [#resume_output](../../gems/libtmux/lib/libtmux/control.rb#L645) | `::LibTmux::GuardedReply` | [Control flow](behavior.md#control-flow) |
+| [#subscribe](../../gems/libtmux/lib/libtmux/control.rb#L649) | `::LibTmux::Async::ControlSubscription` | [Control connections](behavior.md#control-connections) |
 
 ## LibTmux::Async::ControlSubscription
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#close](../../gems/libtmux/lib/libtmux/control.rb#L145) | `nil` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#closed?](../../gems/libtmux/lib/libtmux/control.rb#L156) | `bool` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#diagnostics](../../gems/libtmux/lib/libtmux/control.rb#L163) | `{ queued_events: ::Integer, retained_event_bytes: ::Integer, gap_pending: bool, overflowed: bool, closed: bool, mode: :reliable \| :tail, limits: { max_bytes: ::Integer, max_events: ::Integer } }` | [Diagnostics](behavior.md#diagnostics) |
-| [#each](../../gems/libtmux/lib/libtmux/control.rb#L131) | `self` / `::Enumerator[::LibTmux::ControlEvent, self]` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#generation](../../gems/libtmux/lib/libtmux/control.rb#L88) | `::String?` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L173) | `::String` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#close](../../gems/libtmux/lib/libtmux/control.rb#L178) | `nil` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#closed?](../../gems/libtmux/lib/libtmux/control.rb#L189) | `bool` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#diagnostics](../../gems/libtmux/lib/libtmux/control.rb#L196) | `{ queued_events: ::Integer, retained_event_bytes: ::Integer, gap_pending: bool, overflowed: bool, closed: bool, mode: :reliable \| :tail, limits: { max_bytes: ::Integer, max_events: ::Integer } }` | [Diagnostics](behavior.md#diagnostics) |
+| [#each](../../gems/libtmux/lib/libtmux/control.rb#L163) | `self` / `::Enumerator[::LibTmux::ControlEvent, self]` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#generation](../../gems/libtmux/lib/libtmux/control.rb#L110) | `::String?` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L211) | `::String` | [Control subscriptions](behavior.md#control-subscriptions) |
 | [#next](../../gems/libtmux-async/lib/libtmux/async/control.rb#L24) | `::LibTmux::ControlEvent` | [Control subscriptions](behavior.md#control-subscriptions) |
 
 ## LibTmux::Async::Scope
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#close](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L36) | `nil` | [Async scope](behavior.md#async-scope) |
-| [#closed?](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L81) | `bool` | [Async scope](behavior.md#async-scope) |
-| [#diagnostics](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L89) | `::LibTmux::Async::scope_diagnostics` | [Diagnostics](behavior.md#diagnostics) |
-| [#map](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L104) | `::Array[Output]` | [Async map](behavior.md#async-map) |
-| [#server](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L11) | `::LibTmux::Async::Server` | [Async scope](behavior.md#async-scope) |
-| [.new](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L13) | `::LibTmux::Async::Scope` | [Async scope](behavior.md#async-scope) |
+| [#close](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L83) | `nil` | [Async scope](behavior.md#async-scope) |
+| [#closed?](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L137) | `bool` | [Async scope](behavior.md#async-scope) |
+| [#diagnostics](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L145) | `::LibTmux::Async::scope_diagnostics` | [Diagnostics](behavior.md#diagnostics) |
+| [#map](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L175) | `::Array[Output]` | [Async map](behavior.md#async-map) |
+| [#server](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L21) | `::LibTmux::Async::Server` | [Async scope](behavior.md#async-scope) |
+| [.new](../../gems/libtmux-async/lib/libtmux/async/scope.rb#L23) | `::LibTmux::Async::Scope` | [Async scope](behavior.md#async-scope) |
 
 ## LibTmux::Async::Server
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#attach](../../gems/libtmux-async/lib/libtmux/async/server.rb#L53) | `bot` | [Async unsupported operations](behavior.md#async-unsupported-operations) |
-| [#capabilities](../../gems/libtmux/lib/libtmux/server.rb#L242) | `::LibTmux::Capabilities` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#close](../../gems/libtmux-async/lib/libtmux/async/server.rb#L19) | `nil` | [Async scope](behavior.md#async-scope) |
-| [#delete_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L69) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
-| [#diagnostics](../../gems/libtmux-async/lib/libtmux/async/server.rb#L24) | `::LibTmux::Async::scope_diagnostics` | [Diagnostics](behavior.md#diagnostics) |
-| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L18) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
+| [#attach](../../gems/libtmux-async/lib/libtmux/async/server.rb#L57) | `bot` | [Async unsupported operations](behavior.md#async-unsupported-operations) |
+| [#capabilities](../../gems/libtmux/lib/libtmux/server.rb#L256) | `::LibTmux::Capabilities` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#close](../../gems/libtmux-async/lib/libtmux/async/server.rb#L23) | `nil` | [Async scope](behavior.md#async-scope) |
+| [#delete_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L89) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
+| [#diagnostics](../../gems/libtmux-async/lib/libtmux/async/server.rb#L28) | `::LibTmux::Async::scope_diagnostics` | [Diagnostics](behavior.md#diagnostics) |
+| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L20) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
 | [#endpoint](../../gems/libtmux/lib/libtmux/server.rb#L149) | `::LibTmux::Endpoint` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#environment](../../gems/libtmux/lib/libtmux/operations.rb#L92) | `::String?` | [Environment](behavior.md#environment) |
-| [#explain_panes](../../gems/libtmux/lib/libtmux/server.rb#L409) | `::Hash[::Symbol, untyped]` | [Source query plans](behavior.md#source-query-plans) |
+| [#environment](../../gems/libtmux/lib/libtmux/operations.rb#L118) | `::String?` | [Environment](behavior.md#environment) |
+| [#explain_panes](../../gems/libtmux/lib/libtmux/server.rb#L463) | `::Hash[::Symbol, untyped]` | [Source query plans](behavior.md#source-query-plans) |
 | [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L11) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#kill](../../gems/libtmux/lib/libtmux/server.rb#L302) | `::LibTmux::CommandResult` | [Killing daemons](behavior.md#killing-daemons) |
-| [#list_buffers](../../gems/libtmux/lib/libtmux/operations.rb#L73) | `::Array[{ name: ::String, size: ::Integer }]` | [Buffers](behavior.md#buffers) |
-| [#list_clients](../../gems/libtmux/lib/libtmux/operations.rb#L100) | `::Array[{ name: ::String, pid: ::Integer, created: ::Integer, tty: ::String?, session_id: ::String?, control: bool }]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_panes](../../gems/libtmux/lib/libtmux/server.rb#L336) | `::Array[::LibTmux::Pane]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_sessions](../../gems/libtmux/lib/libtmux/server.rb#L328) | `::Array[::LibTmux::Session]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_window_links](../../gems/libtmux/lib/libtmux/operations.rb#L80) | `::Array[::LibTmux::WindowLink]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_windows](../../gems/libtmux/lib/libtmux/server.rb#L332) | `::Array[::LibTmux::Window]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#new_session](../../gems/libtmux/lib/libtmux/server.rb#L313) | `::LibTmux::CreationReceipt` / `::LibTmux::Session` | [Creation](behavior.md#creation) |
-| [#open_control](../../gems/libtmux-async/lib/libtmux/async/server.rb#L28) | `T` / `::LibTmux::Async::ControlConnection` | [Control connections](behavior.md#control-connections) |
+| [#kill](../../gems/libtmux/lib/libtmux/server.rb#L332) | `::LibTmux::CommandResult` | [Killing daemons](behavior.md#killing-daemons) |
+| [#list_buffers](../../gems/libtmux/lib/libtmux/operations.rb#L93) | `::Array[{ name: ::String, size: ::Integer }]` | [Buffers](behavior.md#buffers) |
+| [#list_clients](../../gems/libtmux/lib/libtmux/operations.rb#L130) | `::Array[{ name: ::String, pid: ::Integer, created: ::Integer, tty: ::String?, session_id: ::String?, control: bool }]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_panes](../../gems/libtmux/lib/libtmux/server.rb#L384) | `::Array[::LibTmux::Pane]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_sessions](../../gems/libtmux/lib/libtmux/server.rb#L376) | `::Array[::LibTmux::Session]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_window_links](../../gems/libtmux/lib/libtmux/operations.rb#L106) | `::Array[::LibTmux::WindowLink]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_windows](../../gems/libtmux/lib/libtmux/server.rb#L380) | `::Array[::LibTmux::Window]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#new_session](../../gems/libtmux/lib/libtmux/server.rb#L343) | `::LibTmux::CreationReceipt` / `::LibTmux::Session` | [Creation](behavior.md#creation) |
+| [#open_control](../../gems/libtmux-async/lib/libtmux/async/server.rb#L32) | `T` / `::LibTmux::Async::ControlConnection` | [Control connections](behavior.md#control-connections) |
 | [#options](../../gems/libtmux/lib/libtmux/operations.rb#L7) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
 | [#owned?](../../gems/libtmux/lib/libtmux/owned.rb#L16) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#pane](../../gems/libtmux/lib/libtmux/server.rb#L348) | `::LibTmux::Pane` | [Live handles](behavior.md#live-handles) |
-| [#program_support](../../gems/libtmux/lib/libtmux/program.rb#L458) | `{ binding_key: ::String, pid: ::Integer, start_time: ::Integer, version: ::String, since: ::String, supported: bool }` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#read_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L65) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
-| [#run](../../gems/libtmux-async/lib/libtmux/async/server.rb#L15) | `::LibTmux::CommandResult` | [Raw commands](behavior.md#raw-commands) |
+| [#pane](../../gems/libtmux/lib/libtmux/server.rb#L396) | `::LibTmux::Pane` | [Live handles](behavior.md#live-handles) |
+| [#program_support](../../gems/libtmux/lib/libtmux/program.rb#L570) | `{ binding_key: ::String, pid: ::Integer, start_time: ::Integer, version: ::String, since: ::String, supported: bool }` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#read_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L85) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
+| [#run](../../gems/libtmux-async/lib/libtmux/async/server.rb#L19) | `::LibTmux::CommandResult` | [Raw commands](behavior.md#raw-commands) |
 | [#run_group](../../gems/libtmux/lib/libtmux/group.rb#L32) | `::LibTmux::GroupResult` | [Command groups](behavior.md#command-groups) |
-| [#search_panes](../../gems/libtmux/lib/libtmux/server.rb#L405) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Source query execution](behavior.md#source-query-execution) |
-| [#session](../../gems/libtmux/lib/libtmux/server.rb#L340) | `::LibTmux::Session` | [Live handles](behavior.md#live-handles) |
-| [#set_environment](../../gems/libtmux/lib/libtmux/operations.rb#L88) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
-| [#snapshot](../../gems/libtmux/lib/libtmux/server.rb#L399) | `::LibTmux::Snapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
-| [#source_file](../../gems/libtmux/lib/libtmux/operations.rb#L42) | `::LibTmux::CommandResult` | [Source files](behavior.md#source-files) |
-| [#start_program](../../gems/libtmux/lib/libtmux/program.rb#L464) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#supports_control?](../../gems/libtmux/lib/libtmux/server.rb#L234) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L39) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
-| [#tmux_version](../../gems/libtmux/lib/libtmux/server.rb#L229) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#unset_environment](../../gems/libtmux/lib/libtmux/operations.rb#L96) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
-| [#wait_for](../../gems/libtmux/lib/libtmux/operations.rb#L47) | `::LibTmux::CommandResult` | [Wait channels](behavior.md#wait-channels) |
-| [#window](../../gems/libtmux/lib/libtmux/server.rb#L344) | `::LibTmux::Window` | [Live handles](behavior.md#live-handles) |
-| [#window_link](../../gems/libtmux/lib/libtmux/operations.rb#L84) | `::LibTmux::WindowLink` | [Live handles](behavior.md#live-handles) |
-| [#write_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L57) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
-| [.open](../../gems/libtmux-async/lib/libtmux/async/server.rb#L61) | `bot` | [Async unsupported operations](behavior.md#async-unsupported-operations) |
-| [.start](../../gems/libtmux-async/lib/libtmux/async/server.rb#L57) | `bot` | [Async unsupported operations](behavior.md#async-unsupported-operations) |
+| [#search_panes](../../gems/libtmux/lib/libtmux/server.rb#L459) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Source query execution](behavior.md#source-query-execution) |
+| [#session](../../gems/libtmux/lib/libtmux/server.rb#L388) | `::LibTmux::Session` | [Live handles](behavior.md#live-handles) |
+| [#set_environment](../../gems/libtmux/lib/libtmux/operations.rb#L114) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
+| [#snapshot](../../gems/libtmux/lib/libtmux/server.rb#L453) | `::LibTmux::Snapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
+| [#source_file](../../gems/libtmux/lib/libtmux/operations.rb#L56) | `::LibTmux::CommandResult` | [Source files](behavior.md#source-files) |
+| [#start_program](../../gems/libtmux/lib/libtmux/program.rb#L580) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#supports_control?](../../gems/libtmux/lib/libtmux/server.rb#L248) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
+| [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L40) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
+| [#tmux_version](../../gems/libtmux/lib/libtmux/server.rb#L243) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
+| [#unset_environment](../../gems/libtmux/lib/libtmux/operations.rb#L122) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
+| [#wait_for](../../gems/libtmux/lib/libtmux/operations.rb#L61) | `::LibTmux::CommandResult` | [Wait channels](behavior.md#wait-channels) |
+| [#window](../../gems/libtmux/lib/libtmux/server.rb#L392) | `::LibTmux::Window` | [Live handles](behavior.md#live-handles) |
+| [#window_link](../../gems/libtmux/lib/libtmux/operations.rb#L110) | `::LibTmux::WindowLink` | [Live handles](behavior.md#live-handles) |
+| [#write_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L72) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
+| [.open](../../gems/libtmux-async/lib/libtmux/async/server.rb#L71) | `bot` | [Async unsupported operations](behavior.md#async-unsupported-operations) |
+| [.start](../../gems/libtmux-async/lib/libtmux/async/server.rb#L64) | `bot` | [Async unsupported operations](behavior.md#async-unsupported-operations) |
 | [.valid_terminal_type?](../../gems/libtmux/lib/libtmux/terminal.rb#L34) | `bool` | [Terminal attachment](behavior.md#terminal-attachment) |
 
 ## LibTmux::Cancellation
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#cancel](../../gems/libtmux/lib/libtmux/process.rb#L53) | `void` | [Cancellation tokens](behavior.md#cancellation-tokens) |
-| [#cancelled?](../../gems/libtmux/lib/libtmux/process.rb#L63) | `bool` | [Cancellation tokens](behavior.md#cancellation-tokens) |
-| [#close](../../gems/libtmux/lib/libtmux/process.rb#L68) | `void` | [Cancellation tokens](behavior.md#cancellation-tokens) |
-| [#reader](../../gems/libtmux/lib/libtmux/process.rb#L44) | `::IO` | [Cancellation tokens](behavior.md#cancellation-tokens) |
-| [.new](../../gems/libtmux/lib/libtmux/process.rb#L46) | `::LibTmux::Cancellation` | [Cancellation tokens](behavior.md#cancellation-tokens) |
+| [#cancel](../../gems/libtmux/lib/libtmux/process.rb#L58) | `void` | [Cancellation tokens](behavior.md#cancellation-tokens) |
+| [#cancelled?](../../gems/libtmux/lib/libtmux/process.rb#L68) | `bool` | [Cancellation tokens](behavior.md#cancellation-tokens) |
+| [#close](../../gems/libtmux/lib/libtmux/process.rb#L73) | `void` | [Cancellation tokens](behavior.md#cancellation-tokens) |
+| [#reader](../../gems/libtmux/lib/libtmux/process.rb#L49) | `::IO` | [Cancellation tokens](behavior.md#cancellation-tokens) |
+| [.new](../../gems/libtmux/lib/libtmux/process.rb#L51) | `::LibTmux::Cancellation` | [Cancellation tokens](behavior.md#cancellation-tokens) |
 
 ## LibTmux::Cancelled
 
@@ -148,16 +148,16 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#binding_key](../../gems/libtmux/lib/libtmux/capabilities.rb#L42) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#feature](../../gems/libtmux/lib/libtmux/capabilities.rb#L61) | `::LibTmux::Capabilities::Feature` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#features](../../gems/libtmux/lib/libtmux/capabilities.rb#L42) | `::Array[::LibTmux::Capabilities::Feature]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#pid](../../gems/libtmux/lib/libtmux/capabilities.rb#L42) | `::Integer` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#start_time](../../gems/libtmux/lib/libtmux/capabilities.rb#L42) | `::Integer` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#supports?](../../gems/libtmux/lib/libtmux/capabilities.rb#L65) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#to_h](../../gems/libtmux/lib/libtmux/capabilities.rb#L73) | `::Hash[::String, untyped]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#version](../../gems/libtmux/lib/libtmux/capabilities.rb#L42) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#workaround](../../gems/libtmux/lib/libtmux/capabilities.rb#L68) | `::LibTmux::Capabilities::Workaround` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#workarounds](../../gems/libtmux/lib/libtmux/capabilities.rb#L42) | `::Array[::LibTmux::Capabilities::Workaround]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#binding_key](../../gems/libtmux/lib/libtmux/capabilities.rb#L58) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#feature](../../gems/libtmux/lib/libtmux/capabilities.rb#L94) | `::LibTmux::Capabilities::Feature` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#features](../../gems/libtmux/lib/libtmux/capabilities.rb#L58) | `::Array[::LibTmux::Capabilities::Feature]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#pid](../../gems/libtmux/lib/libtmux/capabilities.rb#L58) | `::Integer` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#start_time](../../gems/libtmux/lib/libtmux/capabilities.rb#L58) | `::Integer` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#supports?](../../gems/libtmux/lib/libtmux/capabilities.rb#L98) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#to_h](../../gems/libtmux/lib/libtmux/capabilities.rb#L106) | `::Hash[::String, untyped]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#version](../../gems/libtmux/lib/libtmux/capabilities.rb#L58) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#workaround](../../gems/libtmux/lib/libtmux/capabilities.rb#L101) | `::LibTmux::Capabilities::Workaround` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#workarounds](../../gems/libtmux/lib/libtmux/capabilities.rb#L58) | `::Array[::LibTmux::Capabilities::Workaround]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
 
 ## LibTmux::Capabilities::Command
 
@@ -165,7 +165,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | --- | --- | --- |
 | [#command](../../gems/libtmux/lib/libtmux/capabilities.rb#L11) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
 | [#flags](../../gems/libtmux/lib/libtmux/capabilities.rb#L11) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#to_h](../../gems/libtmux/lib/libtmux/capabilities.rb#L12) | `::Hash[::String, untyped]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#to_h](../../gems/libtmux/lib/libtmux/capabilities.rb#L13) | `::Hash[::String, untyped]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
 | [.inspect](../../gems/libtmux/lib/libtmux/capabilities.rb#L11) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
 | [.members](../../gems/libtmux/lib/libtmux/capabilities.rb#L11) | `::Array[::Symbol]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
 
@@ -173,37 +173,37 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#apis](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#commands](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::Array[::LibTmux::Capabilities::Command]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#error](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::String?` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#except](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#handling](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `:refuse \| :fallback \| :repair` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#id](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#name](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#since](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#summary](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#supported](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#supported?](../../gems/libtmux/lib/libtmux/capabilities.rb#L19) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#to_h](../../gems/libtmux/lib/libtmux/capabilities.rb#L21) | `::Hash[::String, untyped]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [.inspect](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [.members](../../gems/libtmux/lib/libtmux/capabilities.rb#L17) | `::Array[::Symbol]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#apis](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#commands](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::Array[::LibTmux::Capabilities::Command]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#error](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::String?` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#except](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#handling](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `:refuse \| :fallback \| :repair` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#id](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#name](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#since](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#summary](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#supported](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#supported?](../../gems/libtmux/lib/libtmux/capabilities.rb#L31) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#to_h](../../gems/libtmux/lib/libtmux/capabilities.rb#L33) | `::Hash[::String, untyped]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [.inspect](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [.members](../../gems/libtmux/lib/libtmux/capabilities.rb#L18) | `::Array[::Symbol]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
 
 ## LibTmux::Capabilities::Workaround
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#active](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#active?](../../gems/libtmux/lib/libtmux/capabilities.rb#L32) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#apis](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#commands](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `::Array[::LibTmux::Capabilities::Command]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#handling](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `:refuse \| :repair` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#id](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#name](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#releases](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#summary](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#to_h](../../gems/libtmux/lib/libtmux/capabilities.rb#L34) | `::Hash[::String, untyped]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [.inspect](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [.members](../../gems/libtmux/lib/libtmux/capabilities.rb#L30) | `::Array[::Symbol]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#active](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#active?](../../gems/libtmux/lib/libtmux/capabilities.rb#L46) | `bool` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#apis](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#commands](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `::Array[::LibTmux::Capabilities::Command]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#handling](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `:refuse \| :repair` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#id](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#name](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#releases](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `::Array[::String]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#summary](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#to_h](../../gems/libtmux/lib/libtmux/capabilities.rb#L48) | `::Hash[::String, untyped]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [.inspect](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `::String` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [.members](../../gems/libtmux/lib/libtmux/capabilities.rb#L44) | `::Array[::Symbol]` | [Daemon capabilities](behavior.md#daemon-capabilities) |
 
 ## LibTmux::CapacityError
 
@@ -223,45 +223,45 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
 | [#capture_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L10) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L46) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L34) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L26) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
+| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L54) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L38) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L29) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
 
 ## LibTmux::ClientSnapshot
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
 | [#capture_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L10) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#control_mode](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#control_mode?](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#created](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L46) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#height](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer?` | [Captured records](behavior.md#captured-records) |
-| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#name](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#pid](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L34) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#read_only](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#read_only?](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L26) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
-| [#session](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::SessionSnapshot?` | [Captured records](behavior.md#captured-records) |
-| [#session_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#tty](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#utf8](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#utf8?](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#width](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#control_mode](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#control_mode?](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#created](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#height](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer?` | [Captured records](behavior.md#captured-records) |
+| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L54) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#name](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#pid](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L38) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#read_only](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#read_only?](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L29) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
+| [#session](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::SessionSnapshot?` | [Captured records](behavior.md#captured-records) |
+| [#session_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#tty](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#utf8](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#utf8?](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#width](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
 
 ## LibTmux::ClientWhere
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L512) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::ClosedError
 
@@ -288,9 +288,9 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
-| [#result](../../gems/libtmux/lib/libtmux/errors.rb#L66) | `::LibTmux::CommandResult?` | [Errors](behavior.md#errors) |
+| [#result](../../gems/libtmux/lib/libtmux/errors.rb#L97) | `::LibTmux::CommandResult?` | [Errors](behavior.md#errors) |
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
-| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L68) | `::LibTmux::CommandError` | [Errors](behavior.md#errors) |
+| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L99) | `::LibTmux::CommandError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::CommandResult
 
@@ -299,7 +299,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#argv](../../gems/libtmux/lib/libtmux/process.rb#L8) | `::Array[::String]` | [Command evidence](behavior.md#command-evidence) |
 | [#delivery](../../gems/libtmux/lib/libtmux/process.rb#L24) | `:observed` | [Command evidence](behavior.md#command-evidence) |
 | [#elapsed_seconds](../../gems/libtmux/lib/libtmux/process.rb#L8) | `::Float` | [Command evidence](behavior.md#command-evidence) |
-| [#inspect](../../gems/libtmux/lib/libtmux/process.rb#L38) | `::String` | [Command evidence](behavior.md#command-evidence) |
+| [#inspect](../../gems/libtmux/lib/libtmux/process.rb#L43) | `::String` | [Command evidence](behavior.md#command-evidence) |
 | [#pid](../../gems/libtmux/lib/libtmux/process.rb#L8) | `::Integer` | [Command evidence](behavior.md#command-evidence) |
 | [#status](../../gems/libtmux/lib/libtmux/process.rb#L8) | `::Process::Status` | [Command evidence](behavior.md#command-evidence) |
 | [#stderr](../../gems/libtmux/lib/libtmux/process.rb#L8) | `::String` | [Command evidence](behavior.md#command-evidence) |
@@ -312,29 +312,29 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#cleanup_errors](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::Array[::String]` | [Control connections](behavior.md#control-connections) |
-| [#close](../../gems/libtmux/lib/libtmux/control.rb#L529) | `nil` | [Control connections](behavior.md#control-connections) |
-| [#closed?](../../gems/libtmux/lib/libtmux/control.rb#L558) | `bool` | [Control connections](behavior.md#control-connections) |
-| [#diagnostics](../../gems/libtmux/lib/libtmux/control.rb#L566) | `{ admitted_requests: ::Integer, incomplete_requests: ::Integer, queued_requests: ::Integer, writing_requests: ::Integer, awaiting_reply: ::Integer, reserved_wire_bytes: ::Integer, retained_reply_bytes: ::Integer, stderr_received_bytes: ::Integer, subscription_count: ::Integer, stopping: bool, finished: bool, cleanup_error_count: ::Integer, limits: { max_requests: ::Integer, max_command_bytes: ::Integer, max_queue_bytes: ::Integer, max_line_bytes: ::Integer, max_reply_bytes: ::Integer, max_stderr_bytes: ::Integer, max_subscriptions: ::Integer } }` | [Diagnostics](behavior.md#diagnostics) |
-| [#events](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::LibTmux::ControlSubscription` | [Control connections](behavior.md#control-connections) |
-| [#exchange](../../gems/libtmux/lib/libtmux/control.rb#L435) | `::LibTmux::GuardedReply` | [Control connections](behavior.md#control-connections) |
-| [#generation](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::String` | [Control connections](behavior.md#control-connections) |
-| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L579) | `::String` | [Control connections](behavior.md#control-connections) |
-| [#pause_output](../../gems/libtmux/lib/libtmux/control.rb#L502) | `::LibTmux::GuardedReply` | [Control flow](behavior.md#control-flow) |
-| [#pid](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::Integer` | [Control connections](behavior.md#control-connections) |
-| [#previous_generation](../../gems/libtmux/lib/libtmux/control.rb#L336) | `::String?` | [Control connections](behavior.md#control-connections) |
-| [#resume_output](../../gems/libtmux/lib/libtmux/control.rb#L506) | `::LibTmux::GuardedReply` | [Control flow](behavior.md#control-flow) |
-| [#subscribe](../../gems/libtmux/lib/libtmux/control.rb#L510) | `::LibTmux::ControlSubscription` | [Control connections](behavior.md#control-connections) |
+| [#cleanup_errors](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::Array[::String]` | [Control connections](behavior.md#control-connections) |
+| [#close](../../gems/libtmux/lib/libtmux/control.rb#L678) | `nil` | [Control connections](behavior.md#control-connections) |
+| [#closed?](../../gems/libtmux/lib/libtmux/control.rb#L718) | `bool` | [Control connections](behavior.md#control-connections) |
+| [#diagnostics](../../gems/libtmux/lib/libtmux/control.rb#L726) | `{ admitted_requests: ::Integer, incomplete_requests: ::Integer, queued_requests: ::Integer, writing_requests: ::Integer, awaiting_reply: ::Integer, reserved_wire_bytes: ::Integer, retained_reply_bytes: ::Integer, stderr_received_bytes: ::Integer, subscription_count: ::Integer, stopping: bool, finished: bool, cleanup_error_count: ::Integer, limits: { max_requests: ::Integer, max_command_bytes: ::Integer, max_queue_bytes: ::Integer, max_line_bytes: ::Integer, max_reply_bytes: ::Integer, max_stderr_bytes: ::Integer, max_subscriptions: ::Integer } }` | [Diagnostics](behavior.md#diagnostics) |
+| [#events](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::LibTmux::ControlSubscription` | [Control connections](behavior.md#control-connections) |
+| [#exchange](../../gems/libtmux/lib/libtmux/control.rb#L565) | `::LibTmux::GuardedReply` | [Control connections](behavior.md#control-connections) |
+| [#generation](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::String` | [Control connections](behavior.md#control-connections) |
+| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L747) | `::String` | [Control connections](behavior.md#control-connections) |
+| [#pause_output](../../gems/libtmux/lib/libtmux/control.rb#L641) | `::LibTmux::GuardedReply` | [Control flow](behavior.md#control-flow) |
+| [#pid](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::Integer` | [Control connections](behavior.md#control-connections) |
+| [#previous_generation](../../gems/libtmux/lib/libtmux/control.rb#L429) | `::String?` | [Control connections](behavior.md#control-connections) |
+| [#resume_output](../../gems/libtmux/lib/libtmux/control.rb#L645) | `::LibTmux::GuardedReply` | [Control flow](behavior.md#control-flow) |
+| [#subscribe](../../gems/libtmux/lib/libtmux/control.rb#L649) | `::LibTmux::ControlSubscription` | [Control connections](behavior.md#control-connections) |
 
 ## LibTmux::ControlEvent
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#bytesize](../../gems/libtmux/lib/libtmux/control.rb#L68) | `::Integer` | [Control evidence](behavior.md#control-evidence) |
+| [#bytesize](../../gems/libtmux/lib/libtmux/control.rb#L86) | `::Integer` | [Control evidence](behavior.md#control-evidence) |
 | [#data](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::String?` | [Control evidence](behavior.md#control-evidence) |
 | [#dropped_bytes](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::Integer?` | [Control evidence](behavior.md#control-evidence) |
 | [#generation](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::String?` | [Control evidence](behavior.md#control-evidence) |
-| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L72) | `::String` | [Control evidence](behavior.md#control-evidence) |
+| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L90) | `::String` | [Control evidence](behavior.md#control-evidence) |
 | [#kind](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::Symbol` | [Control evidence](behavior.md#control-evidence) |
 | [#lost_sequences](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::Array[::Integer]?` | [Control evidence](behavior.md#control-evidence) |
 | [#pane_id](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::String?` | [Control evidence](behavior.md#control-evidence) |
@@ -342,20 +342,20 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#raw](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::String` | [Control evidence](behavior.md#control-evidence) |
 | [#reason](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::Symbol?` | [Control evidence](behavior.md#control-evidence) |
 | [#sequence](../../gems/libtmux/lib/libtmux/control.rb#L56) | `::Integer?` | [Control evidence](behavior.md#control-evidence) |
-| [.new](../../gems/libtmux/lib/libtmux/control.rb#L59) | `::LibTmux::ControlEvent` | [Control evidence](behavior.md#control-evidence) |
+| [.new](../../gems/libtmux/lib/libtmux/control.rb#L67) | `::LibTmux::ControlEvent` | [Control evidence](behavior.md#control-evidence) |
 
 ## LibTmux::ControlSubscription
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#close](../../gems/libtmux/lib/libtmux/control.rb#L145) | `nil` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#closed?](../../gems/libtmux/lib/libtmux/control.rb#L156) | `bool` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#diagnostics](../../gems/libtmux/lib/libtmux/control.rb#L163) | `{ queued_events: ::Integer, retained_event_bytes: ::Integer, gap_pending: bool, overflowed: bool, closed: bool, mode: :reliable \| :tail, limits: { max_bytes: ::Integer, max_events: ::Integer } }` | [Diagnostics](behavior.md#diagnostics) |
-| [#each](../../gems/libtmux/lib/libtmux/control.rb#L131) | `self` / `::Enumerator[::LibTmux::ControlEvent, self]` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#generation](../../gems/libtmux/lib/libtmux/control.rb#L88) | `::String?` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L173) | `::String` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [#next](../../gems/libtmux/lib/libtmux/control.rb#L103) | `::LibTmux::ControlEvent` | [Control subscriptions](behavior.md#control-subscriptions) |
-| [.new](../../gems/libtmux/lib/libtmux/control.rb#L90) | `::LibTmux::ControlSubscription` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#close](../../gems/libtmux/lib/libtmux/control.rb#L178) | `nil` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#closed?](../../gems/libtmux/lib/libtmux/control.rb#L189) | `bool` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#diagnostics](../../gems/libtmux/lib/libtmux/control.rb#L196) | `{ queued_events: ::Integer, retained_event_bytes: ::Integer, gap_pending: bool, overflowed: bool, closed: bool, mode: :reliable \| :tail, limits: { max_bytes: ::Integer, max_events: ::Integer } }` | [Diagnostics](behavior.md#diagnostics) |
+| [#each](../../gems/libtmux/lib/libtmux/control.rb#L163) | `self` / `::Enumerator[::LibTmux::ControlEvent, self]` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#generation](../../gems/libtmux/lib/libtmux/control.rb#L110) | `::String?` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#inspect](../../gems/libtmux/lib/libtmux/control.rb#L211) | `::String` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [#next](../../gems/libtmux/lib/libtmux/control.rb#L133) | `::LibTmux::ControlEvent` | [Control subscriptions](behavior.md#control-subscriptions) |
+| [.new](../../gems/libtmux/lib/libtmux/control.rb#L112) | `::LibTmux::ControlSubscription` | [Control subscriptions](behavior.md#control-subscriptions) |
 
 ## LibTmux::CreationReceipt
 
@@ -385,43 +385,43 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/endpoint.rb#L56) | `bool` | [Endpoints](behavior.md#endpoints) |
-| [#eql?](../../gems/libtmux/lib/libtmux/endpoint.rb#L56) | `bool` | [Endpoints](behavior.md#endpoints) |
+| [#==](../../gems/libtmux/lib/libtmux/endpoint.rb#L63) | `bool` | [Endpoints](behavior.md#endpoints) |
+| [#eql?](../../gems/libtmux/lib/libtmux/endpoint.rb#L63) | `bool` | [Endpoints](behavior.md#endpoints) |
 | [#executable](../../gems/libtmux/lib/libtmux/endpoint.rb#L18) | `::String` | [Endpoints](behavior.md#endpoints) |
-| [#hash](../../gems/libtmux/lib/libtmux/endpoint.rb#L61) | `::Integer` | [Endpoints](behavior.md#endpoints) |
-| [#inspect](../../gems/libtmux/lib/libtmux/endpoint.rb#L65) | `::String` | [Endpoints](behavior.md#endpoints) |
+| [#hash](../../gems/libtmux/lib/libtmux/endpoint.rb#L68) | `::Integer` | [Endpoints](behavior.md#endpoints) |
+| [#inspect](../../gems/libtmux/lib/libtmux/endpoint.rb#L72) | `::String` | [Endpoints](behavior.md#endpoints) |
 | [#socket_path](../../gems/libtmux/lib/libtmux/endpoint.rb#L18) | `::String` | [Endpoints](behavior.md#endpoints) |
-| [.from_env](../../gems/libtmux/lib/libtmux/endpoint.rb#L51) | `::LibTmux::Endpoint` | [Endpoints](behavior.md#endpoints) |
+| [.from_env](../../gems/libtmux/lib/libtmux/endpoint.rb#L58) | `::LibTmux::Endpoint` | [Endpoints](behavior.md#endpoints) |
 | [.new](../../gems/libtmux/lib/libtmux/endpoint.rb#L20) | `::LibTmux::Endpoint` | [Endpoints](behavior.md#endpoints) |
 
 ## LibTmux::Entity
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L254) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
-| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L83) | `::Integer` | [Live handles](behavior.md#live-handles) |
-| [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L250) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L70) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L91) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#kill](../../gems/libtmux/lib/libtmux/entity.rb#L87) | `::LibTmux::CommandResult` | [Entity removal](behavior.md#entity-removal) |
-| [#options](../../gems/libtmux/lib/libtmux/operations.rb#L246) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
-| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
-| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L74) | `::LibTmux::CapturedRecord` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
+| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L391) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
+| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L93) | `::Integer` | [Live handles](behavior.md#live-handles) |
+| [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L387) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L80) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L106) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#kill](../../gems/libtmux/lib/libtmux/entity.rb#L97) | `::LibTmux::CommandResult` | [Entity removal](behavior.md#entity-removal) |
+| [#options](../../gems/libtmux/lib/libtmux/operations.rb#L383) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
+| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
+| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L84) | `::LibTmux::CapturedRecord` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
 
 ## LibTmux::EntityRef
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L45) | `bool` | [Entity references](behavior.md#entity-references) |
+| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L54) | `bool` | [Entity references](behavior.md#entity-references) |
 | [#binding_key](../../gems/libtmux/lib/libtmux/entity.rb#L22) | `::String` | [Entity references](behavior.md#entity-references) |
-| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L45) | `bool` | [Entity references](behavior.md#entity-references) |
-| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L51) | `::Integer` | [Entity references](behavior.md#entity-references) |
+| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L54) | `bool` | [Entity references](behavior.md#entity-references) |
+| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::Integer` | [Entity references](behavior.md#entity-references) |
 | [#id](../../gems/libtmux/lib/libtmux/entity.rb#L22) | `::String` | [Entity references](behavior.md#entity-references) |
 | [#index](../../gems/libtmux/lib/libtmux/entity.rb#L22) | `::Integer?` | [Entity references](behavior.md#entity-references) |
-| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L55) | `::String` | [Entity references](behavior.md#entity-references) |
+| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L65) | `::String` | [Entity references](behavior.md#entity-references) |
 | [#kind](../../gems/libtmux/lib/libtmux/entity.rb#L22) | `:session \| :window \| :pane \| :window_link` | [Entity references](behavior.md#entity-references) |
 | [#session_id](../../gems/libtmux/lib/libtmux/entity.rb#L22) | `::String?` | [Entity references](behavior.md#entity-references) |
 
@@ -457,18 +457,18 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#===](../../gems/libtmux/lib/libtmux/criteria.rb#L95) | `bool` | [Criteria](behavior.md#criteria) |
-| [#and](../../gems/libtmux/lib/libtmux/criteria.rb#L83) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [#call](../../gems/libtmux/lib/libtmux/criteria.rb#L95) | `bool` | [Criteria](behavior.md#criteria) |
-| [#entity](../../gems/libtmux/lib/libtmux/criteria.rb#L32) | `::Symbol` | [Criteria](behavior.md#criteria) |
-| [#inspect](../../gems/libtmux/lib/libtmux/criteria.rb#L119) | `::String` | [Criteria](behavior.md#criteria) |
-| [#not](../../gems/libtmux/lib/libtmux/criteria.rb#L91) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [#or](../../gems/libtmux/lib/libtmux/criteria.rb#L87) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [#to_h](../../gems/libtmux/lib/libtmux/criteria.rb#L105) | `::Hash[::String, untyped]` | [Criteria](behavior.md#criteria) |
-| [#to_json](../../gems/libtmux/lib/libtmux/criteria.rb#L111) | `::String` | [Criteria](behavior.md#criteria) |
-| [#to_proc](../../gems/libtmux/lib/libtmux/criteria.rb#L101) | `^(untyped) -> bool` | [Criteria](behavior.md#criteria) |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L34) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [.from_json](../../gems/libtmux/lib/libtmux/criteria.rb#L54) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [#===](../../gems/libtmux/lib/libtmux/criteria.rb#L120) | `bool` | [Criteria](behavior.md#criteria) |
+| [#and](../../gems/libtmux/lib/libtmux/criteria.rb#L108) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [#call](../../gems/libtmux/lib/libtmux/criteria.rb#L120) | `bool` | [Criteria](behavior.md#criteria) |
+| [#entity](../../gems/libtmux/lib/libtmux/criteria.rb#L51) | `::Symbol` | [Criteria](behavior.md#criteria) |
+| [#inspect](../../gems/libtmux/lib/libtmux/criteria.rb#L151) | `::String` | [Criteria](behavior.md#criteria) |
+| [#not](../../gems/libtmux/lib/libtmux/criteria.rb#L116) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [#or](../../gems/libtmux/lib/libtmux/criteria.rb#L112) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [#to_h](../../gems/libtmux/lib/libtmux/criteria.rb#L130) | `::Hash[::String, untyped]` | [Criteria](behavior.md#criteria) |
+| [#to_json](../../gems/libtmux/lib/libtmux/criteria.rb#L139) | `::String` | [Criteria](behavior.md#criteria) |
+| [#to_proc](../../gems/libtmux/lib/libtmux/criteria.rb#L126) | `^(untyped) -> bool` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L53) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.from_json](../../gems/libtmux/lib/libtmux/criteria.rb#L73) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 | [.json_schema](../../gems/libtmux/lib/libtmux/criteria.rb#L11) | `::Hash[::String, untyped]` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::GroupResult
@@ -510,11 +510,11 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#get](../../gems/libtmux/lib/libtmux/options.rb#L194) | `::LibTmux::OptionValue` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#list](../../gems/libtmux/lib/libtmux/options.rb#L66) | `::Array[::LibTmux::OptionValue]` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#run](../../gems/libtmux/lib/libtmux/options.rb#L204) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#set](../../gems/libtmux/lib/libtmux/options.rb#L198) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#unset](../../gems/libtmux/lib/libtmux/options.rb#L132) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#get](../../gems/libtmux/lib/libtmux/options.rb#L288) | `::LibTmux::OptionValue` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#list](../../gems/libtmux/lib/libtmux/options.rb#L81) | `::Array[::LibTmux::OptionValue]` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#run](../../gems/libtmux/lib/libtmux/options.rb#L306) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#set](../../gems/libtmux/lib/libtmux/options.rb#L292) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#unset](../../gems/libtmux/lib/libtmux/options.rb#L200) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
 
 ## LibTmux::IncompleteSnapshotError
 
@@ -556,39 +556,39 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
-| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L31) | `::LibTmux::InvalidFilterError` | [Errors](behavior.md#errors) |
+| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L40) | `::LibTmux::InvalidFilterError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::MCP::Application
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#accept_shell](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L111) | `::LibTmux::EntityRef` | [MCP application](behavior.md#mcp-application) |
-| [#call](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L117) | `untyped` | [MCP application](behavior.md#mcp-application) |
-| [#close](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L202) | `nil` | [MCP application](behavior.md#mcp-application) |
-| [#inspect](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L198) | `::String` | [MCP application](behavior.md#mcp-application) |
-| [#invite_shell](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L104) | `::LibTmux::MCP::_ShellInvitation` | [MCP application](behavior.md#mcp-application) |
-| [#sdk_server](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L94) | `untyped` | [MCP application](behavior.md#mcp-application) |
-| [#tools](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L48) | `::Array[untyped]` | [MCP application](behavior.md#mcp-application) |
-| [.new](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L50) | `::LibTmux::MCP::Application` | [MCP application](behavior.md#mcp-application) |
+| [#accept_shell](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L178) | `::LibTmux::EntityRef` | [MCP application](behavior.md#mcp-application) |
+| [#call](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L184) | `untyped` | [MCP application](behavior.md#mcp-application) |
+| [#close](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L332) | `nil` | [MCP application](behavior.md#mcp-application) |
+| [#inspect](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L328) | `::String` | [MCP application](behavior.md#mcp-application) |
+| [#invite_shell](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L167) | `::LibTmux::MCP::_ShellInvitation` | [MCP application](behavior.md#mcp-application) |
+| [#sdk_server](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L136) | `untyped` | [MCP application](behavior.md#mcp-application) |
+| [#tools](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L53) | `::Array[untyped]` | [MCP application](behavior.md#mcp-application) |
+| [.new](../../gems/libtmux-mcp/lib/libtmux/mcp/application.rb#L55) | `::LibTmux::MCP::Application` | [MCP application](behavior.md#mcp-application) |
 
 ## LibTmux::MCP::CLI
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#run](../../gems/libtmux-mcp/lib/libtmux/mcp/cli.rb#L30) | `::Integer` | [MCP CLI](behavior.md#mcp-cli) |
-| [.run](../../gems/libtmux-mcp/lib/libtmux/mcp/cli.rb#L16) | `::Integer` | [MCP CLI](behavior.md#mcp-cli) |
+| [#run](../../gems/libtmux-mcp/lib/libtmux/mcp/cli.rb#L45) | `::Integer` | [MCP CLI](behavior.md#mcp-cli) |
+| [.run](../../gems/libtmux-mcp/lib/libtmux/mcp/cli.rb#L17) | `::Integer` | [MCP CLI](behavior.md#mcp-cli) |
 
 ## LibTmux::MCP::StdioTransport
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#close](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L103) | `nil` | [MCP transport](behavior.md#mcp-transport) |
-| [#closed?](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L124) | `bool` | [MCP transport](behavior.md#mcp-transport) |
-| [#run](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L82) | `nil` | [MCP transport](behavior.md#mcp-transport) |
-| [#send_notification](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L153) | `bool` | [MCP transport](behavior.md#mcp-transport) |
-| [#send_request](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L160) | `bot` | [MCP transport](behavior.md#mcp-transport) |
-| [#send_response](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L128) | `nil` | [MCP transport](behavior.md#mcp-transport) |
-| [.new](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L53) | `::LibTmux::MCP::StdioTransport` | [MCP transport](behavior.md#mcp-transport) |
+| [#close](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L141) | `nil` | [MCP transport](behavior.md#mcp-transport) |
+| [#closed?](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L162) | `bool` | [MCP transport](behavior.md#mcp-transport) |
+| [#run](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L118) | `nil` | [MCP transport](behavior.md#mcp-transport) |
+| [#send_notification](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L197) | `bool` | [MCP transport](behavior.md#mcp-transport) |
+| [#send_request](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L204) | `bot` | [MCP transport](behavior.md#mcp-transport) |
+| [#send_response](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L166) | `nil` | [MCP transport](behavior.md#mcp-transport) |
+| [.new](../../gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb#L64) | `::LibTmux::MCP::StdioTransport` | [MCP transport](behavior.md#mcp-transport) |
 
 ## LibTmux::MultipleMatchesError
 
@@ -622,9 +622,9 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.hooks](../../gems/libtmux/lib/libtmux/option_catalog.rb#L52) | `::Hash[::String, ::LibTmux::OptionCatalog::Hook]` | [Option catalog](behavior.md#option-catalog) |
-| [.options](../../gems/libtmux/lib/libtmux/option_catalog.rb#L49) | `::Hash[::String, ::LibTmux::OptionCatalog::Option]` | [Option catalog](behavior.md#option-catalog) |
-| [.tmux_version](../../gems/libtmux/lib/libtmux/option_catalog.rb#L46) | `::String` | [Option catalog](behavior.md#option-catalog) |
+| [.hooks](../../gems/libtmux/lib/libtmux/option_catalog.rb#L61) | `::Hash[::String, ::LibTmux::OptionCatalog::Hook]` | [Option catalog](behavior.md#option-catalog) |
+| [.options](../../gems/libtmux/lib/libtmux/option_catalog.rb#L58) | `::Hash[::String, ::LibTmux::OptionCatalog::Option]` | [Option catalog](behavior.md#option-catalog) |
+| [.tmux_version](../../gems/libtmux/lib/libtmux/option_catalog.rb#L55) | `::String` | [Option catalog](behavior.md#option-catalog) |
 
 ## LibTmux::OptionCatalog::Hook
 
@@ -660,10 +660,10 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#get](../../gems/libtmux/lib/libtmux/options.rb#L103) | `::LibTmux::OptionValue` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#list](../../gems/libtmux/lib/libtmux/options.rb#L66) | `::Array[::LibTmux::OptionValue]` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#set](../../gems/libtmux/lib/libtmux/options.rb#L121) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#unset](../../gems/libtmux/lib/libtmux/options.rb#L132) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#get](../../gems/libtmux/lib/libtmux/options.rb#L149) | `::LibTmux::OptionValue` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#list](../../gems/libtmux/lib/libtmux/options.rb#L81) | `::Array[::LibTmux::OptionValue]` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#set](../../gems/libtmux/lib/libtmux/options.rb#L175) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#unset](../../gems/libtmux/lib/libtmux/options.rb#L200) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
 
 ## LibTmux::OutcomeUnknown
 
@@ -683,34 +683,34 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#break_out](../../gems/libtmux/lib/libtmux/operations.rb#L358) | `::LibTmux::Window` | [Entity mutation](behavior.md#entity-mutation) |
-| [#capture](../../gems/libtmux/lib/libtmux/entity.rb#L351) | `::LibTmux::CommandResult` | [Pane input and capture](behavior.md#pane-input-and-capture) |
-| [#copy_command](../../gems/libtmux/lib/libtmux/operations.rb#L426) | `::LibTmux::CommandResult` | [Copy mode](behavior.md#copy-mode) |
-| [#copy_mode](../../gems/libtmux/lib/libtmux/operations.rb#L410) | `::LibTmux::CommandResult` | [Copy mode](behavior.md#copy-mode) |
-| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L254) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
-| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L83) | `::Integer` | [Live handles](behavior.md#live-handles) |
-| [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L250) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L70) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L91) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#join](../../gems/libtmux/lib/libtmux/operations.rb#L347) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#kill](../../gems/libtmux/lib/libtmux/entity.rb#L87) | `::LibTmux::CommandResult` | [Entity removal](behavior.md#entity-removal) |
-| [#move](../../gems/libtmux/lib/libtmux/operations.rb#L351) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#options](../../gems/libtmux/lib/libtmux/operations.rb#L246) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#paste](../../gems/libtmux/lib/libtmux/operations.rb#L388) | `::LibTmux::CommandResult` | [Pane input and capture](behavior.md#pane-input-and-capture) |
-| [#pipe](../../gems/libtmux/lib/libtmux/operations.rb#L398) | `::LibTmux::CommandResult` | [Pane pipes](behavior.md#pane-pipes) |
-| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
-| [#resize](../../gems/libtmux/lib/libtmux/operations.rb#L325) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#respawn](../../gems/libtmux/lib/libtmux/operations.rb#L381) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#select](../../gems/libtmux/lib/libtmux/operations.rb#L321) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#send_keys](../../gems/libtmux/lib/libtmux/entity.rb#L381) | `::LibTmux::CommandResult` | [Pane input and capture](behavior.md#pane-input-and-capture) |
-| [#send_text](../../gems/libtmux/lib/libtmux/entity.rb#L375) | `::LibTmux::CommandResult` | [Pane input and capture](behavior.md#pane-input-and-capture) |
-| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
-| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L74) | `::LibTmux::PaneSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
-| [#split](../../gems/libtmux/lib/libtmux/entity.rb#L346) | `::LibTmux::Pane` | [Creation](behavior.md#creation) |
-| [#swap](../../gems/libtmux/lib/libtmux/operations.rb#L343) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#wait_for_text](../../gems/libtmux/lib/libtmux/text_wait.rb#L22) | `::LibTmux::TextWait::Result` | [Pane text waits](behavior.md#pane-text-waits) |
+| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#break_out](../../gems/libtmux/lib/libtmux/operations.rb#L590) | `::LibTmux::Window` | [Entity mutation](behavior.md#entity-mutation) |
+| [#capture](../../gems/libtmux/lib/libtmux/entity.rb#L438) | `::LibTmux::CommandResult` | [Pane input and capture](behavior.md#pane-input-and-capture) |
+| [#copy_command](../../gems/libtmux/lib/libtmux/operations.rb#L718) | `::LibTmux::CommandResult` | [Copy mode](behavior.md#copy-mode) |
+| [#copy_mode](../../gems/libtmux/lib/libtmux/operations.rb#L687) | `::LibTmux::CommandResult` | [Copy mode](behavior.md#copy-mode) |
+| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L391) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
+| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L93) | `::Integer` | [Live handles](behavior.md#live-handles) |
+| [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L387) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L80) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L106) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#join](../../gems/libtmux/lib/libtmux/operations.rb#L565) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#kill](../../gems/libtmux/lib/libtmux/entity.rb#L97) | `::LibTmux::CommandResult` | [Entity removal](behavior.md#entity-removal) |
+| [#move](../../gems/libtmux/lib/libtmux/operations.rb#L576) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#options](../../gems/libtmux/lib/libtmux/operations.rb#L383) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#paste](../../gems/libtmux/lib/libtmux/operations.rb#L658) | `::LibTmux::CommandResult` | [Pane input and capture](behavior.md#pane-input-and-capture) |
+| [#pipe](../../gems/libtmux/lib/libtmux/operations.rb#L668) | `::LibTmux::CommandResult` | [Pane pipes](behavior.md#pane-pipes) |
+| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
+| [#resize](../../gems/libtmux/lib/libtmux/operations.rb#L523) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#respawn](../../gems/libtmux/lib/libtmux/operations.rb#L647) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#select](../../gems/libtmux/lib/libtmux/operations.rb#L514) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#send_keys](../../gems/libtmux/lib/libtmux/entity.rb#L493) | `::LibTmux::CommandResult` | [Pane input and capture](behavior.md#pane-input-and-capture) |
+| [#send_text](../../gems/libtmux/lib/libtmux/entity.rb#L482) | `::LibTmux::CommandResult` | [Pane input and capture](behavior.md#pane-input-and-capture) |
+| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
+| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L84) | `::LibTmux::PaneSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
+| [#split](../../gems/libtmux/lib/libtmux/entity.rb#L414) | `::LibTmux::Pane` | [Creation](behavior.md#creation) |
+| [#swap](../../gems/libtmux/lib/libtmux/operations.rb#L556) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#wait_for_text](../../gems/libtmux/lib/libtmux/text_wait.rb#L20) | `::LibTmux::TextWait::Result` | [Pane text waits](behavior.md#pane-text-waits) |
 
 ## LibTmux::PaneDied
 
@@ -723,72 +723,72 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
-| [#reason](../../gems/libtmux/lib/libtmux/errors.rb#L53) | `:pane_exited \| :pane_gone \| :server_gone` | [Pane text waits](behavior.md#pane-text-waits) |
+| [#reason](../../gems/libtmux/lib/libtmux/errors.rb#L81) | `:pane_exited \| :pane_gone \| :server_gone` | [Pane text waits](behavior.md#pane-text-waits) |
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String` | [Errors](behavior.md#errors) |
 
 ## LibTmux::PaneSnapshot
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#active](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#active?](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#active](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#active?](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
 | [#capture_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L10) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#current_command](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#current_path](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#dead](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#dead?](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#dead_status](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer?` | [Captured records](behavior.md#captured-records) |
-| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L46) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#height](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#id](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#index](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#pid](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer?` | [Captured records](behavior.md#captured-records) |
-| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L34) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L26) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
-| [#title](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#width](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#window](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::WindowSnapshot` | [Captured records](behavior.md#captured-records) |
-| [#window_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#current_command](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#current_path](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#dead](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#dead?](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#dead_status](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer?` | [Captured records](behavior.md#captured-records) |
+| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#height](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#id](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#index](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L54) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#pid](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer?` | [Captured records](behavior.md#captured-records) |
+| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L38) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L29) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
+| [#title](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#width](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#window](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::WindowSnapshot` | [Captured records](behavior.md#captured-records) |
+| [#window_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
 
 ## LibTmux::PaneWhere
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L512) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::Program
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#capture_screen](../../gems/libtmux/lib/libtmux/program.rb#L188) | `::LibTmux::Program::Screen` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#close](../../gems/libtmux/lib/libtmux/program.rb#L215) | `nil` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L243) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#resize](../../gems/libtmux/lib/libtmux/program.rb#L208) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#screen](../../gems/libtmux/lib/libtmux/program.rb#L183) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#send_keys](../../gems/libtmux/lib/libtmux/program.rb#L202) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#send_text](../../gems/libtmux/lib/libtmux/program.rb#L196) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#wait](../../gems/libtmux/lib/libtmux/program.rb#L159) | `::LibTmux::Program::Result` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#capture_screen](../../gems/libtmux/lib/libtmux/program.rb#L209) | `::LibTmux::Program::Screen` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#close](../../gems/libtmux/lib/libtmux/program.rb#L241) | `nil` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L269) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#resize](../../gems/libtmux/lib/libtmux/program.rb#L229) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#screen](../../gems/libtmux/lib/libtmux/program.rb#L204) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#send_keys](../../gems/libtmux/lib/libtmux/program.rb#L223) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#send_text](../../gems/libtmux/lib/libtmux/program.rb#L217) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#wait](../../gems/libtmux/lib/libtmux/program.rb#L179) | `::LibTmux::Program::Result` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 
 ## LibTmux::Program::Result
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#exit_status](../../gems/libtmux/lib/libtmux/program.rb#L47) | `::Integer?` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L60) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#screen](../../gems/libtmux/lib/libtmux/program.rb#L47) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#screen_truncated?](../../gems/libtmux/lib/libtmux/program.rb#L56) | `bool` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#signal](../../gems/libtmux/lib/libtmux/program.rb#L47) | `::Integer?` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#exit_status](../../gems/libtmux/lib/libtmux/program.rb#L48) | `::Integer?` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L61) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#screen](../../gems/libtmux/lib/libtmux/program.rb#L48) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#screen_truncated?](../../gems/libtmux/lib/libtmux/program.rb#L57) | `bool` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#signal](../../gems/libtmux/lib/libtmux/program.rb#L48) | `::Integer?` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 
 ## LibTmux::Program::Screen
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L40) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#text](../../gems/libtmux/lib/libtmux/program.rb#L28) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#truncated?](../../gems/libtmux/lib/libtmux/program.rb#L36) | `bool` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L41) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#text](../../gems/libtmux/lib/libtmux/program.rb#L29) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#truncated?](../../gems/libtmux/lib/libtmux/program.rb#L37) | `bool` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 
 ## LibTmux::Program::ScreenGeometryError
 
@@ -841,46 +841,46 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#attach](../../gems/libtmux/lib/libtmux/terminal.rb#L52) | `::LibTmux::TerminalResult` | [Terminal attachment](behavior.md#terminal-attachment) |
-| [#capabilities](../../gems/libtmux/lib/libtmux/server.rb#L242) | `::LibTmux::Capabilities` | [Daemon capabilities](behavior.md#daemon-capabilities) |
-| [#close](../../gems/libtmux/lib/libtmux/server.rb#L253) | `nil` | [Closing bindings](behavior.md#closing-bindings) |
-| [#delete_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L69) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
-| [#diagnostics](../../gems/libtmux/lib/libtmux/server.rb#L292) | `{ admitted_requests: ::Integer, reserved_process_slots: ::Integer, control_connections: ::Integer, closed: bool, limits: { max_requests: ::Integer, max_controls: ::Integer, close_timeout: ::Numeric } }` | [Diagnostics](behavior.md#diagnostics) |
-| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L18) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
+| [#attach](../../gems/libtmux/lib/libtmux/terminal.rb#L53) | `::LibTmux::TerminalResult` | [Terminal attachment](behavior.md#terminal-attachment) |
+| [#capabilities](../../gems/libtmux/lib/libtmux/server.rb#L256) | `::LibTmux::Capabilities` | [Daemon capabilities](behavior.md#daemon-capabilities) |
+| [#close](../../gems/libtmux/lib/libtmux/server.rb#L272) | `nil` | [Closing bindings](behavior.md#closing-bindings) |
+| [#delete_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L89) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
+| [#diagnostics](../../gems/libtmux/lib/libtmux/server.rb#L315) | `{ admitted_requests: ::Integer, reserved_process_slots: ::Integer, control_connections: ::Integer, closed: bool, limits: { max_requests: ::Integer, max_controls: ::Integer, close_timeout: ::Numeric } }` | [Diagnostics](behavior.md#diagnostics) |
+| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L20) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
 | [#endpoint](../../gems/libtmux/lib/libtmux/server.rb#L149) | `::LibTmux::Endpoint` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#environment](../../gems/libtmux/lib/libtmux/operations.rb#L92) | `::String?` | [Environment](behavior.md#environment) |
-| [#explain_panes](../../gems/libtmux/lib/libtmux/server.rb#L409) | `::Hash[::Symbol, untyped]` | [Source query plans](behavior.md#source-query-plans) |
+| [#environment](../../gems/libtmux/lib/libtmux/operations.rb#L118) | `::String?` | [Environment](behavior.md#environment) |
+| [#explain_panes](../../gems/libtmux/lib/libtmux/server.rb#L463) | `::Hash[::Symbol, untyped]` | [Source query plans](behavior.md#source-query-plans) |
 | [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L11) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#kill](../../gems/libtmux/lib/libtmux/server.rb#L302) | `::LibTmux::CommandResult` | [Killing daemons](behavior.md#killing-daemons) |
-| [#list_buffers](../../gems/libtmux/lib/libtmux/operations.rb#L73) | `::Array[{ name: ::String, size: ::Integer }]` | [Buffers](behavior.md#buffers) |
-| [#list_clients](../../gems/libtmux/lib/libtmux/operations.rb#L100) | `::Array[{ name: ::String, pid: ::Integer, created: ::Integer, tty: ::String?, session_id: ::String?, control: bool }]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_panes](../../gems/libtmux/lib/libtmux/server.rb#L336) | `::Array[::LibTmux::Pane]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_sessions](../../gems/libtmux/lib/libtmux/server.rb#L328) | `::Array[::LibTmux::Session]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_window_links](../../gems/libtmux/lib/libtmux/operations.rb#L80) | `::Array[::LibTmux::WindowLink]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_windows](../../gems/libtmux/lib/libtmux/server.rb#L332) | `::Array[::LibTmux::Window]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#new_session](../../gems/libtmux/lib/libtmux/server.rb#L313) | `::LibTmux::CreationReceipt` / `::LibTmux::Session` | [Creation](behavior.md#creation) |
-| [#open_control](../../gems/libtmux/lib/libtmux/server.rb#L352) | `T` / `::LibTmux::ControlConnection` | [Control connections](behavior.md#control-connections) |
+| [#kill](../../gems/libtmux/lib/libtmux/server.rb#L332) | `::LibTmux::CommandResult` | [Killing daemons](behavior.md#killing-daemons) |
+| [#list_buffers](../../gems/libtmux/lib/libtmux/operations.rb#L93) | `::Array[{ name: ::String, size: ::Integer }]` | [Buffers](behavior.md#buffers) |
+| [#list_clients](../../gems/libtmux/lib/libtmux/operations.rb#L130) | `::Array[{ name: ::String, pid: ::Integer, created: ::Integer, tty: ::String?, session_id: ::String?, control: bool }]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_panes](../../gems/libtmux/lib/libtmux/server.rb#L384) | `::Array[::LibTmux::Pane]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_sessions](../../gems/libtmux/lib/libtmux/server.rb#L376) | `::Array[::LibTmux::Session]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_window_links](../../gems/libtmux/lib/libtmux/operations.rb#L106) | `::Array[::LibTmux::WindowLink]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_windows](../../gems/libtmux/lib/libtmux/server.rb#L380) | `::Array[::LibTmux::Window]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#new_session](../../gems/libtmux/lib/libtmux/server.rb#L343) | `::LibTmux::CreationReceipt` / `::LibTmux::Session` | [Creation](behavior.md#creation) |
+| [#open_control](../../gems/libtmux/lib/libtmux/server.rb#L400) | `T` / `::LibTmux::ControlConnection` | [Control connections](behavior.md#control-connections) |
 | [#options](../../gems/libtmux/lib/libtmux/operations.rb#L7) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
 | [#owned?](../../gems/libtmux/lib/libtmux/owned.rb#L16) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#pane](../../gems/libtmux/lib/libtmux/server.rb#L348) | `::LibTmux::Pane` | [Live handles](behavior.md#live-handles) |
-| [#program_support](../../gems/libtmux/lib/libtmux/program.rb#L458) | `{ binding_key: ::String, pid: ::Integer, start_time: ::Integer, version: ::String, since: ::String, supported: bool }` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#read_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L65) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
-| [#run](../../gems/libtmux/lib/libtmux/server.rb#L249) | `::LibTmux::CommandResult` | [Raw commands](behavior.md#raw-commands) |
+| [#pane](../../gems/libtmux/lib/libtmux/server.rb#L396) | `::LibTmux::Pane` | [Live handles](behavior.md#live-handles) |
+| [#program_support](../../gems/libtmux/lib/libtmux/program.rb#L570) | `{ binding_key: ::String, pid: ::Integer, start_time: ::Integer, version: ::String, since: ::String, supported: bool }` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#read_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L85) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
+| [#run](../../gems/libtmux/lib/libtmux/server.rb#L268) | `::LibTmux::CommandResult` | [Raw commands](behavior.md#raw-commands) |
 | [#run_group](../../gems/libtmux/lib/libtmux/group.rb#L32) | `::LibTmux::GroupResult` | [Command groups](behavior.md#command-groups) |
-| [#search_panes](../../gems/libtmux/lib/libtmux/server.rb#L405) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Source query execution](behavior.md#source-query-execution) |
-| [#session](../../gems/libtmux/lib/libtmux/server.rb#L340) | `::LibTmux::Session` | [Live handles](behavior.md#live-handles) |
-| [#set_environment](../../gems/libtmux/lib/libtmux/operations.rb#L88) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
-| [#snapshot](../../gems/libtmux/lib/libtmux/server.rb#L399) | `::LibTmux::Snapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
-| [#source_file](../../gems/libtmux/lib/libtmux/operations.rb#L42) | `::LibTmux::CommandResult` | [Source files](behavior.md#source-files) |
-| [#start_program](../../gems/libtmux/lib/libtmux/program.rb#L464) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#supports_control?](../../gems/libtmux/lib/libtmux/server.rb#L234) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L39) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
-| [#tmux_version](../../gems/libtmux/lib/libtmux/server.rb#L229) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#unset_environment](../../gems/libtmux/lib/libtmux/operations.rb#L96) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
-| [#wait_for](../../gems/libtmux/lib/libtmux/operations.rb#L47) | `::LibTmux::CommandResult` | [Wait channels](behavior.md#wait-channels) |
-| [#window](../../gems/libtmux/lib/libtmux/server.rb#L344) | `::LibTmux::Window` | [Live handles](behavior.md#live-handles) |
-| [#window_link](../../gems/libtmux/lib/libtmux/operations.rb#L84) | `::LibTmux::WindowLink` | [Live handles](behavior.md#live-handles) |
-| [#write_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L57) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
+| [#search_panes](../../gems/libtmux/lib/libtmux/server.rb#L459) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Source query execution](behavior.md#source-query-execution) |
+| [#session](../../gems/libtmux/lib/libtmux/server.rb#L388) | `::LibTmux::Session` | [Live handles](behavior.md#live-handles) |
+| [#set_environment](../../gems/libtmux/lib/libtmux/operations.rb#L114) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
+| [#snapshot](../../gems/libtmux/lib/libtmux/server.rb#L453) | `::LibTmux::Snapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
+| [#source_file](../../gems/libtmux/lib/libtmux/operations.rb#L56) | `::LibTmux::CommandResult` | [Source files](behavior.md#source-files) |
+| [#start_program](../../gems/libtmux/lib/libtmux/program.rb#L580) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#supports_control?](../../gems/libtmux/lib/libtmux/server.rb#L248) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
+| [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L40) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
+| [#tmux_version](../../gems/libtmux/lib/libtmux/server.rb#L243) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
+| [#unset_environment](../../gems/libtmux/lib/libtmux/operations.rb#L122) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
+| [#wait_for](../../gems/libtmux/lib/libtmux/operations.rb#L61) | `::LibTmux::CommandResult` | [Wait channels](behavior.md#wait-channels) |
+| [#window](../../gems/libtmux/lib/libtmux/server.rb#L392) | `::LibTmux::Window` | [Live handles](behavior.md#live-handles) |
+| [#window_link](../../gems/libtmux/lib/libtmux/operations.rb#L110) | `::LibTmux::WindowLink` | [Live handles](behavior.md#live-handles) |
+| [#write_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L72) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
 | [.new](../../gems/libtmux/lib/libtmux/server.rb#L183) | `::LibTmux::Server` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [.open](../../gems/libtmux/lib/libtmux/server.rb#L151) | `T` / `::LibTmux::Server` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [.start](../../gems/libtmux/lib/libtmux/owned.rb#L12) | `::LibTmux::Server` / `T` | [Owned daemons](behavior.md#owned-daemons) |
@@ -890,73 +890,73 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L254) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
-| [#environment](../../gems/libtmux/lib/libtmux/operations.rb#L286) | `::String?` | [Environment](behavior.md#environment) |
-| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L83) | `::Integer` | [Live handles](behavior.md#live-handles) |
-| [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L250) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L70) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L91) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#kill](../../gems/libtmux/lib/libtmux/operations.rb#L261) | `::LibTmux::CommandResult` | [Entity removal](behavior.md#entity-removal) |
-| [#link_window](../../gems/libtmux/lib/libtmux/operations.rb#L275) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
-| [#list_panes](../../gems/libtmux/lib/libtmux/entity.rb#L169) | `::Array[::LibTmux::Pane]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_window_links](../../gems/libtmux/lib/libtmux/operations.rb#L271) | `::Array[::LibTmux::WindowLink]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#list_windows](../../gems/libtmux/lib/libtmux/entity.rb#L165) | `::Array[::LibTmux::Window]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#new_window](../../gems/libtmux/lib/libtmux/entity.rb#L160) | `::LibTmux::CreationReceipt` / `::LibTmux::Window` | [Creation](behavior.md#creation) |
-| [#options](../../gems/libtmux/lib/libtmux/operations.rb#L246) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
-| [#rename](../../gems/libtmux/lib/libtmux/operations.rb#L267) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
-| [#set_environment](../../gems/libtmux/lib/libtmux/operations.rb#L282) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
-| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L74) | `::LibTmux::SessionSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
-| [#unset_environment](../../gems/libtmux/lib/libtmux/operations.rb#L290) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
+| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L391) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
+| [#environment](../../gems/libtmux/lib/libtmux/operations.rb#L450) | `::String?` | [Environment](behavior.md#environment) |
+| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L93) | `::Integer` | [Live handles](behavior.md#live-handles) |
+| [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L387) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L80) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L106) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#kill](../../gems/libtmux/lib/libtmux/operations.rb#L398) | `::LibTmux::CommandResult` | [Entity removal](behavior.md#entity-removal) |
+| [#link_window](../../gems/libtmux/lib/libtmux/operations.rb#L424) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
+| [#list_panes](../../gems/libtmux/lib/libtmux/entity.rb#L205) | `::Array[::LibTmux::Pane]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_window_links](../../gems/libtmux/lib/libtmux/operations.rb#L420) | `::Array[::LibTmux::WindowLink]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#list_windows](../../gems/libtmux/lib/libtmux/entity.rb#L201) | `::Array[::LibTmux::Window]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#new_window](../../gems/libtmux/lib/libtmux/entity.rb#L175) | `::LibTmux::CreationReceipt` / `::LibTmux::Window` | [Creation](behavior.md#creation) |
+| [#options](../../gems/libtmux/lib/libtmux/operations.rb#L383) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
+| [#rename](../../gems/libtmux/lib/libtmux/operations.rb#L411) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
+| [#set_environment](../../gems/libtmux/lib/libtmux/operations.rb#L438) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
+| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L84) | `::LibTmux::SessionSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
+| [#unset_environment](../../gems/libtmux/lib/libtmux/operations.rb#L461) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
 
 ## LibTmux::SessionSnapshot
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#attached](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#attached](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
 | [#capture_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L10) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#created](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#current_window](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::WindowSnapshot?` | [Captured records](behavior.md#captured-records) |
-| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L46) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#id](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#name](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#panes](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Captured records](behavior.md#captured-records) |
-| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L34) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L26) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
-| [#window_count](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#window_links](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::Selection[::LibTmux::WindowLinkSnapshot]` | [Captured records](behavior.md#captured-records) |
-| [#windows](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::Selection[::LibTmux::WindowSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#created](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#current_window](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::WindowSnapshot?` | [Captured records](behavior.md#captured-records) |
+| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#id](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L54) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#name](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#panes](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L38) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L29) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
+| [#window_count](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#window_links](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::Selection[::LibTmux::WindowLinkSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#windows](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::Selection[::LibTmux::WindowSnapshot]` | [Captured records](behavior.md#captured-records) |
 
 ## LibTmux::SessionWhere
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L512) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::Snapshot
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#binding_key](../../gems/libtmux/lib/libtmux/snapshot.rb#L158) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#capture_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L158) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#clients](../../gems/libtmux/lib/libtmux/snapshot.rb#L223) | `::LibTmux::Selection[::LibTmux::ClientSnapshot]` | [Captured records](behavior.md#captured-records) |
-| [#coverage](../../gems/libtmux/lib/libtmux/snapshot.rb#L158) | `::Hash[::Symbol, untyped]` | [Captured records](behavior.md#captured-records) |
-| [#finished_at](../../gems/libtmux/lib/libtmux/snapshot.rb#L158) | `::Float` | [Captured records](behavior.md#captured-records) |
-| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L235) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#panes](../../gems/libtmux/lib/libtmux/snapshot.rb#L215) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Captured records](behavior.md#captured-records) |
-| [#reads](../../gems/libtmux/lib/libtmux/snapshot.rb#L158) | `::Array[::Hash[::Symbol, untyped]]` | [Captured records](behavior.md#captured-records) |
-| [#resolve](../../gems/libtmux/lib/libtmux/snapshot.rb#L227) | `::LibTmux::CapturedRecord` | [Captured records](behavior.md#captured-records) |
-| [#server_info](../../gems/libtmux/lib/libtmux/snapshot.rb#L158) | `::Hash[::Symbol, untyped]` | [Captured records](behavior.md#captured-records) |
-| [#sessions](../../gems/libtmux/lib/libtmux/snapshot.rb#L207) | `::LibTmux::Selection[::LibTmux::SessionSnapshot]` | [Captured records](behavior.md#captured-records) |
-| [#started_at](../../gems/libtmux/lib/libtmux/snapshot.rb#L158) | `::Float` | [Captured records](behavior.md#captured-records) |
-| [#window_links](../../gems/libtmux/lib/libtmux/snapshot.rb#L219) | `::LibTmux::Selection[::LibTmux::WindowLinkSnapshot]` | [Captured records](behavior.md#captured-records) |
-| [#windows](../../gems/libtmux/lib/libtmux/snapshot.rb#L211) | `::LibTmux::Selection[::LibTmux::WindowSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#binding_key](../../gems/libtmux/lib/libtmux/snapshot.rb#L200) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#capture_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L200) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#clients](../../gems/libtmux/lib/libtmux/snapshot.rb#L297) | `::LibTmux::Selection[::LibTmux::ClientSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#coverage](../../gems/libtmux/lib/libtmux/snapshot.rb#L200) | `::Hash[::Symbol, untyped]` | [Captured records](behavior.md#captured-records) |
+| [#finished_at](../../gems/libtmux/lib/libtmux/snapshot.rb#L200) | `::Float` | [Captured records](behavior.md#captured-records) |
+| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L311) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#panes](../../gems/libtmux/lib/libtmux/snapshot.rb#L289) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#reads](../../gems/libtmux/lib/libtmux/snapshot.rb#L200) | `::Array[::Hash[::Symbol, untyped]]` | [Captured records](behavior.md#captured-records) |
+| [#resolve](../../gems/libtmux/lib/libtmux/snapshot.rb#L301) | `::LibTmux::CapturedRecord` | [Captured records](behavior.md#captured-records) |
+| [#server_info](../../gems/libtmux/lib/libtmux/snapshot.rb#L200) | `::Hash[::Symbol, untyped]` | [Captured records](behavior.md#captured-records) |
+| [#sessions](../../gems/libtmux/lib/libtmux/snapshot.rb#L281) | `::LibTmux::Selection[::LibTmux::SessionSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#started_at](../../gems/libtmux/lib/libtmux/snapshot.rb#L200) | `::Float` | [Captured records](behavior.md#captured-records) |
+| [#window_links](../../gems/libtmux/lib/libtmux/snapshot.rb#L293) | `::LibTmux::Selection[::LibTmux::WindowLinkSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#windows](../../gems/libtmux/lib/libtmux/snapshot.rb#L285) | `::LibTmux::Selection[::LibTmux::WindowSnapshot]` | [Captured records](behavior.md#captured-records) |
 
 ## LibTmux::SubscriptionOverflow
 
@@ -969,9 +969,9 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
-| [#sequence](../../gems/libtmux/lib/libtmux/control.rb#L78) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#sequence](../../gems/libtmux/lib/libtmux/control.rb#L96) | `::Integer?` | [Errors](behavior.md#errors) |
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
-| [.new](../../gems/libtmux/lib/libtmux/control.rb#L80) | `::LibTmux::SubscriptionOverflow` | [Errors](behavior.md#errors) |
+| [.new](../../gems/libtmux/lib/libtmux/control.rb#L98) | `::LibTmux::SubscriptionOverflow` | [Errors](behavior.md#errors) |
 
 ## LibTmux::Support
 
@@ -1053,110 +1053,110 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L254) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
-| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L83) | `::Integer` | [Live handles](behavior.md#live-handles) |
-| [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L250) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L70) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L91) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#kill](../../gems/libtmux/lib/libtmux/entity.rb#L87) | `::LibTmux::CommandResult` | [Entity removal](behavior.md#entity-removal) |
-| [#list_panes](../../gems/libtmux/lib/libtmux/entity.rb#L230) | `::Array[::LibTmux::Pane]` | [Live acquisition](behavior.md#live-acquisition) |
-| [#options](../../gems/libtmux/lib/libtmux/operations.rb#L246) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
-| [#rename](../../gems/libtmux/lib/libtmux/operations.rb#L296) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#resize](../../gems/libtmux/lib/libtmux/operations.rb#L307) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#respawn](../../gems/libtmux/lib/libtmux/operations.rb#L300) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#select_layout](../../gems/libtmux/lib/libtmux/entity.rb#L239) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
-| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L74) | `::LibTmux::WindowSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
-| [#split](../../gems/libtmux/lib/libtmux/entity.rb#L234) | `::LibTmux::Pane` | [Creation](behavior.md#creation) |
+| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#display](../../gems/libtmux/lib/libtmux/operations.rb#L391) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
+| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L93) | `::Integer` | [Live handles](behavior.md#live-handles) |
+| [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L387) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L80) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L106) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#kill](../../gems/libtmux/lib/libtmux/entity.rb#L97) | `::LibTmux::CommandResult` | [Entity removal](behavior.md#entity-removal) |
+| [#list_panes](../../gems/libtmux/lib/libtmux/entity.rb#L266) | `::Array[::LibTmux::Pane]` | [Live acquisition](behavior.md#live-acquisition) |
+| [#options](../../gems/libtmux/lib/libtmux/operations.rb#L383) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
+| [#rename](../../gems/libtmux/lib/libtmux/operations.rb#L472) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#resize](../../gems/libtmux/lib/libtmux/operations.rb#L492) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#respawn](../../gems/libtmux/lib/libtmux/operations.rb#L481) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#select_layout](../../gems/libtmux/lib/libtmux/entity.rb#L294) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
+| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L84) | `::LibTmux::WindowSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
+| [#split](../../gems/libtmux/lib/libtmux/entity.rb#L270) | `::LibTmux::Pane` | [Creation](behavior.md#creation) |
 
 ## LibTmux::WindowLink
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#display](../../gems/libtmux/lib/libtmux/entity.rb#L426) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
-| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L78) | `bool` | [Live handles](behavior.md#live-handles) |
-| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L83) | `::Integer` | [Live handles](behavior.md#live-handles) |
-| [#hooks](../../gems/libtmux/lib/libtmux/entity.rb#L434) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L70) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#index](../../gems/libtmux/lib/libtmux/entity.rb#L389) | `::Integer` | [Live handles](behavior.md#live-handles) |
-| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L91) | `::String` | [Live handles](behavior.md#live-handles) |
-| [#kill](../../gems/libtmux/lib/libtmux/entity.rb#L409) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
-| [#move](../../gems/libtmux/lib/libtmux/entity.rb#L413) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
-| [#options](../../gems/libtmux/lib/libtmux/entity.rb#L430) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
-| [#select](../../gems/libtmux/lib/libtmux/entity.rb#L401) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
-| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L61) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
-| [#session](../../gems/libtmux/lib/libtmux/entity.rb#L397) | `::LibTmux::Session` | [Live handles](behavior.md#live-handles) |
-| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L74) | `::LibTmux::WindowLinkSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
-| [#swap](../../gems/libtmux/lib/libtmux/entity.rb#L420) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
-| [#unlink](../../gems/libtmux/lib/libtmux/entity.rb#L405) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
-| [#window](../../gems/libtmux/lib/libtmux/entity.rb#L393) | `::LibTmux::Window` | [Live handles](behavior.md#live-handles) |
+| [#==](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#display](../../gems/libtmux/lib/libtmux/entity.rb#L579) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
+| [#eql?](../../gems/libtmux/lib/libtmux/entity.rb#L88) | `bool` | [Live handles](behavior.md#live-handles) |
+| [#hash](../../gems/libtmux/lib/libtmux/entity.rb#L93) | `::Integer` | [Live handles](behavior.md#live-handles) |
+| [#hooks](../../gems/libtmux/lib/libtmux/entity.rb#L597) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#id](../../gems/libtmux/lib/libtmux/entity.rb#L80) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#index](../../gems/libtmux/lib/libtmux/entity.rb#L506) | `::Integer` | [Live handles](behavior.md#live-handles) |
+| [#inspect](../../gems/libtmux/lib/libtmux/entity.rb#L106) | `::String` | [Live handles](behavior.md#live-handles) |
+| [#kill](../../gems/libtmux/lib/libtmux/entity.rb#L540) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
+| [#move](../../gems/libtmux/lib/libtmux/entity.rb#L551) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
+| [#options](../../gems/libtmux/lib/libtmux/entity.rb#L590) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#ref](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::EntityRef` | [Live handles](behavior.md#live-handles) |
+| [#select](../../gems/libtmux/lib/libtmux/entity.rb#L518) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
+| [#server](../../gems/libtmux/lib/libtmux/entity.rb#L71) | `::LibTmux::Server` | [Live handles](behavior.md#live-handles) |
+| [#session](../../gems/libtmux/lib/libtmux/entity.rb#L514) | `::LibTmux::Session` | [Live handles](behavior.md#live-handles) |
+| [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L84) | `::LibTmux::WindowLinkSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
+| [#swap](../../gems/libtmux/lib/libtmux/entity.rb#L567) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
+| [#unlink](../../gems/libtmux/lib/libtmux/entity.rb#L529) | `::LibTmux::CommandResult` | [Window links](behavior.md#window-links) |
+| [#window](../../gems/libtmux/lib/libtmux/entity.rb#L510) | `::LibTmux::Window` | [Live handles](behavior.md#live-handles) |
 
 ## LibTmux::WindowLinkSnapshot
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#active](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#active?](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#active](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#active?](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `bool` | [Captured records](behavior.md#captured-records) |
 | [#capture_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L10) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L46) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#index](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L34) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L26) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
-| [#session](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::SessionSnapshot` | [Captured records](behavior.md#captured-records) |
-| [#session_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#window](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::WindowSnapshot` | [Captured records](behavior.md#captured-records) |
-| [#window_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#index](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L54) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L38) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L29) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
+| [#session](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::SessionSnapshot` | [Captured records](behavior.md#captured-records) |
+| [#session_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#window](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::WindowSnapshot` | [Captured records](behavior.md#captured-records) |
+| [#window_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
 
 ## LibTmux::WindowLinkWhere
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L512) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::WindowSnapshot
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#active_pane](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::PaneSnapshot?` | [Captured records](behavior.md#captured-records) |
+| [#==](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#active_pane](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::PaneSnapshot?` | [Captured records](behavior.md#captured-records) |
 | [#capture_id](../../gems/libtmux/lib/libtmux/snapshot.rb#L10) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L40) | `bool` | [Captured records](behavior.md#captured-records) |
-| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L46) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#height](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#id](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#layout](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#name](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::String` | [Captured records](behavior.md#captured-records) |
-| [#pane_count](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#panes](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Captured records](behavior.md#captured-records) |
-| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L34) | `::String?` | [Captured records](behavior.md#captured-records) |
-| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L26) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
-| [#width](../../gems/libtmux/lib/libtmux/snapshot.rb#L148) | `::Integer` | [Captured records](behavior.md#captured-records) |
-| [#window_links](../../gems/libtmux/lib/libtmux/snapshot.rb#L152) | `::LibTmux::Selection[::LibTmux::WindowLinkSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#eql?](../../gems/libtmux/lib/libtmux/snapshot.rb#L44) | `bool` | [Captured records](behavior.md#captured-records) |
+| [#hash](../../gems/libtmux/lib/libtmux/snapshot.rb#L50) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#height](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#id](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#inspect](../../gems/libtmux/lib/libtmux/snapshot.rb#L54) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#layout](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#name](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::String` | [Captured records](behavior.md#captured-records) |
+| [#pane_count](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#panes](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::Selection[::LibTmux::PaneSnapshot]` | [Captured records](behavior.md#captured-records) |
+| [#raw](../../gems/libtmux/lib/libtmux/snapshot.rb#L38) | `::String?` | [Captured records](behavior.md#captured-records) |
+| [#ref](../../gems/libtmux/lib/libtmux/snapshot.rb#L29) | `::LibTmux::EntityRef` | [Captured records](behavior.md#captured-records) |
+| [#width](../../gems/libtmux/lib/libtmux/snapshot.rb#L189) | `::Integer` | [Captured records](behavior.md#captured-records) |
+| [#window_links](../../gems/libtmux/lib/libtmux/snapshot.rb#L195) | `::LibTmux::Selection[::LibTmux::WindowLinkSnapshot]` | [Captured records](behavior.md#captured-records) |
 
 ## LibTmux::WindowWhere
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L512) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::Workspace
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#inspect](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L74) | `::String` | [Workspace parsing](behavior.md#workspace-parsing) |
-| [#plan](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L70) | `::LibTmux::Workspace::Plan` | [Workspace parsing](behavior.md#workspace-parsing) |
-| [#to_h](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L66) | `::Hash[::String, untyped]` | [Workspace parsing](behavior.md#workspace-parsing) |
-| [.load](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L23) | `::LibTmux::Workspace` | [Workspace parsing](behavior.md#workspace-parsing) |
-| [.parse](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L46) | `::LibTmux::Workspace` | [Workspace parsing](behavior.md#workspace-parsing) |
+| [#inspect](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L114) | `::String` | [Workspace parsing](behavior.md#workspace-parsing) |
+| [#plan](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L110) | `::LibTmux::Workspace::Plan` | [Workspace parsing](behavior.md#workspace-parsing) |
+| [#to_h](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L106) | `::Hash[::String, untyped]` | [Workspace parsing](behavior.md#workspace-parsing) |
+| [.load](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L35) | `::LibTmux::Workspace` | [Workspace parsing](behavior.md#workspace-parsing) |
+| [.parse](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L74) | `::LibTmux::Workspace` | [Workspace parsing](behavior.md#workspace-parsing) |
 
 ## LibTmux::Workspace::ApplyError
 
@@ -1166,13 +1166,13 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#delivery](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol` | [Errors](behavior.md#errors) |
 | [#entity](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#expected](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
-| [#failure_class](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L43) | `::String` | [Workspace results](behavior.md#workspace-results) |
+| [#failure_class](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L75) | `::String` | [Workspace results](behavior.md#workspace-results) |
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
-| [#result](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L43) | `::LibTmux::Workspace::ApplyResult` | [Workspace results](behavior.md#workspace-results) |
+| [#result](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L75) | `::LibTmux::Workspace::ApplyResult` | [Workspace results](behavior.md#workspace-results) |
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
-| [.new](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L45) | `::LibTmux::Workspace::ApplyError` | [Workspace results](behavior.md#workspace-results) |
+| [.new](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L77) | `::LibTmux::Workspace::ApplyError` | [Workspace results](behavior.md#workspace-results) |
 
 ## LibTmux::Workspace::ApplyResult
 
@@ -1185,10 +1185,10 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#effects](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L7) | `::Array[::LibTmux::Workspace::ApplyResult::Effect]` | [Workspace results](behavior.md#workspace-results) |
 | [#failed_action](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L7) | `::Symbol?` | [Workspace results](behavior.md#workspace-results) |
 | [#failed_step](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L7) | `::Integer?` | [Workspace results](behavior.md#workspace-results) |
-| [#inspect](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L27) | `::String` | [Workspace results](behavior.md#workspace-results) |
-| [#success?](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L19) | `bool` | [Workspace results](behavior.md#workspace-results) |
-| [#to_h](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L31) | `::Hash[::String, untyped]` | [Workspace results](behavior.md#workspace-results) |
-| [#uncertain?](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L23) | `bool` | [Workspace results](behavior.md#workspace-results) |
+| [#inspect](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L45) | `::String` | [Workspace results](behavior.md#workspace-results) |
+| [#success?](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L37) | `bool` | [Workspace results](behavior.md#workspace-results) |
+| [#to_h](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L49) | `::Hash[::String, untyped]` | [Workspace results](behavior.md#workspace-results) |
+| [#uncertain?](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L41) | `bool` | [Workspace results](behavior.md#workspace-results) |
 
 ## LibTmux::Workspace::ApplyResult::Effect
 
@@ -1206,7 +1206,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L21) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
+| [#run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L26) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
 | [.run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L10) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
 
 ## LibTmux::Workspace::ConfigError
@@ -1221,7 +1221,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
-| [.new](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L17) | `::LibTmux::Workspace::ConfigError` | [Workspace parsing](behavior.md#workspace-parsing) |
+| [.new](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L23) | `::LibTmux::Workspace::ConfigError` | [Workspace parsing](behavior.md#workspace-parsing) |
 
 ## LibTmux::Workspace::ConflictError
 
@@ -1241,13 +1241,13 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#apply](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L44) | `::LibTmux::Workspace::ApplyResult` | [Workspace apply](behavior.md#workspace-apply) |
-| [#inspect](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L40) | `::String` | [Workspace plans](behavior.md#workspace-plans) |
-| [#mode](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L11) | `:offline_create \| :captured_create` | [Workspace plans](behavior.md#workspace-plans) |
-| [#preconditions](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L11) | `::Hash[::String, ::String?]` | [Workspace plans](behavior.md#workspace-plans) |
-| [#steps](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L11) | `::Array[::LibTmux::Workspace::Plan::Step]` | [Workspace plans](behavior.md#workspace-plans) |
-| [#to_h](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L31) | `::Hash[::String, untyped]` | [Workspace plans](behavior.md#workspace-plans) |
-| [.new](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L13) | `::LibTmux::Workspace::Plan` | [Workspace plans](behavior.md#workspace-plans) |
+| [#apply](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L65) | `::LibTmux::Workspace::ApplyResult` | [Workspace apply](behavior.md#workspace-apply) |
+| [#inspect](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L61) | `::String` | [Workspace plans](behavior.md#workspace-plans) |
+| [#mode](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L12) | `:offline_create \| :captured_create` | [Workspace plans](behavior.md#workspace-plans) |
+| [#preconditions](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L12) | `::Hash[::String, ::String?]` | [Workspace plans](behavior.md#workspace-plans) |
+| [#steps](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L12) | `::Array[::LibTmux::Workspace::Plan::Step]` | [Workspace plans](behavior.md#workspace-plans) |
+| [#to_h](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L41) | `::Hash[::String, untyped]` | [Workspace plans](behavior.md#workspace-plans) |
+| [.new](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L14) | `::LibTmux::Workspace::Plan` | [Workspace plans](behavior.md#workspace-plans) |
 
 ## LibTmux::Workspace::Plan::Step
 
@@ -1256,7 +1256,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#arguments](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L6) | `::Hash[::String, untyped]` | [Workspace plans](behavior.md#workspace-plans) |
 | [#effect](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L6) | `::Symbol` | [Workspace plans](behavior.md#workspace-plans) |
 | [#id](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L6) | `::Integer` | [Workspace plans](behavior.md#workspace-plans) |
-| [#inspect](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L7) | `::String` | [Workspace plans](behavior.md#workspace-plans) |
+| [#inspect](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L8) | `::String` | [Workspace plans](behavior.md#workspace-plans) |
 | [#operation](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L6) | `::Symbol` | [Workspace plans](behavior.md#workspace-plans) |
 | [#produces](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L6) | `::Array[::String]` | [Workspace plans](behavior.md#workspace-plans) |
 | [#target](../../gems/libtmux-workspace/lib/libtmux/workspace/plan.rb#L6) | `::String` | [Workspace plans](behavior.md#workspace-plans) |

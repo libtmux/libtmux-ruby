@@ -14,8 +14,11 @@ module LibTmuxTest
       return true if control_supported?(server)
 
       session ||= server.list_sessions.first
-      error = assert_raises(LibTmux::UnsupportedFeatureError) { server.open_control(session: session.ref) }
-      assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+      error =
+        assert_raises(LibTmux::UnsupportedFeatureError) do
+          server.open_control(session: session.ref)
+        end
+      assert_equal %i[not_sent admission], [error.delivery, error.phase]
       assert_match(/control connections require tmux 3\.7 or newer/, error.message)
       assert_empty server.list_clients
       false
@@ -24,15 +27,17 @@ module LibTmuxTest
     # The same check for a binding that no server checked, which probes the
     # daemon itself.
     def require_control_binding(pin)
-      release = LibTmux::Internal::TmuxVersion.connected(pin.command_prefix) do |argv|
-        LibTmux::Internal::ProcessExecutor.new.run(argv, timeout: 5.0)
-      end
+      release =
+        LibTmux::Internal::TmuxVersion.connected(pin.command_prefix) do |argv|
+          LibTmux::Internal::ProcessExecutor.new.run(argv, timeout: 5.0)
+        end
       return true if (release <=> LibTmux::Internal::TmuxVersion.parse("3.7")) >= 0
 
-      error = assert_raises(LibTmux::UnsupportedFeatureError) do
-        LibTmux::ControlConnection.__send__(:new, binding: pin, session_id: "$0")
-      end
-      assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+      error =
+        assert_raises(LibTmux::UnsupportedFeatureError) do
+          LibTmux::ControlConnection.__send__(:new, binding: pin, session_id: "$0")
+        end
+      assert_equal %i[not_sent admission], [error.delivery, error.phase]
       false
     end
   end

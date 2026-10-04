@@ -27,7 +27,8 @@ class SandboxCanaryTest < Minitest::Test
       output, status = bare_client("TMUX_TMPDIR" => other)
       refute_predicate status, :success?
       refute looks_in_the_sandbox?(output)
-      assert output.include?(File.join(other, "tmux-#{Process.uid}", "default")), "the client did not name the path it looked in"
+      assert output.include?(File.join(other, "tmux-#{Process.uid}", "default")),
+             "the client did not name the path it looked in"
     end
   end
 
@@ -36,7 +37,8 @@ class SandboxCanaryTest < Minitest::Test
     output, status = bare_client("TMUX" => "/lt-rb-canary-decoy/socket,1,0")
     refute_predicate status, :success?
     refute looks_in_the_sandbox?(output)
-    assert output.include?("/lt-rb-canary-decoy/socket"), "the client did not name the path it looked in"
+    assert output.include?("/lt-rb-canary-decoy/socket"),
+           "the client did not name the path it looked in"
   end
 
   def test_the_resolver_looks_where_a_client_looks
@@ -49,8 +51,12 @@ class SandboxCanaryTest < Minitest::Test
 
   def test_the_resolver_check_can_fail_because_the_default_moves_with_tmux_tmpdir
     require_sandbox
-    path = without_tmux_tmpdir { LibTmux::Endpoint.new(socket_name: "default", executable: EXECUTABLE).socket_path }
-    assert path == "/tmp/tmux-#{Process.uid}/default", "the resolver did not fall back to /tmp without TMUX_TMPDIR"
+    path =
+      without_tmux_tmpdir do
+        LibTmux::Endpoint.new(socket_name: "default", executable: EXECUTABLE).socket_path
+      end
+    assert path == "/tmp/tmux-#{Process.uid}/default",
+           "the resolver did not fall back to /tmp without TMUX_TMPDIR"
     refute path == default_socket, "the resolver ignored the missing TMUX_TMPDIR"
   end
 
@@ -64,7 +70,8 @@ class SandboxCanaryTest < Minitest::Test
   private
 
   def require_sandbox
-    assert_empty LibTmuxTest::Sandbox.violations(ENV), "refusing to start a client outside the sandbox"
+    assert_empty LibTmuxTest::Sandbox.violations(ENV),
+                 "refusing to start a client outside the sandbox"
   end
 
   def bare_client(env = {})

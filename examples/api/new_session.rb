@@ -5,9 +5,13 @@ begin
   require "libtmux"
 
   LibTmux::Server.start do |server|
-    created = server.new_session(
-      name: "work", window_name: "main", command: ["/bin/cat"], receipt: true
-    )
+    created =
+      server.new_session(
+        name: "work",
+        window_name: "main",
+        command: ["/bin/cat"],
+        receipt: true
+      )
     ref = created.entity.ref
     puts "session: #{ref.id}"
     puts "name: #{server.session(ref).snapshot.name}"

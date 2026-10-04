@@ -12,9 +12,14 @@ module LibTmux
       end
 
       def initialize(arguments, out, err, directory, environment)
-        @arguments, @out, @err, @directory, @environment = arguments.dup, out, err, directory, environment
+        @arguments, @out, @err, @directory, @environment =
+          arguments.dup,
+          out,
+          err,
+          directory,
+          environment
         @json = @arguments.include?("--json")
-        @options = {timeout: 5.0, environment: {}, expand_environment: false, compensate: false}
+        @options = { timeout: 5.0, environment: {}, expand_environment: false, compensate: false }
       end
       private_class_method :new
 
@@ -25,11 +30,13 @@ module LibTmux
         command = @arguments.shift
         raise ArgumentError unless %w[validate plan load attach].include?(command)
 
-        @arguments.take_while { |argument| argument != "--" }.each_with_index do |argument, index|
-          next unless argument == "--switch"
-          value = @arguments[index + 1]
-          raise OptionParser::MissingArgument, "--switch" if !value || value.start_with?("-")
-        end
+        @arguments
+          .take_while { |argument| argument != "--" }
+          .each_with_index do |argument, index|
+            next unless argument == "--switch"
+            value = @arguments[index + 1]
+            raise OptionParser::MissingArgument, "--switch" if !value || value.start_with?("-")
+          end
         parser.parse!(@arguments)
         return help if @options[:help]
         return version if @options[:version]
@@ -39,13 +46,24 @@ module LibTmux
         validate_arguments(command)
         term = attachment_term if @options[:attach]
         file = configuration_file
-        workspace = Workspace.load(file, expand_environment: @options.fetch(:expand_environment), environment: @options.fetch(:environment))
+        workspace =
+          Workspace.load(
+            file,
+            expand_environment: @options.fetch(:expand_environment),
+            environment: @options.fetch(:environment)
+          )
         case command
         when "validate"
-          emit({"valid" => true, "profile" => PROFILE, "version" => CONFIG_VERSION}, "Workspace configuration is valid.")
+          emit(
+            { "valid" => true, "profile" => PROFILE, "version" => CONFIG_VERSION },
+            "Workspace configuration is valid."
+          )
         when "plan"
           if @options[:live]
-            plan = with_server { |server| workspace.plan(snapshot: server.snapshot(timeout: @options.fetch(:timeout))) }
+            plan =
+              with_server do |server|
+                workspace.plan(snapshot: server.snapshot(timeout: @options.fetch(:timeout)))
+              end
             emit(plan.to_h, human_plan(plan))
           else
             plan = workspace.plan
@@ -53,27 +71,47 @@ module LibTmux
           end
         when "load"
           with_server do |server|
-            @result = workspace.plan.apply(server: server, timeout: @options.fetch(:timeout), compensate: @options.fetch(:compensate))
+            @result =
+              workspace.plan.apply(
+                server: server,
+                timeout: @options.fetch(:timeout),
+                compensate: @options.fetch(:compensate)
+              )
             if @options[:switch]
-              server.switch_client(client: @options.fetch(:switch), session: @result.created_refs.fetch("session"),
-                timeout: @options.fetch(:timeout))
+              server.switch_client(
+                client: @options.fetch(:switch),
+                session: @result.created_refs.fetch("session"),
+                timeout: @options.fetch(:timeout)
+              )
             end
             if @options[:attach]
               terminal = attachment_terminal
-              raise TransportError.new("interactive terminal required", phase: :terminal) unless terminal
+              unless terminal
+                raise TransportError.new("interactive terminal required", phase: :terminal)
+              end
 
-              result = server.attach(session: @result.created_refs.fetch("session"), terminal: terminal, term: term)
-              raise TransportError.new("attached terminal client failed", phase: :terminal) unless result.success?
+              result =
+                server.attach(
+                  session: @result.created_refs.fetch("session"),
+                  terminal: terminal,
+                  term: term
+                )
+              unless result.success?
+                raise TransportError.new("attached terminal client failed", phase: :terminal)
+              end
             end
           end
-          emit(@result.to_h, "Workspace created; #{@result.completed_steps.length} steps completed. Shell commands were dispatched.")
+          emit(
+            @result.to_h,
+            "Workspace created; #{@result.completed_steps.length} steps completed. Shell commands were dispatched."
+          )
         end
         0
       rescue Workspace::ConfigError => error
         report(error, kind: "configuration", status: 2)
       rescue Workspace::ApplyError => error
         @result = error.result
-        interrupted = ["Interrupt", "LibTmux::Cancelled"].include?(error.failure_class)
+        interrupted = %w[Interrupt LibTmux::Cancelled].include?(error.failure_class)
         status = interrupted ? 130 : (@result.uncertain? || !@result.effects.empty? ? 3 : 1)
         report(error, kind: interrupted ? "interrupted" : "application", status: status)
       rescue OptionParser::ParseError, ArgumentError, KeyError
@@ -81,36 +119,65 @@ module LibTmux
       rescue Interrupt, LibTmux::Cancelled => error
         report(error, kind: "interrupted", status: 130)
       rescue LibTmux::Error, SystemCallError, IOError => error
-        report(error, kind: version_refusal?(error) ? "tmux_unsupported" : "execution", status: @result ? 3 : 1)
+        report(
+          error,
+          kind: version_refusal?(error) ? "tmux_unsupported" : "execution",
+          status: @result ? 3 : 1
+        )
       end
 
       private
 
       def parser
-        @parser ||= OptionParser.new do |options|
-          options.banner = "Usage: libtmux-workspace validate|plan|load [options] [FILE]\n" \
-            "       libtmux-workspace attach --socket PATH [--timeout SECONDS] SESSION_ID"
-          options.on("--json", "Write structured JSON to stdout") { @json = true }
-          options.on("--socket PATH", "Existing tmux server socket for load, plan --live or attach",
-            "Required for attach. Otherwise defaults to LIBTMUX_SOCKET_PATH,",
-            "then LIBTMUX_SOCKET, then the",
-            "server TMUX names, then tmux's default socket") { |value| @options[:socket] = value }
-          options.on("--live", "Acquire a snapshot before planning") { @options[:live] = true }
-          options.on("--timeout SECONDS", Float, "Per-operation apply/capture/switch/session lookup deadline (default: 5)") { |value| @options[:timeout] = value }
-          options.on("--compensate", "Attempt guarded cleanup of positively created resources on failure") { @options[:compensate] = true }
-          options.on("--attach", "Attach after load using the terminal on stdin and stdout") { @options[:attach] = true }
-          options.on("--switch CLIENT", "Switch the explicit current client after successful load") { |value| @options[:switch] = value }
-          options.on("--expand-environment", "Expand ${NAME} in paths/environment using explicit --env values") { @options[:expand_environment] = true }
-          options.on("--env NAME=VALUE", "Supply a substitution value or HOME for ~ in start_directory") do |value|
-            name, contents = value.split("=", 2)
-            raise ArgumentError unless contents && /\A[A-Za-z_][A-Za-z0-9_]*\z/.match?(name)
-            raise ArgumentError if @options.fetch(:environment).key?(name)
+        @parser ||=
+          OptionParser.new do |options|
+            options.banner =
+              "Usage: libtmux-workspace validate|plan|load [options] [FILE]\n" \
+                "       libtmux-workspace attach --socket PATH [--timeout SECONDS] SESSION_ID"
+            options.on("--json", "Write structured JSON to stdout") { @json = true }
+            options.on(
+              "--socket PATH",
+              "Existing tmux server socket for load, plan --live or attach",
+              "Required for attach. Otherwise defaults to LIBTMUX_SOCKET_PATH,",
+              "then LIBTMUX_SOCKET, then the",
+              "server TMUX names, then tmux's default socket"
+            ) { |value| @options[:socket] = value }
+            options.on("--live", "Acquire a snapshot before planning") { @options[:live] = true }
+            options.on(
+              "--timeout SECONDS",
+              Float,
+              "Per-operation apply/capture/switch/session lookup deadline (default: 5)"
+            ) { |value| @options[:timeout] = value }
+            options.on(
+              "--compensate",
+              "Attempt guarded cleanup of positively created resources on failure"
+            ) { @options[:compensate] = true }
+            options.on("--attach", "Attach after load using the terminal on stdin and stdout") do
+              @options[:attach] = true
+            end
+            options.on(
+              "--switch CLIENT",
+              "Switch the explicit current client after successful load"
+            ) { |value| @options[:switch] = value }
+            options.on(
+              "--expand-environment",
+              "Expand ${NAME} in paths/environment using explicit --env values"
+            ) { @options[:expand_environment] = true }
+            options.on(
+              "--env NAME=VALUE",
+              "Supply a substitution value or HOME for ~ in start_directory"
+            ) do |value|
+              name, contents = value.split("=", 2)
+              raise ArgumentError unless contents && /\A[A-Za-z_][A-Za-z0-9_]*\z/.match?(name)
+              raise ArgumentError if @options.fetch(:environment).key?(name)
 
-            @options.fetch(:environment)[name] = contents
+              @options.fetch(:environment)[name] = contents
+            end
+            options.on("-h", "--help", "Show supported commands and options") do
+              @options[:help] = true
+            end
+            options.on("--version", "Show the installed gem version") { @options[:version] = true }
           end
-          options.on("-h", "--help", "Show supported commands and options") { @options[:help] = true }
-          options.on("--version", "Show the installed gem version") { @options[:version] = true }
-        end
       end
 
       def help
@@ -125,13 +192,17 @@ module LibTmux
 
       def validate_arguments(command)
         raise ArgumentError if @arguments.length > 1
-        raise ArgumentError unless @options.fetch(:timeout).finite? && @options.fetch(:timeout).positive?
+        unless @options.fetch(:timeout).finite? && @options.fetch(:timeout).positive?
+          raise ArgumentError
+        end
         raise ArgumentError if @options[:attach] && @options[:switch]
         if @options[:switch]
           client = @options.fetch(:switch)
           raise ArgumentError unless client.bytesize.between?(1, 1024) && !client.b.include?("\0")
         end
-        raise ArgumentError if command != "load" && (@options[:attach] || @options[:switch] || @options[:compensate])
+        if command != "load" && (@options[:attach] || @options[:switch] || @options[:compensate])
+          raise ArgumentError
+        end
         raise ArgumentError if @options[:live] && command != "plan"
         live = %w[load attach].include?(command) || @options[:live]
         raise ArgumentError if @options.key?(:socket) && @options[:socket].empty?
@@ -139,8 +210,9 @@ module LibTmux
       end
 
       def attach_existing
-        if @json || @options.values_at(:live, :attach, :switch, :compensate, :expand_environment).any? ||
-            !@options.fetch(:environment).empty?
+        if @json ||
+             @options.values_at(:live, :attach, :switch, :compensate, :expand_environment).any? ||
+             !@options.fetch(:environment).empty?
           @argument_message = "Attach accepts --socket and --timeout; use --help for usage."
           raise ArgumentError
         end
@@ -156,15 +228,24 @@ module LibTmux
         end
         validate_arguments("attach")
         terminal = attachment_terminal
-        return attachment_error("Attach requires an interactive terminal on stdin and stdout.") unless terminal
+        unless terminal
+          return attachment_error("Attach requires an interactive terminal on stdin and stdout.")
+        end
         term = attachment_term
 
         with_server do |server|
-          session = server.list_sessions(timeout: @options.fetch(:timeout)).find { |candidate| candidate.id == id }
-          return attachment_error("The session ID was not found on the selected tmux server.") unless session
+          session =
+            server
+              .list_sessions(timeout: @options.fetch(:timeout))
+              .find { |candidate| candidate.id == id }
+          unless session
+            return attachment_error("The session ID was not found on the selected tmux server.")
+          end
 
           result = server.attach(session: session.ref, terminal: terminal, term: term)
-          return attachment_error("The tmux terminal client failed to attach.") unless result.success?
+          unless result.success?
+            return attachment_error("The tmux terminal client failed to attach.")
+          end
         end
         0
       end
@@ -182,7 +263,9 @@ module LibTmux
         return unless input.tty? && @out.is_a?(IO) && @out.tty? && input.stat.rdev == @out.stat.rdev
 
         # tmux needs the actual terminal device on both streams.
-        [input, @out].find { |stream| (stream.fcntl(Fcntl::F_GETFL) & Fcntl::O_ACCMODE) == Fcntl::O_RDWR }
+        [input, @out].find do |stream|
+          (stream.fcntl(Fcntl::F_GETFL) & Fcntl::O_ACCMODE) == Fcntl::O_RDWR
+        end
       end
 
       def attachment_error(message)
@@ -193,9 +276,13 @@ module LibTmux
       def configuration_file
         return File.expand_path(@arguments.first, @directory) if @arguments.first
 
-        candidates = %w[.tmuxp.yaml .tmuxp.yml .tmuxp.json].map { |name| File.join(@directory, name) }.select { |path| File.exist?(path) }
+        candidates =
+          %w[.tmuxp.yaml .tmuxp.yml .tmuxp.json]
+            .map { |name| File.join(@directory, name) }
+            .select { |path| File.exist?(path) }
         unless candidates.length == 1
-          @argument_message = "Provide a configuration file; discovery requires exactly one .tmuxp.yaml, .tmuxp.yml or .tmuxp.json."
+          @argument_message =
+            "Provide a configuration file; discovery requires exactly one .tmuxp.yaml, .tmuxp.yml or .tmuxp.json."
           raise ArgumentError
         end
         candidates.first
@@ -208,7 +295,10 @@ module LibTmux
       # --socket wins; otherwise the core reads the variables, TMUX and tmux's default.
       def endpoint
         socket = @options[:socket]
-        LibTmux::Endpoint.new(socket_path: (expand_socket(socket) if socket), environment: @environment)
+        LibTmux::Endpoint.new(
+          socket_path: (expand_socket(socket) if socket),
+          environment: @environment
+        )
       rescue ArgumentError => error
         @argument_message = "Invalid arguments: #{error.message}."
         raise
@@ -218,12 +308,17 @@ module LibTmux
       def expand_socket(socket)
         File.expand_path(socket, @directory)
       rescue ArgumentError
-        raise ArgumentError, "--socket cannot be expanded to a path; its leading ~ names no home directory"
+        raise ArgumentError,
+              "--socket cannot be expanded to a path; its leading ~ names no home directory"
       end
 
       def human_plan(plan)
-        (["#{plan.mode}: #{plan.steps.length} ordered steps"] +
-          plan.steps.map { |step| "#{step.id}. #{step.operation} #{step.target} (#{step.effect})" }).join("\n")
+        (
+          ["#{plan.mode}: #{plan.steps.length} ordered steps"] +
+            plan.steps.map do |step|
+              "#{step.id}. #{step.operation} #{step.target} (#{step.effect})"
+            end
+        ).join("\n")
       end
 
       def emit(value, human)
@@ -233,7 +328,8 @@ module LibTmux
       # A refusal before dispatch sent nothing, and its message says what to
       # change, so it replaces the generic failure line.
       def pre_dispatch_refusal?(error)
-        error.is_a?(LibTmux::UnsupportedFeatureError) && error.phase == :admission && error.delivery == :not_sent
+        error.is_a?(LibTmux::UnsupportedFeatureError) && error.phase == :admission &&
+          error.delivery == :not_sent
       end
 
       # Only a refusal that names the tmux floor carries the machine code.
@@ -242,14 +338,16 @@ module LibTmux
       end
 
       def report(error, kind:, status:)
-        message = if kind == "arguments"
-          @argument_message || "Invalid arguments; use --help for supported options."
-        elsif error.is_a?(Workspace::ConfigError) || error.is_a?(Workspace::ApplyError) || pre_dispatch_refusal?(error)
-          error.message
-        else
-          "Workspace #{kind} failed#{error ? " (#{error.class})" : ''}."
-        end
-        value = {"error" => {"kind" => kind, "message" => message, "exit_status" => status}}
+        message =
+          if kind == "arguments"
+            @argument_message || "Invalid arguments; use --help for supported options."
+          elsif error.is_a?(Workspace::ConfigError) || error.is_a?(Workspace::ApplyError) ||
+                pre_dispatch_refusal?(error)
+            error.message
+          else
+            "Workspace #{kind} failed#{error ? " (#{error.class})" : ""}."
+          end
+        value = { "error" => { "kind" => kind, "message" => message, "exit_status" => status } }
         if error.is_a?(LibTmux::Error)
           value.fetch("error")["delivery"] = error.delivery.to_s
           value.fetch("error")["phase"] = error.phase&.to_s

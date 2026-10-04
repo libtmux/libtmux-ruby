@@ -31,7 +31,8 @@ class ProgramTest < Minitest::Test
 
       neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
       original = server.options(scope: :window).get("remain-on-exit").raw
-      result = LibTmux.run_program([RbConfig.ruby, "-e", 'puts "final café"; exit 7'], server: server)
+      result =
+        LibTmux.run_program([RbConfig.ruby, "-e", 'puts "final café"; exit 7'], server: server)
       assert_equal 7, result.exit_status
       refute_predicate result, :screen_truncated?
       assert_includes result.screen, "final café"
@@ -70,7 +71,8 @@ class ProgramTest < Minitest::Test
         native.call(reference, **options)
       end
       hold_preparation_peer do |held|
-        failure = assert_raises(LibTmux::Cancelled) { server.start_program(["/bin/true"], cancel: token) }
+        failure =
+          assert_raises(LibTmux::Cancelled) { server.start_program(["/bin/true"], cancel: token) }
         assert_equal :not_sent, failure.delivery
         assert_empty failure.cleanup_errors
         assert_equal [neighbor.id], server.list_sessions.map(&:id)
@@ -100,7 +102,9 @@ class ProgramTest < Minitest::Test
 
   def test_custom_retention_captures_only_the_requested_history
     argv = [RbConfig.ruby, "-e", 'puts "first marker"; 40.times { puts "row" }; puts "last marker"']
-    assert_raises(ArgumentError) { LibTmux.start_program(argv, executable: executable, history_lines: 101) }
+    assert_raises(ArgumentError) do
+      LibTmux.start_program(argv, executable: executable, history_lines: 101)
+    end
     return unless require_program_support(LibTmux.method(:run_program))
 
     result = LibTmux.run_program(argv, executable: executable, height: 4, history_lines: 0)
@@ -134,7 +138,9 @@ class ProgramTest < Minitest::Test
       program = LibTmux.start_program(["/bin/cat"], server: server)
       pane = server.list_panes.fetch(0)
       pane.respawn(command: ["/bin/cat"], kill: true)
-      assert_raises(LibTmux::TargetNotFoundError) { program.send_text("belongs to the old program") }
+      assert_raises(LibTmux::TargetNotFoundError) do
+        program.send_text("belongs to the old program")
+      end
       assert_raises(LibTmux::TargetNotFoundError) { program.wait }
       program.close
       assert_equal [pane.id], server.list_panes.map(&:id)
@@ -192,12 +198,16 @@ class ProgramTest < Minitest::Test
         source.new_session(name: "witness", command: ["/bin/cat"])
         daemon_pid = source.program_support.fetch(:pid)
         source.start_program(["/bin/cat"]) do |program|
-          source.hooks.set(hook, command: "wait-for -S program-dispatched ; wait-for program-client-held")
-          request = Thread.new do
-            dispatch.call(program)
-          rescue LibTmux::Error => error
-            error
-          end
+          source.hooks.set(
+            hook,
+            command: "wait-for -S program-dispatched ; wait-for program-client-held"
+          )
+          request =
+            Thread.new do
+              dispatch.call(program)
+            rescue LibTmux::Error => error
+              error
+            end
           source.wait_for("program-dispatched")
           assert request.alive?, "native client completed while the #{hook} hook was held"
           Process.kill("KILL", daemon_pid)
@@ -224,7 +234,9 @@ class ProgramTest < Minitest::Test
       server.run(["respawn-pane", "-k", "-t", pane.id])
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
       until pane.display("\#{pane_dead}").text.chomp == "1"
-        flunk "replacement did not exit" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+          flunk "replacement did not exit"
+        end
         sleep 0.01
       end
       assert_raises(LibTmux::TargetNotFoundError) { program.screen }
@@ -244,7 +256,9 @@ class ProgramTest < Minitest::Test
         pane = server.list_panes.find { |candidate| candidate.id != neighbor.id }
         original_window = pane.display('#{window_id}').text
         assert server.run(["split-window", "-d", "-t", pane.id, "/bin/cat"]).success?
-        sizes = -> { server.run(["list-windows", "-a", "-F", '#{window_id}:#{window_width}x#{window_height}']).text }
+        sizes = -> do
+          server.run(%w[list-windows -a -F #{window_id}:#{window_width}x#{window_height}]).text
+        end
         pane.move(neighbor.ref, direction: :vertical)
         assert_equal neighbor.display('#{window_id}').text, pane.display('#{window_id}').text
         refute_equal original_window, pane.display('#{window_id}').text
@@ -261,7 +275,11 @@ class ProgramTest < Minitest::Test
     LibTmux::Server.start(executable: executable) do |server|
       next unless require_program_support(server.method(:start_program))
 
-      neighbor = server.new_session(name: "wide", command: ["/bin/cat"], width: 1025, height: 300).list_panes.first
+      neighbor =
+        server
+          .new_session(name: "wide", command: ["/bin/cat"], width: 1025, height: 300)
+          .list_panes
+          .first
       script = 'STDIN.readline; puts "final marker"; exit 7'
       server.start_program([RbConfig.ruby, "-e", script]) do |program|
         pane = server.list_panes.find { |candidate| candidate.id != neighbor.id }
@@ -278,14 +296,14 @@ class ProgramTest < Minitest::Test
         assert_match(/256 columns.*100 rows/, failure.message)
         program.send_keys("Enter")
         assert_raises(LibTmux::CapacityError) { program.wait }
-        assert_empty server.run(["show-options", "-gqv", "@program-capture-ran"]).text
+        assert_empty server.run(%w[show-options -gqv @program-capture-ran]).text
 
         destination = pane.display('#{window_id}').text.strip
         assert server.run(["resize-window", "-t", destination, "-x", "192", "-y", "99"]).success?
         result = program.wait
         assert_equal 7, result.exit_status
         assert_includes result.screen, "final marker"
-        assert_equal "yes\n", server.run(["show-options", "-gqv", "@program-capture-ran"]).text
+        assert_equal "yes\n", server.run(%w[show-options -gqv @program-capture-ran]).text
       end
       assert_equal [neighbor.id], server.list_panes.map(&:id)
     end
@@ -307,10 +325,15 @@ class ProgramTest < Minitest::Test
         end
         sleep 2
       RUBY
-      LibTmux.start_program([RbConfig.ruby, "-e", source, ready, escaped], executable: executable) do
+      LibTmux.start_program(
+        [RbConfig.ruby, "-e", source, ready, escaped],
+        executable: executable
+      ) do
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
         until File.exist?(ready)
-          flunk "descendant did not start" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+          if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+            flunk "descendant did not start"
+          end
           sleep 0.01
         end
       end
@@ -326,16 +349,17 @@ class ProgramTest < Minitest::Test
     begin
       raise "outer failure"
     rescue RuntimeError
-      actual = assert_raises(LibTmux::TransportError) do
-        LibTmux.start_program(["/bin/true"], executable: executable) do |program|
-          original = program.method(:close)
-          program.define_singleton_method(:close) do
-            original.call
-            raise cleanup_failure
+      actual =
+        assert_raises(LibTmux::TransportError) do
+          LibTmux.start_program(["/bin/true"], executable: executable) do |program|
+            original = program.method(:close)
+            program.define_singleton_method(:close) do
+              original.call
+              raise cleanup_failure
+            end
+            :block_succeeded
           end
-          :block_succeeded
         end
-      end
       assert_same cleanup_failure, actual
     end
   end
@@ -343,7 +367,13 @@ class ProgramTest < Minitest::Test
   def test_fast_exit_keeps_literal_argv_and_final_utf8
     return unless require_program_support
 
-    argv = [RbConfig.ruby, "-e", 'puts ARGV.map(&:inspect); puts "fin café"; exit 7', "", "a; $HOME"]
+    argv = [
+      RbConfig.ruby,
+      "-e",
+      'puts ARGV.map(&:inspect); puts "fin café"; exit 7',
+      "",
+      "a; $HOME"
+    ]
     program = LibTmux.start_program(argv, executable: executable)
     result = program.wait
     assert_equal 7, result.exit_status
@@ -362,9 +392,11 @@ class ProgramTest < Minitest::Test
   def test_signal_has_no_numeric_exit
     return unless require_program_support(LibTmux.method(:run_program))
 
-    result = LibTmux.run_program(
-      [RbConfig.ruby, "-e", 'Process.kill("TERM", Process.pid)'], executable: executable
-    )
+    result =
+      LibTmux.run_program(
+        [RbConfig.ruby, "-e", 'Process.kill("TERM", Process.pid)'],
+        executable: executable
+      )
     assert_nil result.exit_status
     assert_equal Signal.list.fetch("TERM"), result.signal
   end
@@ -386,7 +418,9 @@ class ProgramTest < Minitest::Test
         captured = program
         ready = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.9
         until program.screen.lines(chomp: true).include?("Name?")
-          flunk "program did not show its prompt" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > ready
+          if Process.clock_gettime(Process::CLOCK_MONOTONIC) > ready
+            flunk "program did not show its prompt"
+          end
         end
 
         cancel = LibTmux::Cancellation.new
@@ -451,9 +485,13 @@ class ProgramTest < Minitest::Test
     return unless require_program_support(LibTmux.method(:run_program))
 
     app = '280.times { puts "é" * 240 }; puts "fin café"'
-    result = LibTmux.run_program(
-      [RbConfig.ruby, "-e", app], executable: executable, width: 256, height: 100
-    )
+    result =
+      LibTmux.run_program(
+        [RbConfig.ruby, "-e", app],
+        executable: executable,
+        width: 256,
+        height: 100
+      )
     assert_equal 0, result.exit_status
     assert_predicate result, :screen_truncated?
     assert_includes 65_535..65_536, result.screen.bytesize
@@ -472,7 +510,15 @@ class ProgramTest < Minitest::Test
         result = program.wait(timeout: 20)
         capture = ["capture-pane", "-p", "-S", "-100", "-t", server.list_panes.fetch(0).id]
         assert_raises(LibTmux::CapacityError) { server.run(capture) }
-        native, status = Open3.capture2(executable, "-N", "-S", server.endpoint.socket_path, *capture, binmode: true)
+        native, status =
+          Open3.capture2(
+            executable,
+            "-N",
+            "-S",
+            server.endpoint.socket_path,
+            *capture,
+            binmode: true
+          )
 
         assert status.success?
         assert_operator native.bytesize, :>, 1 << 20
@@ -513,8 +559,11 @@ class ProgramTest < Minitest::Test
           original.call
           unless failed
             failed = true
-            raise LibTmux::TransportError.new("scope retirement incomplete", phase: :retire,
-              cleanup_errors: ["test request owner still pending"])
+            raise LibTmux::TransportError.new(
+                    "scope retirement incomplete",
+                    phase: :retire,
+                    cleanup_errors: ["test request owner still pending"]
+                  )
           end
         end
         failure = assert_raises(LibTmux::TransportError) { program.close }
@@ -539,11 +588,12 @@ class ProgramTest < Minitest::Test
         resume_wait.pop(timeout: 2) || raise("the test did not release the status read")
         original.call
       end
-      waiter = Thread.new do
-        program.wait(timeout: 2)
-      rescue => error
-        error
-      end
+      waiter =
+        Thread.new do
+          program.wait(timeout: 2)
+        rescue => error
+          error
+        end
       assert read_started.pop(timeout: 1), "waiter did not reach status read"
       assert_nil program.close
       resume_wait << true
@@ -563,7 +613,9 @@ class ProgramTest < Minitest::Test
     LibTmux.start_program([RbConfig.ruby, "-e", app], executable: executable) do |program|
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
       until program.screen.include?("ready")
-        flunk "program did not reach input" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+          flunk "program did not reach input"
+        end
       end
       program.send_keys("C-c")
       result = program.wait
@@ -576,15 +628,16 @@ class ProgramTest < Minitest::Test
     return unless require_program_support
 
     LibTmux.start_program(["/bin/cat"], executable: executable) do |program|
-      pid = fork do
-        begin
-          program.close
-          program.screen
-        rescue LibTmux::ClosedError
-          exit! 0
+      pid =
+        fork do
+          begin
+            program.close
+            program.screen
+          rescue LibTmux::ClosedError
+            exit! 0
+          end
+          exit! 1
         end
-        exit! 1
-      end
       assert_predicate Process.waitpid2(pid).last, :success?
       program.send_text("owner still has its terminal")
       capture = program.capture_screen
@@ -600,8 +653,15 @@ class ProgramTest < Minitest::Test
 
     Dir.mktmpdir("libtmux-ruby-program-") do |directory|
       app = 'puts Dir.pwd; puts ENV.fetch("CHOICE")'
-      result = LibTmux.run_program([RbConfig.ruby, "-e", app],
-        executable: executable, cwd: directory, environment: {"CHOICE" => "green; $HOME"})
+      result =
+        LibTmux.run_program(
+          [RbConfig.ruby, "-e", app],
+          executable: executable,
+          cwd: directory,
+          environment: {
+            "CHOICE" => "green; $HOME"
+          }
+        )
       assert_equal 0, result.exit_status
       assert_includes result.screen, File.realpath(directory)
       assert_includes result.screen, "green; $HOME"
@@ -631,11 +691,12 @@ class ProgramTest < Minitest::Test
     with_delayed_binding("libtmux-fence-") do |wrapper, notice, completed|
       token = LibTmux::Cancellation.new
       Async do |parent|
-        canceller = parent.async do
-          raise "the owned daemon did not reach its fence probe" unless notice.wait_readable(4)
-          notice.accept.close
-          token.cancel
-        end
+        canceller =
+          parent.async do
+            raise "the owned daemon did not reach its fence probe" unless notice.wait_readable(4)
+            notice.accept.close
+            token.cancel
+          end
         assert_raises(LibTmux::Cancelled) do
           LibTmux::Async.run_program(["/bin/true"], executable: wrapper, timeout: 4, cancel: token)
         end
@@ -656,7 +717,9 @@ class ProgramTest < Minitest::Test
       marker = File.join(directory, "launched")
       argv = [RbConfig.ruby, "-e", 'File.write(ARGV.fetch(0), "started")', marker]
       if require_program_support(launch, argv: argv)
-        launch.call(argv, executable: executable) { |program| assert_equal 0, program.wait.exit_status }
+        launch.call(argv, executable: executable) do |program|
+          assert_equal 0, program.wait.exit_status
+        end
         assert_equal "started", File.read(marker)
       else
         refute_path_exists marker
@@ -665,13 +728,18 @@ class ProgramTest < Minitest::Test
   end
 
   # Below the minimum, exercise admission through the same public factory.
-  def require_program_support(launch = LibTmux.method(:start_program), argv: ["/bin/true"], **options)
+  def require_program_support(
+    launch = LibTmux.method(:start_program),
+    argv: ["/bin/true"],
+    **options
+  )
     return true if supported?
 
-    error = assert_raises(LibTmux::UnsupportedFeatureError) do
-      launch.call(argv, executable: executable, **options) { flunk "yielded a program owner" }
-    end
-    assert_equal [:admission, :not_sent], [error.phase, error.delivery]
+    error =
+      assert_raises(LibTmux::UnsupportedFeatureError) do
+        launch.call(argv, executable: executable, **options) { flunk "yielded a program owner" }
+      end
+    assert_equal %i[admission not_sent], [error.phase, error.delivery]
     assert_match(/owned terminal programs require tmux 3\.7 or newer/, error.message)
     false
   end
@@ -679,12 +747,13 @@ class ProgramTest < Minitest::Test
   def hold_preparation_peer
     peer = nil
     # A descriptor copy keeps the helper's read pending after the owner closes.
-    trace = TracePoint.new(:return) do |event|
-      next unless event.defined_class == LibTmux::Program && event.method_id == :open_candidate
-      next unless event.binding.local_variable_get(:name) == "prepare"
+    trace =
+      TracePoint.new(:return) do |event|
+        next unless event.defined_class == LibTmux::Program && event.method_id == :open_candidate
+        next unless event.binding.local_variable_get(:name) == "prepare"
 
-      peer = event.return_value.fetch(1).dup
-    end
+        peer = event.return_value.fetch(1).dup
+      end
     trace.enable { yield -> { peer } }
   ensure
     peer&.close
@@ -694,7 +763,7 @@ class ProgramTest < Minitest::Test
     Dir.mktmpdir("libtmux-ruby-bind-") do |directory|
       completed = File.join(directory, "completed")
       UNIXServer.open(File.join(directory, "ready")) do |notice|
-        probe = {TMUX_EXE: executable, MARKER: marker, NOTICE: notice.path, COMPLETED: completed}
+        probe = { TMUX_EXE: executable, MARKER: marker, NOTICE: notice.path, COMPLETED: completed }
         wrapper = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~RUBY, **probe)
           require "socket"
           if ARGV.any? { |arg| arg.include?(MARKER) }

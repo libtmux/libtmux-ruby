@@ -11,7 +11,8 @@ module LibTmuxTest
   # of this run's own, and exits if either did not hold. A process started by
   # one that has entered joins its sandbox instead of making another.
   module Sandbox
-    class Refused < StandardError; end
+    class Refused < StandardError
+    end
 
     MARKER = "LIBTMUX_TEST_SANDBOX"
     PREFIX = "lt-rb-"
@@ -27,18 +28,19 @@ module LibTmuxTest
 
     # leaked: every socket found under the sandbox, relative to it.
     # answering: those that still accepted a connection after the stop.
-    Release = Struct.new(:leaked, :answering) do
-      def clean?
-        leaked.empty?
-      end
+    Release =
+      Struct.new(:leaked, :answering) do
+        def clean?
+          leaked.empty?
+        end
 
-      def message(directory)
-        text = "libtmux-ruby tests left sockets in the sandbox: #{leaked.join(', ')}"
-        return text if answering.empty?
+        def message(directory)
+          text = "libtmux-ruby tests left sockets in the sandbox: #{leaked.join(", ")}"
+          return text if answering.empty?
 
-        "#{text}; a server still answers at #{answering.join(', ')}, so #{File.basename(directory)} was kept"
+          "#{text}; a server still answers at #{answering.join(", ")}, so #{File.basename(directory)} was kept"
+        end
       end
-    end
 
     class << self
       def ambient?(name)
@@ -47,7 +49,12 @@ module LibTmuxTest
 
       # Findings name variables, never values: a TMUX value names a server.
       def violations(env = ENV)
-        found = env.keys.select { |name| ambient?(name) && !env[name].nil? }.sort.map { |name| "#{name} is set" }
+        found =
+          env
+            .keys
+            .select { |name| ambient?(name) && !env[name].nil? }
+            .sort
+            .map { |name| "#{name} is set" }
         problem = directory_problem(env)
         found << problem if problem
         found
@@ -97,7 +104,10 @@ module LibTmuxTest
       # server no test stopped. A link is not followed: its target is a socket
       # in some other tree.
       def leaks(directory)
-        Dir.glob("**/*", File::FNM_DOTMATCH, base: directory).select { |path| socket?(File.join(directory, path)) }.sort
+        Dir
+          .glob("**/*", File::FNM_DOTMATCH, base: directory)
+          .select { |path| socket?(File.join(directory, path)) }
+          .sort
       end
 
       # Stops the server behind each socket with that tmux and removes the
@@ -125,10 +135,14 @@ module LibTmuxTest
       end
 
       def create(roots)
-        root = roots.find do |path|
-          path.bytesize + NAME_BYTES <= MAX_BYTES && File.directory?(path) && File.writable?(path)
+        root =
+          roots.find do |path|
+            path.bytesize + NAME_BYTES <= MAX_BYTES && File.directory?(path) && File.writable?(path)
+          end
+        unless root
+          raise Refused,
+                "no temporary directory is short enough for a tmux socket path; set TMPDIR to a shorter one"
         end
-        raise Refused, "no temporary directory is short enough for a tmux socket path; set TMPDIR to a shorter one" unless root
 
         Dir.mktmpdir(PREFIX, root)
       rescue SystemCallError
@@ -149,7 +163,16 @@ module LibTmuxTest
       # would hold the run for as long as the client lives. The client is
       # killed once the wait is over and the socket then counts as answering.
       def kill_server(socket, tmux, wait)
-        pid = Process.spawn(scrub(ENV), tmux, "-S", socket, "kill-server", out: File::NULL, err: File::NULL)
+        pid =
+          Process.spawn(
+            scrub(ENV),
+            tmux,
+            "-S",
+            socket,
+            "kill-server",
+            out: File::NULL,
+            err: File::NULL
+          )
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + wait
         until Process.wait(pid, Process::WNOHANG)
           if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
@@ -195,15 +218,16 @@ module LibTmuxTest
       # registered after it would run first and remove the directory early.
       def clean_up_after(directory)
         owner = Process.pid
-        cleanup = lambda do
-          next unless Process.pid == owner
+        cleanup =
+          lambda do
+            next unless Process.pid == owner
 
-          released = release(directory)
-          next if released.clean?
+            released = release(directory)
+            next if released.clean?
 
-          warn released.message(directory)
-          exit 1
-        end
+            warn released.message(directory)
+            exit 1
+          end
         if defined?(Minitest) && Minitest.respond_to?(:after_run)
           Minitest.after_run(&cleanup)
         else

@@ -65,9 +65,10 @@ LibTmux::Server.start do |server|
   Async do |parent|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
       refs = scope.server.list_panes.map(&:ref)
-      screens = scope.map(refs, concurrency: 2) do |ref|
-        scope.server.pane(ref).capture
-      end
+      screens =
+        scope.map(refs, concurrency: 2) do |ref|
+          scope.server.pane(ref).capture
+        end
       puts "captured panes: #{screens.length}"
       puts "all succeeded: #{screens.all?(&:success?)}"
     end
@@ -107,11 +108,12 @@ LibTmux::Server.start do |server|
   server.new_session(name: "work", command: ["/bin/cat"])
   Async do |parent|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
-      waiting = parent.async do
-        scope.server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"], timeout: 5)
-      rescue LibTmux::Cancelled => error
-        error
-      end
+      waiting =
+        parent.async do
+          scope.server.run(%w[wait-for -S ready ; wait-for held], timeout: 5)
+        rescue LibTmux::Cancelled => error
+          error
+        end
       scope.server.wait_for("ready", timeout: 5)
       waiting.cancel
       failure = waiting.wait
@@ -186,7 +188,7 @@ LibTmux::Server.start do |server|
   Async do |parent|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
       report = scope.server.capabilities
-      puts "Control mode requires tmux #{report.feature('control-mode').since}"
+      puts "Control mode requires tmux #{report.feature("control-mode").since}"
     end
   end.wait
 end
@@ -218,14 +220,18 @@ LibTmux::Server.start do |server|
   window = session.list_windows.fetch(0)
   Async do |parent|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
-      scope.server.open_control(session: session.ref) do |control|
-        reply = control.exchange("display-message -p ready", timeout: 5)
-        puts "reply: #{reply.blocks.last.body.strip}"
-        events = control.events
-        window.rename("renamed")
-        event = events.next(timeout: 5) until event&.raw&.start_with?("%window-renamed")
-        puts "event: #{event.raw.strip}"
-      end
+      scope
+        .server
+        .open_control(session: session.ref) do |control|
+          reply = control.exchange("display-message -p ready", timeout: 5)
+          puts "reply: #{reply.blocks.last.body.strip}"
+          events = control.events
+          window.rename("renamed")
+          event = events.next(timeout: 5) until event&.raw&.start_with?(
+            "%window-renamed"
+          )
+          puts "event: #{event.raw.strip}"
+        end
     end
   end.wait
 end

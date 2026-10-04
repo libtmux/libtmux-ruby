@@ -21,7 +21,8 @@ module LibTmux
   # Use the block form for automatic cleanup, or explicitly close the owner.
   class Program
     # The pane's current geometry exceeds the owned screen limits.
-    class ScreenGeometryError < CapacityError; end
+    class ScreenGeometryError < CapacityError
+    end
 
     # A UTF-8 capture of the retained rows. Truncation records the byte cap.
     class Screen
@@ -67,20 +68,38 @@ module LibTmux
     MAX_WIDTH = 256
     MAX_HEIGHT = 100
     # A tmux grid cell holds up to 32 UTF-8 bytes, including combining marks.
-    SCREEN_TAIL = {retain: SCREEN_BYTES + 1, read: (MAX_HEIGHT + HISTORY_LINES) * (MAX_WIDTH * 32 + 1)}.freeze
+    SCREEN_TAIL = {
+      retain: SCREEN_BYTES + 1,
+      read: (MAX_HEIGHT + HISTORY_LINES) * (MAX_WIDTH * 32 + 1)
+    }.freeze
     CHILD = File.expand_path("../../libexec/program_child.rb", __dir__)
     private_constant :HISTORY_LINES, :SCREEN_TAIL, :CHILD
 
     def self.run_with(factory, argv, timeout: 5.0, cancel: nil, **options)
       budget = Server.__send__(:operation_budget, timeout, cancel)
-      factory.start_program(argv, **options, **budget.options) { |program| program.wait(**budget.options) }
+      factory.start_program(argv, **options, **budget.options) do |program|
+        program.wait(**budget.options)
+      end
     end
     private_class_method :run_with
 
-    def self.start_with(adapter, argv, server: nil, executable: "tmux", cwd: nil, environment: {}, width: 80, height: 24,
-      timeout: 5.0, cancel: nil, history_lines: HISTORY_LINES)
+    def self.start_with(
+      adapter,
+      argv,
+      server: nil,
+      executable: "tmux",
+      cwd: nil,
+      environment: {},
+      width: 80,
+      height: 24,
+      timeout: 5.0,
+      cancel: nil,
+      history_lines: HISTORY_LINES
+    )
       validate_size(width, height)
-      raise ArgumentError, "server must be a LibTmux::Server" unless server.nil? || server.is_a?(Server)
+      unless server.nil? || server.is_a?(Server)
+        raise ArgumentError, "server must be a LibTmux::Server"
+      end
       unless history_lines.is_a?(Integer) && (0..HISTORY_LINES).cover?(history_lines)
         raise ArgumentError, "history_lines must be between 0 and #{HISTORY_LINES}"
       end
@@ -112,7 +131,8 @@ module LibTmux
     private_class_method :start_with
 
     def self.validate_size(width, height)
-      unless [width, height].zip([MAX_WIDTH, MAX_HEIGHT]).all? { |value, limit| value.is_a?(Integer) && (1..limit).cover?(value) }
+      unless [width, height].zip([MAX_WIDTH, MAX_HEIGHT])
+               .all? { |value, limit| value.is_a?(Integer) && (1..limit).cover?(value) }
         raise ArgumentError, "geometry must fit #{MAX_WIDTH} columns by #{MAX_HEIGHT} rows"
       end
     end
@@ -166,7 +186,8 @@ module LibTmux
 
         # Also check identity while the worker is running, so a respawn has
         # a definite outcome even if its predecessor never reported an exit.
-        title = guarded("display-message", ["-p", "-t", @pane.id, "\#{pane_title}"], **options).text.chomp
+        title =
+          guarded("display-message", ["-p", "-t", @pane.id, "\#{pane_title}"], **options).text.chomp
         status = read_status
         if title == @final_title && status
           result = Result.__send__(:new, *status, capture_screen(**budget.options))
@@ -208,8 +229,13 @@ module LibTmux
     def resize(width:, height:, timeout: 5.0, cancel: nil)
       ensure_open
       self.class.__send__(:validate_size, width, height)
-      guarded("resize-window", ["-t", @window.id, "-x", width.to_s, "-y", height.to_s],
-        window: @window.id, timeout: timeout, cancel: cancel)
+      guarded(
+        "resize-window",
+        ["-t", @window.id, "-x", width.to_s, "-y", height.to_s],
+        window: @window.id,
+        timeout: timeout,
+        cancel: cancel
+      )
     end
 
     def close
@@ -250,14 +276,26 @@ module LibTmux
       native = @server.method(:tmux_command)
       marker = "libtmux-screen-geometry-#{SecureRandom.hex(12)}"
       fits = "\#{&&:\#{e|<=:\#{pane_width},#{MAX_WIDTH}},\#{e|<=:\#{pane_height},#{MAX_HEIGHT}}}"
-      capture = native.call([@names.fetch("capture-pane"), "-p", "-S", (-@history_lines).to_s, "-t", @pane.id])
+      capture =
+        native.call(
+          [@names.fetch("capture-pane"), "-p", "-S", (-@history_lines).to_s, "-t", @pane.id]
+        )
       refuse = native.call([@names.fetch("display-message"), "-p", "--", marker])
-      result = guarded("if-shell", ["-F", "-t", @pane.id, fits, capture, refuse],
-        timeout: timeout, cancel: cancel, stdout_tail: SCREEN_TAIL)
+      result =
+        guarded(
+          "if-shell",
+          ["-F", "-t", @pane.id, fits, capture, refuse],
+          timeout: timeout,
+          cancel: cancel,
+          stdout_tail: SCREEN_TAIL
+        )
       return result.stdout unless result.stdout == "#{marker}\n"
 
-      raise ScreenGeometryError.new("Terminal program screen requires at most #{MAX_WIDTH} columns and #{MAX_HEIGHT} rows. " \
-        "Restore the pane geometry in tmux and retry.", phase: :admission)
+      raise ScreenGeometryError.new(
+              "Terminal program screen requires at most #{MAX_WIDTH} columns and #{MAX_HEIGHT} rows. " \
+                "Restore the pane geometry in tmux and retry.",
+              phase: :admission
+            )
     end
 
     def retire_pane
@@ -319,23 +357,50 @@ module LibTmux
       @final_title = "LIBTMUX-FINISHED-#{@nonce}"
       temporary_root = (Dir.tmpdir.bytesize <= 40) ? Dir.tmpdir : "/tmp"
       @directory = Dir.mktmpdir("libtmux-ruby-program-", temporary_root)
-      File.open(File.join(@directory, "argv"), "wb", 0o600) { |io| io.write(argv.map(&:b).join("\0".b)) }
-      @names = @server.__send__(:builtin_spellings, "if-shell", "display-message", "set-option", "kill-pane",
-        "capture-pane", "send-keys", "resize-window", budget: budget)
+      File.open(File.join(@directory, "argv"), "wb", 0o600) do |io|
+        io.write(argv.map(&:b).join("\0".b))
+      end
+      @names =
+        @server.__send__(
+          :builtin_spellings,
+          "if-shell",
+          "display-message",
+          "set-option",
+          "kill-pane",
+          "capture-pane",
+          "send-keys",
+          "resize-window",
+          budget: budget
+        )
       helper = [RbConfig.ruby, "--disable=rubyopt,gems", CHILD, @directory]
       session_name = "program-#{@nonce}"
       # A grid created with zero history stays disabled even if the session's
       # history-limit increases. Set the limit before creating the real pane.
-      setup, @prepare_peer, @prepare_pid = open_candidate("prepare", "=#{session_name}:", budget) do
-        @server.new_session(name: session_name, command: [*helper, "prepare", @nonce],
-          width: width, height: height, receipt: true, **budget.options)
-      end
+      setup, @prepare_peer, @prepare_pid =
+        open_candidate("prepare", "=#{session_name}:", budget) do
+          @server.new_session(
+            name: session_name,
+            command: [*helper, "prepare", @nonce],
+            width: width,
+            height: height,
+            receipt: true,
+            **budget.options
+          )
+        end
       @prepare_pane = setup.pane.id
       setup.entity.options.set("history-limit", @history_lines, **budget.options)
-      receipt, @peer, @pid = open_candidate("owner", "=#{session_name}:=program", budget) do
-        setup.entity.new_window(name: "program", command: [*helper, @final_title],
-          cwd: cwd, environment: environment, focus: true, receipt: true, **budget.options)
-      end
+      receipt, @peer, @pid =
+        open_candidate("owner", "=#{session_name}:=program", budget) do
+          setup.entity.new_window(
+            name: "program",
+            command: [*helper, @final_title],
+            cwd: cwd,
+            environment: environment,
+            focus: true,
+            receipt: true,
+            **budget.options
+          )
+        end
       @pane, @window = receipt.pane, receipt.window
       retire_preparation(**budget.options)
       @prepare_peer.close
@@ -345,10 +410,18 @@ module LibTmux
       @peer.write("G")
       wait_readable(@peer, budget)
       unless @peer.read_nonblock(1) == "A"
-        raise ProtocolError.new("program supervisor did not acknowledge launch", phase: :spawn, delivery: :possibly_sent)
+        raise ProtocolError.new(
+                "program supervisor did not acknowledge launch",
+                phase: :spawn,
+                delivery: :possibly_sent
+              )
       end
     rescue EOFError, Errno::ECONNRESET, Errno::EPIPE
-      raise OutcomeUnknown.new("program supervisor disconnected during launch", phase: :spawn, delivery: :possibly_sent)
+      raise OutcomeUnknown.new(
+              "program supervisor disconnected during launch",
+              phase: :spawn,
+              delivery: :possibly_sent
+            )
     end
 
     def open_candidate(name, target, budget)
@@ -367,8 +440,13 @@ module LibTmux
       end
       @pending_target = receipt.pane.id
       claim_pending(budget)
-      guarded("set-option", ["-p", "-t", @pending_target, "remain-on-exit", "off"],
-        pane: @pending_target, pid: @pending_pid, **budget.options)
+      guarded(
+        "set-option",
+        ["-p", "-t", @pending_target, "remain-on-exit", "off"],
+        pane: @pending_target,
+        pid: @pending_pid,
+        **budget.options
+      )
       @pending_listener.close
       File.unlink(path)
       @pending_listener = nil
@@ -383,7 +461,9 @@ module LibTmux
       until @handshake.end_with?("\n")
         wait_readable(@pending_peer, budget)
         @handshake << @pending_peer.read_nonblock(32)
-        raise ProtocolError.new("invalid program helper identity", phase: :admission) if @handshake.bytesize > 24
+        if @handshake.bytesize > 24
+          raise ProtocolError.new("invalid program helper identity", phase: :admission)
+        end
       end
       unless @handshake.match?(/\A[1-9]\d*\n\z/)
         raise ProtocolError.new("invalid program helper PID", phase: :admission)
@@ -410,15 +490,28 @@ module LibTmux
         return @exit if @exit
         part = @peer.read_nonblock(48, exception: false)
         return if part == :wait_readable
-        raise OutcomeUnknown.new("program supervisor closed before reporting exit", phase: :command, delivery: :possibly_sent) unless part
+        unless part
+          raise OutcomeUnknown.new(
+                  "program supervisor closed before reporting exit",
+                  phase: :command,
+                  delivery: :possibly_sent
+                )
+        end
         @status_bytes << part
-        raise ProtocolError.new("program supervisor sent an oversized result", phase: :decode) if @status_bytes.bytesize > 48
+        if @status_bytes.bytesize > 48
+          raise ProtocolError.new("program supervisor sent an oversized result", phase: :decode)
+        end
         return unless @status_bytes.end_with?("\n")
         match = /\A(exit|signal|spawn) (\d+)\n\z/.match(@status_bytes)
         raise ProtocolError.new("invalid program supervisor result", phase: :decode) unless match
         value = Integer(match[2], 10)
         if match[1] == "spawn"
-          @spawn_error = TransportError.new("terminal program could not start (errno #{value})", phase: :spawn, delivery: :not_sent)
+          @spawn_error =
+            TransportError.new(
+              "terminal program could not start (errno #{value})",
+              phase: :spawn,
+              delivery: :not_sent
+            )
           raise @spawn_error
         end
         @exit = (match[1] == "exit") ? [value, nil] : [nil, value]
@@ -435,20 +528,39 @@ module LibTmux
       marker = "libtmux-replaced-#{SecureRandom.hex(12)}"
       yes = native.call([@names.fetch(command), *arguments])
       no = native.call([@names.fetch("display-message"), "-p", "--", marker])
-      result = @server.__send__(:execute_typed, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, no], **options)
+      result =
+        @server.__send__(
+          :execute_typed,
+          [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, no],
+          **options
+        )
       return result unless result.stdout == "#{marker}\n"
 
-      raise TargetNotFoundError.new("terminal program target changed", phase: :command, delivery: :observed)
+      raise TargetNotFoundError.new(
+              "terminal program target changed",
+              phase: :command,
+              delivery: :observed
+            )
     rescue CommandError => error
       if (delivery = Internal::TmuxVersion.daemon_loss_delivery(error.result))
-        raise TargetNotFoundError.new("the terminal program's tmux daemon stopped", phase: :command, delivery: delivery)
+        raise TargetNotFoundError.new(
+                "the terminal program's tmux daemon stopped",
+                phase: :command,
+                delivery: delivery
+              )
       end
       raise unless error.result.stderr.match?(/\A(?:can't find pane|no current target)/)
-      raise TargetNotFoundError.new("terminal program pane is gone", phase: :command, delivery: :observed)
+      raise TargetNotFoundError.new(
+              "terminal program pane is gone",
+              phase: :command,
+              delivery: :observed
+            )
     end
 
     def ensure_open
-      raise ClosedError.new("program is closed", phase: :admission) if @closing || @closed || @creator != Process.pid
+      if @closing || @closed || @creator != Process.pid
+        raise ClosedError.new("program is closed", phase: :admission)
+      end
       @server.__send__(:with_bound_endpoint) { nil }
     end
   end
@@ -458,7 +570,11 @@ module LibTmux
     def program_support(timeout: 5.0, cancel: nil)
       identity = bound_daemon_identity(timeout: timeout, cancel: cancel)
       capability = Internal::Capabilities.capability("owned-terminal-program")
-      identity.merge(binding_key: @pin.key, since: capability.since, supported: capability.available?(@release)).freeze
+      identity.merge(
+        binding_key: @pin.key,
+        since: capability.since,
+        supported: capability.available?(@release)
+      ).freeze
     end
 
     def start_program(argv, **options, &block)
@@ -471,8 +587,12 @@ module LibTmux
       support = program_support(**options)
       return if support.fetch(:supported)
 
-      raise UnsupportedFeatureError.new("owned terminal programs require tmux #{support.fetch(:since)} or newer",
-        phase: :admission, delivery: :not_sent, expected: "owned-terminal-program")
+      raise UnsupportedFeatureError.new(
+              "owned terminal programs require tmux #{support.fetch(:since)} or newer",
+              phase: :admission,
+              delivery: :not_sent,
+              expected: "owned-terminal-program"
+            )
     end
   end
 end

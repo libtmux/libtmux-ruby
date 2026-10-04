@@ -4,10 +4,15 @@
 require "libtmux"
 
 LibTmux::Server.start do |server|
-  receipt = server.new_session(
-    name: "layout", command: ["/bin/sh"], receipt: true,
-    environment: {"ENV" => "/dev/null"}
-  )
+  receipt =
+    server.new_session(
+      name: "layout",
+      command: ["/bin/sh"],
+      receipt: true,
+      environment: {
+        "ENV" => "/dev/null"
+      }
+    )
   pane = receipt.pane
   side = pane.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
   receipt.window.select_layout("tiled")
@@ -17,17 +22,17 @@ LibTmux::Server.start do |server|
   end
 
   expected = "pane prête"
-  send_command = lambda do
-    pane.send_text("printf '\\n%s %s\\n' 'pane' 'prête'")
-    pane.send_keys("Enter")
-  end
+  send_command =
+    lambda do
+      pane.send_text("printf '\\n%s %s\\n' 'pane' 'prête'")
+      pane.send_keys("Enter")
+    end
   deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
   if server.supports_control?
     server.open_control(session: receipt.entity.ref) do |control|
       control.exchange("display-message -p ready")
-      output = control.subscribe(
-        pane_id: pane.id, max_bytes: 8192, max_events: 32
-      )
+      output =
+        control.subscribe(pane_id: pane.id, max_bytes: 8192, max_events: 32)
       send_command.call
       received = +"".b
       until received.include?(expected.b)

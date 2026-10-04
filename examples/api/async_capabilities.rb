@@ -9,7 +9,7 @@ begin
     Async do |parent|
       LibTmux::Async.open(parent: parent, server: server) do |scope|
         report = scope.server.capabilities
-        puts "Control mode requires tmux #{report.feature('control-mode').since}"
+        puts "Control mode requires tmux #{report.feature("control-mode").since}"
       end
     end.wait
   end

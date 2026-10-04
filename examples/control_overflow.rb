@@ -35,8 +35,9 @@ LibTmux::Server.start do |server|
     rescue LibTmux::SubscriptionOverflow
     end
     gap = tail.next(timeout: 5)
-    raise "Expected an output gap with dropped bytes" unless gap.kind == :gap &&
-      gap.dropped_bytes.positive?
+    unless gap.kind == :gap && gap.dropped_bytes.positive?
+      raise "Expected an output gap with dropped bytes"
+    end
   end
 end
 # docs:end main

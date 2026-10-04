@@ -30,17 +30,22 @@ end
 
 namespace :release do
   %w[prepare verify publish dry_run github].each do |operation|
-    desc({"prepare" => "Build and retain the complete release artifact set",
-      "verify" => "Verify retained release artifacts without network access",
-      "publish" => "Publish verified artifacts from the trusted tag workflow",
-      "github" => "Create or complete the GitHub release from retained artifacts",
-      "dry_run" => "Build, verify and test installed artifacts without uploading"}.fetch(operation))
-    task operation, [:tag, :commit] do |_, args|
+    desc(
+      {
+        "prepare" => "Build and retain the complete release artifact set",
+        "verify" => "Verify retained release artifacts without network access",
+        "publish" => "Publish verified artifacts from the trusted tag workflow",
+        "github" => "Create or complete the GitHub release from retained artifacts",
+        "dry_run" => "Build, verify and test installed artifacts without uploading"
+      }.fetch(operation)
+    )
+    task operation, %i[tag commit] do |_, args|
       require "open3"
       load "scripts/release/release.rb" unless defined?(GemRelease)
       tag = args[:tag] || ENV["RELEASE_TAG"]
       # A dry run on a branch has no tag, so it rehearses the checkout's version.
-      tag ||= "v#{Gem::Specification.load('gems/libtmux/libtmux.gemspec').version}" if operation == "dry_run"
+      tag ||= "v#{Gem::Specification.load("gems/libtmux/libtmux.gemspec").version}" if operation ==
+        "dry_run"
       tag ||= ENV.fetch("RELEASE_TAG")
       commit = args[:commit] || ENV["RELEASE_COMMIT"]
       unless commit
@@ -58,13 +63,18 @@ namespace :release do
         manifest = release.publish(tag: tag, commit: commit)
       else
         release = GemRelease.new(__dir__)
-        manifest = release.public_send(operation == "dry_run" ? :prepare : operation, tag: tag, commit: commit)
+        manifest =
+          release.public_send(
+            operation == "dry_run" ? :prepare : operation,
+            tag: tag,
+            commit: commit
+          )
       end
       if operation == "dry_run"
-        sh({"LIBTMUX_RELEASE_DIR" => "pkg/release"}, Gem.ruby, "scripts/check", "packaging")
+        sh({ "LIBTMUX_RELEASE_DIR" => "pkg/release" }, Gem.ruby, "scripts/check", "packaging")
         release.verify(tag: tag, commit: commit)
       end
-      puts "#{operation}: #{manifest.fetch('tag')} at #{manifest.fetch('commit')}"
+      puts "#{operation}: #{manifest.fetch("tag")} at #{manifest.fetch("commit")}"
     end
   end
 end

@@ -20,8 +20,13 @@ class PackageTest < Minitest::Test
   }.freeze
 
   def test_runtime_dependencies_accept_minor_updates_and_preserve_sibling_versions
-    floors = {"json" => "3.0.2", "psych" => "5.5.0", "mcp" => "1.5.1",
-      "async" => "2.46.0", "digest" => "3.2.1"}
+    floors = {
+      "json" => "3.0.2",
+      "psych" => "5.5.0",
+      "mcp" => "1.5.1",
+      "async" => "2.46.0",
+      "digest" => "3.2.1"
+    }
     IMPORTS.each_key do |name|
       spec = Gem::Specification.load(File.join(ROOT, "gems", name, "#{name}.gemspec"))
       spec.runtime_dependencies.each do |dependency|
@@ -46,14 +51,15 @@ class PackageTest < Minitest::Test
       # A contributor can keep the installed examples in a directory named libtmux.
       directory = File.join(temporary, "libtmux")
       Dir.mkdir(directory)
-      artifacts = specs.to_h do |name, spec|
-        assert_equal "MIT", spec.license
-        assert_includes spec.files, "LICENSE"
-        assert spec.files.any? { |file| file.start_with?("sig/") }, "missing signatures: #{name}"
-        refute spec.files.any? { |file| file.start_with?("test/", "vendor/", "benchmark/") }
-        artifact = package_artifact(spec, directory, ROOT)
-        [name, artifact]
-      end
+      artifacts =
+        specs.to_h do |name, spec|
+          assert_equal "MIT", spec.license
+          assert_includes spec.files, "LICENSE"
+          assert spec.files.any? { |file| file.start_with?("sig/") }, "missing signatures: #{name}"
+          refute spec.files.any? { |file| file.start_with?("test/", "vendor/", "benchmark/") }
+          artifact = package_artifact(spec, directory, ROOT)
+          [name, artifact]
+        end
 
       IMPORTS.each do |name, import|
         home = File.join(directory, name)
@@ -63,15 +69,27 @@ class PackageTest < Minitest::Test
         local, external = dependency_closure(specs.fetch(name), specs)
         external.each { |spec| copy_dependency(spec, home) }
         environment = {
-          "GEM_HOME" => home, "GEM_PATH" => home, "RUBYLIB" => nil,
+          "GEM_HOME" => home,
+          "GEM_PATH" => home,
+          "RUBYLIB" => nil,
           "LC_ALL" => "C",
-          "RUBYOPT" => nil, "BUNDLE_GEMFILE" => nil, "BUNDLE_BIN_PATH" => nil,
-          "BUNDLE_LOCKFILE" => nil, "BUNDLER_SETUP" => nil,
-          "TMUX" => nil, "TMUX_PANE" => nil
+          "RUBYOPT" => nil,
+          "BUNDLE_GEMFILE" => nil,
+          "BUNDLE_BIN_PATH" => nil,
+          "BUNDLE_LOCKFILE" => nil,
+          "BUNDLER_SETUP" => nil,
+          "TMUX" => nil,
+          "TMUX_PANE" => nil
         }
         local.each do |spec|
-          command = [Gem.ruby, File.join(RbConfig::CONFIG.fetch("bindir"), "gem"),
-                     "install", "--local", "--no-document", artifacts.fetch(spec.name)]
+          command = [
+            Gem.ruby,
+            File.join(RbConfig::CONFIG.fetch("bindir"), "gem"),
+            "install",
+            "--local",
+            "--no-document",
+            artifacts.fetch(spec.name)
+          ]
           output, status = Open3.capture2e(environment, *command, chdir: directory)
           assert status.success?, "#{name} installation failed: #{output}"
         end
@@ -98,17 +116,50 @@ class PackageTest < Minitest::Test
           end
         RUBY
         guard = write_import_check(directory, specs, local)
-        output, status = Open3.capture2e(environment, Gem.ruby, "-r", guard, "-e", source, import, chdir: directory)
+        output, status =
+          Open3.capture2e(
+            environment,
+            Gem.ruby,
+            "-r",
+            guard,
+            "-e",
+            source,
+            import,
+            chdir: directory
+          )
         assert status.success?, "#{name} import failed: #{output}"
         assert_empty output, "#{name} import wrote output"
         if name == "libtmux"
-          output, status = Open3.capture2e(environment, Gem.ruby, "-r", guard, "-I", File.join(ROOT, "gems/libtmux/lib"),
-            "-rlibtmux", "-e", "", chdir: directory)
+          output, status =
+            Open3.capture2e(
+              environment,
+              Gem.ruby,
+              "-r",
+              guard,
+              "-I",
+              File.join(ROOT, "gems/libtmux/lib"),
+              "-rlibtmux",
+              "-e",
+              "",
+              chdir: directory
+            )
           assert_equal 2, status.exitstatus
           assert_includes output, "repository import: #{ROOT}/gems/libtmux/lib/"
           workspace = File.join(ROOT, "gems/libtmux-workspace/lib")
-          output, status = Open3.capture2e(environment, Gem.ruby, "-r", guard, "-I", workspace,
-            "-rlibtmux", "-rlibtmux/workspace/version", "-e", "", chdir: directory)
+          output, status =
+            Open3.capture2e(
+              environment,
+              Gem.ruby,
+              "-r",
+              guard,
+              "-I",
+              workspace,
+              "-rlibtmux",
+              "-rlibtmux/workspace/version",
+              "-e",
+              "",
+              chdir: directory
+            )
           assert_equal 2, status.exitstatus, output
           assert_includes output, "repository import: #{workspace}/libtmux/workspace/version.rb"
         end
@@ -126,9 +177,10 @@ class PackageTest < Minitest::Test
       examples = File.join(root, "examples")
       destination = File.join(root, "run")
       FileUtils.mkdir_p([examples, destination])
-      programs = [
-        ["future", {"minimum_tmux" => "3.6"}, 'raise "the ineligible example ran"'],
-        ["control", {"capabilities" => ["control-mode"]}, <<~'RUBY'],
+      programs =
+        [
+          ["future", { "minimum_tmux" => "3.6" }, 'raise "the ineligible example ran"'],
+          ["control", { "capabilities" => ["control-mode"] }, <<~'RUBY'],
           require "libtmux/errors"
           File.write("control-ran", "")
           begin
@@ -137,14 +189,25 @@ class PackageTest < Minitest::Test
             abort "#{error.class}: #{error.message}"
           end
         RUBY
-        ["ready", {}, 'File.write("ready-ran", ""); puts "ready"']
-      ].map do |id, requirements, source|
-        File.write(File.join(examples, "#{id}.rb"), source)
-        {"id" => id, "path" => "examples/#{id}.rb", "gem" => "libtmux", "api" => {"output" => "ready\n", **requirements}}
-      end
-      File.write(File.join(examples, "manifest.json"), JSON.generate("version" => 2, "programs" => programs))
+          ["ready", {}, 'File.write("ready-ran", ""); puts "ready"']
+        ].map do |id, requirements, source|
+          File.write(File.join(examples, "#{id}.rb"), source)
+          {
+            "id" => id,
+            "path" => "examples/#{id}.rb",
+            "gem" => "libtmux",
+            "api" => {
+              "output" => "ready\n",
+              **requirements
+            }
+          }
+        end
+      File.write(
+        File.join(examples, "manifest.json"),
+        JSON.generate("version" => 2, "programs" => programs)
+      )
       LibTmuxTest::StubExecutable.write(File.join(root, "tmux"), 'puts "tmux 3.4"')
-      environment = {"PATH" => "#{root}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}"}
+      environment = { "PATH" => "#{root}#{File::PATH_SEPARATOR}#{ENV.fetch("PATH")}" }
       _, warnings = capture_io { run_installed_examples("libtmux", environment, destination, root) }
       assert_match(/future.*requires tmux 3\.6/, warnings)
       assert File.file?(File.join(destination, "control-ran")), "must still run the API refusal"
@@ -158,7 +221,8 @@ class PackageTest < Minitest::Test
         abort "expected a version query" unless ARGV == ["-V"]
         puts "tmux 3.4"
       STUB
-      _, warnings = capture_io { run_installed_job_recipe({"LIBTMUX_TEST_TMUX" => tmux}, directory) }
+      _, warnings =
+        capture_io { run_installed_job_recipe({ "LIBTMUX_TEST_TMUX" => tmux }, directory) }
       assert_match(/job_resume on tmux 3\.4.*requires tmux 3\.6/, warnings)
       assert_equal ["tmux"], Dir.children(directory)
     end
@@ -184,12 +248,22 @@ class PackageTest < Minitest::Test
     File.write(input, "Apple\t2\napple\t1\nPear\t4\n")
 
     Dir.mktmpdir("libtmux-ruby-recipe-", "/tmp") do |runtime|
-      invoke = lambda do |*options, **settings|
-        result = Open3.capture3(environment.merge("TMPDIR" => runtime, **settings),
-          Gem.ruby, *ruby_options, recipe, input, state, *options, chdir: directory)
-        assert_empty Dir.children(runtime), "recipe left an owned daemon directory"
-        result
-      end
+      invoke =
+        lambda do |*options, **settings|
+          result =
+            Open3.capture3(
+              environment.merge("TMPDIR" => runtime, **settings),
+              Gem.ruby,
+              *ruby_options,
+              recipe,
+              input,
+              state,
+              *options,
+              chdir: directory
+            )
+          assert_empty Dir.children(runtime), "recipe left an owned daemon directory"
+          result
+        end
       output, error, status = invoke.call("--fail-summarize")
       assert_equal 23, status.exitstatus, output + error
       assert_includes output, "normalize completed"
@@ -197,15 +271,17 @@ class PackageTest < Minitest::Test
       assert_includes error.b, "injected failure in summarize (résumé)".b
       assert File.file?(normalized)
       refute File.exist?(summary)
-      assert_equal ["normalize"], JSON.parse(File.read(checkpoint, encoding: "UTF-8")).fetch("stages").keys
+      assert_equal ["normalize"],
+                   JSON.parse(File.read(checkpoint, encoding: "UTF-8")).fetch("stages").keys
 
       output, error, status = invoke.call
       assert status.success?, error
       assert_includes output, "normalize cached"
       assert_includes output, "summarize completed"
-      assert_equal({"Apple" => 3, "Pear" => 4}, JSON.parse(File.read(summary, encoding: "UTF-8")))
+      assert_equal({ "Apple" => 3, "Pear" => 4 }, JSON.parse(File.read(summary, encoding: "UTF-8")))
 
-      output, error, status = invoke.call("LIBTMUX_TEST_TMUX" => File.join(directory, "never-start-tmux"))
+      output, error, status =
+        invoke.call("LIBTMUX_TEST_TMUX" => File.join(directory, "never-start-tmux"))
       assert status.success?, error
       assert_includes output, "normalize cached"
       assert_includes output, "summarize cached"
@@ -215,7 +291,7 @@ class PackageTest < Minitest::Test
       assert status.success?, error
       assert_includes output, "normalize completed"
       assert_includes output, "summarize completed"
-      assert_equal({"Apple" => 8, "Pêra" => 1}, JSON.parse(File.read(summary, encoding: "UTF-8")))
+      assert_equal({ "Apple" => 8, "Pêra" => 1 }, JSON.parse(File.read(summary, encoding: "UTF-8")))
 
       File.write(normalized, "corrupt artifact")
       output, error, status = invoke.call
@@ -228,7 +304,7 @@ class PackageTest < Minitest::Test
       assert status.success?, error
       assert_includes output, "normalize completed"
       assert_includes output, "summarize completed"
-      assert_equal({"Apple" => 8, "Pêra" => 1}, JSON.parse(File.read(summary, encoding: "UTF-8")))
+      assert_equal({ "Apple" => 8, "Pêra" => 1 }, JSON.parse(File.read(summary, encoding: "UTF-8")))
     end
   end
 
@@ -282,9 +358,9 @@ class PackageTest < Minitest::Test
       end
       raise 'helper failed' unless worker.value.success?
     RUBY
-    output, status = Open3.capture2e(environment, Gem.ruby, '-W:no-experimental', '-e', source, chdir: directory)
+    output, status =
+      Open3.capture2e(environment, Gem.ruby, "-W:no-experimental", "-e", source, chdir: directory)
     assert status.success?, "installed authored helper closure failed: #{output}"
-    assert_empty output, 'installed authored helper wrote protocol data outside its socket'
+    assert_empty output, "installed authored helper wrote protocol data outside its socket"
   end
-
 end

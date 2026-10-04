@@ -12,30 +12,52 @@ module LibTmux
         @binding_key = binding_key.dup.freeze
       end
 
-      def call(timeout: 5.0, cancel: nil, clients: false, max_bytes: 1 << 20,
-        max_rows: 10_000, max_field_bytes: 1 << 16)
+      def call(
+        timeout: 5.0,
+        cancel: nil,
+        clients: false,
+        max_bytes: 1 << 20,
+        max_rows: 10_000,
+        max_field_bytes: 1 << 16
+      )
         unless timeout.is_a?(Numeric) && timeout.finite?
           raise ArgumentError, "capture timeout must be finite"
         end
-        unless [max_bytes, max_rows, max_field_bytes].all? { |value| value.is_a?(Integer) && value.positive? }
+        unless [max_bytes, max_rows, max_field_bytes].all? { |value|
+                 value.is_a?(Integer) && value.positive?
+               }
           raise ArgumentError, "capture limits must be positive integers"
         end
-        unless clients == true || clients == false
-          raise ArgumentError, "clients must be a Boolean"
-        end
+        raise ArgumentError, "clients must be a Boolean" unless clients == true || clients == false
         if cancel && !(cancel.respond_to?(:cancelled?) && cancel.respond_to?(:reader))
           raise ArgumentError, "cancel must be a cancellation token"
         end
         started_at = monotonic
-        budget = {deadline: started_at + timeout, cancel: cancel, max_bytes: max_bytes,
-                  max_rows: max_rows, max_field_bytes: max_field_bytes, bytes: 0, rows: 0, reads: []}
+        budget = {
+          deadline: started_at + timeout,
+          cancel: cancel,
+          max_bytes: max_bytes,
+          max_rows: max_rows,
+          max_field_bytes: max_field_bytes,
+          bytes: 0,
+          rows: 0,
+          reads: []
+        }
         server_info = acquire_server_info(budget)
         2.times do |attempt|
           rows = acquire_rows(budget, attempt + 1, clients)
           check_budget(budget)
           begin
-            snapshot = Snapshot.__send__(:new, rows: rows, binding_key: @binding_key,
-              started_at: started_at, finished_at: monotonic, reads: budget.fetch(:reads), server_info: server_info)
+            snapshot =
+              Snapshot.__send__(
+                :new,
+                rows: rows,
+                binding_key: @binding_key,
+                started_at: started_at,
+                finished_at: monotonic,
+                reads: budget.fetch(:reads),
+                server_info: server_info
+              )
             check_budget(budget)
             return snapshot
           rescue InconsistentSnapshotError
@@ -54,7 +76,12 @@ module LibTmux
         rescue UnsupportedFeatureError => error
           raise UnsupportedFeatureError.new(error.message, delivery: :observed, phase: :capture)
         end
-        identity.merge(capabilities: {metadata: :byte_counted, field_baseline: TmuxVersion::MINIMUM})
+        identity.merge(
+          capabilities: {
+            metadata: :byte_counted,
+            field_baseline: TmuxVersion::MINIMUM
+          }
+        )
       end
 
       # The identity travels in the probe's error text so that no user hook fires.
@@ -66,8 +93,14 @@ module LibTmux
         identity = TmuxVersion.parse_daemon_identity(result, marker, phase: :capture)
         budget[:bytes] += result.stderr.bytesize
         budget[:rows] += 1
-        budget.fetch(:reads) << {source: :server, attempt: 1, started_at: started_at, finished_at: monotonic,
-                                bytes: result.stderr.bytesize, rows: 1}
+        budget.fetch(:reads) << {
+          source: :server,
+          attempt: 1,
+          started_at: started_at,
+          finished_at: monotonic,
+          bytes: result.stderr.bytesize,
+          rows: 1
+        }
         identity
       end
 
@@ -77,31 +110,45 @@ module LibTmux
           # tmux has no windows or panes without a session. Their list commands
           # nevertheless require a default target, so the complete empty root
           # supplies this evidence without treating command failures as emptiness.
-          rows = {session: sessions, window: [], window_link: [], pane: []}
+          rows = { session: sessions, window: [], window_link: [], pane: [] }
           rows[:client] = [] if clients
           return rows
         end
         window_fields = Catalog.entity(:window).fields.values
         link_fields = Catalog.entity(:window_link).fields.values
-        combined = read(budget, :window_link, attempt,
-          ["list-windows", "-a", "-F", framing((window_fields + link_fields).map(&:format))],
-          window_fields.length + link_fields.length)
+        combined =
+          read(
+            budget,
+            :window_link,
+            attempt,
+            ["list-windows", "-a", "-F", framing((window_fields + link_fields).map(&:format))],
+            window_fields.length + link_fields.length
+          )
         windows = []
         links = []
         combined.each do |row|
           windows << window_fields.map(&:name).zip(row.take(window_fields.length)).to_h
           links << link_fields.map(&:name).zip(row.drop(window_fields.length)).to_h
         end
-        rows = {session: sessions, window: windows, window_link: links,
-                pane: catalog_read(budget, :pane, attempt, ["list-panes", "-a"])}
+        rows = {
+          session: sessions,
+          window: windows,
+          window_link: links,
+          pane: catalog_read(budget, :pane, attempt, %w[list-panes -a])
+        }
         rows[:client] = catalog_read(budget, :client, attempt, ["list-clients"]) if clients
         rows
       end
 
       def catalog_read(budget, kind, attempt, command)
         fields = Catalog.entity(kind).fields.values
-        read(budget, kind, attempt, command + ["-F", framing(fields.map(&:format))], fields.length)
-          .map { |row| fields.map(&:name).zip(row).to_h }
+        read(
+          budget,
+          kind,
+          attempt,
+          command + ["-F", framing(fields.map(&:format))],
+          fields.length
+        ).map { |row| fields.map(&:name).zip(row).to_h }
       end
 
       def framing(formats)
@@ -111,17 +158,35 @@ module LibTmux
       def read(budget, source, attempt, argv, field_count)
         started_at = monotonic
         remaining = check_budget(budget)
-        result = @server.__send__(:execute_typed, argv, timeout: remaining, cancel: budget.fetch(:cancel))
+        result =
+          @server.__send__(:execute_typed, argv, timeout: remaining, cancel: budget.fetch(:cancel))
         finished_at = monotonic
         budget[:bytes] += result.stdout.bytesize
-        capacity("capture exceeds its total byte limit") if budget.fetch(:bytes) > budget.fetch(:max_bytes)
+        if budget.fetch(:bytes) > budget.fetch(:max_bytes)
+          capacity("capture exceeds its total byte limit")
+        end
         remaining_rows = budget.fetch(:max_rows) - budget.fetch(:rows)
-        capacity("capture exceeds its total row limit") if remaining_rows <= 0 && !result.stdout.empty?
-        rows = Metadata.decode(result.stdout, fields: field_count, quoted: true, max_bytes: budget.fetch(:max_bytes),
-          max_rows: [remaining_rows, 1].max, max_field_bytes: budget.fetch(:max_field_bytes))
+        if remaining_rows <= 0 && !result.stdout.empty?
+          capacity("capture exceeds its total row limit")
+        end
+        rows =
+          Metadata.decode(
+            result.stdout,
+            fields: field_count,
+            quoted: true,
+            max_bytes: budget.fetch(:max_bytes),
+            max_rows: [remaining_rows, 1].max,
+            max_field_bytes: budget.fetch(:max_field_bytes)
+          )
         budget[:rows] += rows.length
-        budget.fetch(:reads) << {source: source, attempt: attempt, started_at: started_at,
-                                finished_at: finished_at, bytes: result.stdout.bytesize, rows: rows.length}
+        budget.fetch(:reads) << {
+          source: source,
+          attempt: attempt,
+          started_at: started_at,
+          finished_at: finished_at,
+          bytes: result.stdout.bytesize,
+          rows: rows.length
+        }
         rows
       end
 
@@ -132,7 +197,11 @@ module LibTmux
         end
         remaining = budget.fetch(:deadline) - monotonic
         unless remaining.positive?
-          raise DeadlineExceeded.new("capture exceeded its deadline", delivery: delivery, phase: :capture)
+          raise DeadlineExceeded.new(
+                  "capture exceeded its deadline",
+                  delivery: delivery,
+                  phase: :capture
+                )
         end
         remaining
       end

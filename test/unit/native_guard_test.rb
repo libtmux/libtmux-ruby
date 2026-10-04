@@ -13,10 +13,11 @@ class NativeGuardTest < Minitest::Test
   end
 
   def refused(argv, text, **options)
-    error = assert_raises(LibTmux::UnsupportedFeatureError, "#{argv.inspect} on #{text}") do
-      guard.check(argv, release(text), **options)
-    end
-    assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+    error =
+      assert_raises(LibTmux::UnsupportedFeatureError, "#{argv.inspect} on #{text}") do
+        guard.check(argv, release(text), **options)
+      end
+    assert_equal %i[not_sent admission], [error.delivery, error.phase]
     error
   end
 
@@ -49,11 +50,11 @@ class NativeGuardTest < Minitest::Test
   end
 
   def test_batches_are_read_item_by_item
-    refused(["set-option", "-g", "@a", "1", ";", "delete-buffer", "-b", "saved"], "3.3a")
-    refused(["set-option", "-g", "@a", "1;", "delete-buffer", "-b", "saved"], "3.3a")
+    refused(%w[set-option -g @a 1 ; delete-buffer -b saved], "3.3a")
+    refused(%w[set-option -g @a 1; delete-buffer -b saved], "3.3a")
     allowed(["set-option", "-g", "@a", "1\;", "delete-buffer"], "3.3a")
     allowed(["set-option", "-g", "@a", "x ; delete-buffer -b saved"], "3.3a")
-    allowed(["display-message", "-p", "--", "delete-buffer"], "3.3a")
+    allowed(%w[display-message -p -- delete-buffer], "3.3a")
   end
 
   def test_exact_tmux_3_7_refuses_raw_break_pane_but_not_the_repaired_call
@@ -95,7 +96,8 @@ class NativeGuardTest < Minitest::Test
     json = '{"V":2,"L":{}}'
     %w[3.3a 3.4 3.7c 3.7d].each do |text|
       error = refused(["select-layout", "-t", "%0", json], text)
-      assert_equal "JSON layouts require tmux 3.8 or newer (connected version #{text})", error.message
+      assert_equal "JSON layouts require tmux 3.8 or newer (connected version #{text})",
+                   error.message
     end
     refused(["selectl", json], "3.7c")
     %w[3.8 next-3.9].each { |text| allowed(["select-layout", "-t", "%0", json], text) }
@@ -109,10 +111,11 @@ class NativeGuardTest < Minitest::Test
   end
 
   def refused_line(line, text)
-    error = assert_raises(LibTmux::UnsupportedFeatureError, "#{line.inspect} on #{text}") do
-      guard.check_line(line, release(text))
-    end
-    assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+    error =
+      assert_raises(LibTmux::UnsupportedFeatureError, "#{line.inspect} on #{text}") do
+        guard.check_line(line, release(text))
+      end
+    assert_equal %i[not_sent admission], [error.delivery, error.phase]
     error
   end
 
@@ -121,20 +124,34 @@ class NativeGuardTest < Minitest::Test
   end
 
   def test_control_lines_are_read_the_way_tmux_parses_a_command_string
-    ["break-pane", "breakp -d", "break-p -n x", "  break-pane", "display-message -p ok ; break-pane",
-      "display-message -p ok;break-pane", "'break-pane' -d", %q("break-pane"),
-      "break\\-pane", "display-message ok\\;x ; break-pane", "{ x } ; break-pane"].each do |line|
-      refused_line(line, "3.7")
-    end
+    [
+      "break-pane",
+      "breakp -d",
+      "break-p -n x",
+      "  break-pane",
+      "display-message -p ok ; break-pane",
+      "display-message -p ok;break-pane",
+      "'break-pane' -d",
+      %q("break-pane"),
+      "break\\-pane",
+      "display-message ok\\;x ; break-pane",
+      "{ x } ; break-pane"
+    ].each { |line| refused_line(line, "3.7") }
     allowed_line("display-message -p ok ;", "3.7")
-    ["break-pane", "breakp -d", "display-message -p ok ; break-pane"].each { |line| allowed_line(line, "3.7a") }
+    ["break-pane", "breakp -d", "display-message -p ok ; break-pane"].each do |line|
+      allowed_line(line, "3.7a")
+    end
   end
 
   def test_control_line_text_that_is_not_a_command_name_is_not_refused
-    ["display-message -p 'break-pane'", %q(display-message -p "x ; break-pane"), "display-message -p x\\;break-pane",
-      "set-option -g @x { break-pane }", "# break-pane", "display-message -p -- break-pane"].each do |line|
-      allowed_line(line, "3.7")
-    end
+    [
+      "display-message -p 'break-pane'",
+      %q(display-message -p "x ; break-pane"),
+      "display-message -p x\\;break-pane",
+      "set-option -g @x { break-pane }",
+      "# break-pane",
+      "display-message -p -- break-pane"
+    ].each { |line| allowed_line(line, "3.7") }
   end
 
   def test_control_lines_get_the_buffer_and_layout_gates_too
@@ -148,8 +165,14 @@ class NativeGuardTest < Minitest::Test
   end
 
   def test_clipboard_query_needs_tmux_3_6a
-    [%w[refresh-client -l], %w[refresh -l], %w[refresh-c -t /dev/pts/1 -l], %w[refresh-client -Sl],
-      %w[refresh-client -l%1], ["display-message", "-p", "ok", ";", "refresh-client", "-l"]].each do |argv|
+    [
+      %w[refresh-client -l],
+      %w[refresh -l],
+      %w[refresh-c -t /dev/pts/1 -l],
+      %w[refresh-client -Sl],
+      %w[refresh-client -l%1],
+      %w[display-message -p ok ; refresh-client -l]
+    ].each do |argv|
       %w[3.3a 3.4 3.5 3.5a 3.6].each { |text| refused(argv, text) }
       %w[3.6a 3.6b 3.7c 3.8 next-3.9].each { |text| allowed(argv, text) }
     end
@@ -158,14 +181,29 @@ class NativeGuardTest < Minitest::Test
   end
 
   def test_raw_names_with_colon_or_period_are_refused_on_exact_tmux_3_7
-    [%w[new-session -d -s a.b], %w[new -s a:b], %w[new-session -d -n a.b], %w[new-window -d -n a.b], %w[neww -n x:y],
-      %w[rename-window a.b], %w[renamew -t @1 a.b], %w[rename-session a:b], %w[rename -t $1 a.b],
-      ["new-window", "-d", "-n", "ok", ";", "rename-window", "a.b"]].each do |argv|
+    [
+      %w[new-session -d -s a.b],
+      %w[new -s a:b],
+      %w[new-session -d -n a.b],
+      %w[new-window -d -n a.b],
+      %w[neww -n x:y],
+      %w[rename-window a.b],
+      %w[renamew -t @1 a.b],
+      %w[rename-session a:b],
+      %w[rename -t $1 a.b],
+      %w[new-window -d -n ok ; rename-window a.b]
+    ].each do |argv|
       refused(argv, "3.7")
       allowed(argv, "3.7a")
       allowed(argv, "3.4")
     end
-    [%w[new-session -d -s plain], %w[new-window -n plain-name], %w[rename-window plain], %w[rename-window -t @1.2 plain],
-      %w[new-window -t sess:1 -n plain], %w[display-message -p a.b]].each { |argv| allowed(argv, "3.7") }
+    [
+      %w[new-session -d -s plain],
+      %w[new-window -n plain-name],
+      %w[rename-window plain],
+      %w[rename-window -t @1.2 plain],
+      %w[new-window -t sess:1 -n plain],
+      %w[display-message -p a.b]
+    ].each { |argv| allowed(argv, "3.7") }
   end
 end

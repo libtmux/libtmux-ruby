@@ -7,9 +7,7 @@ require "libtmux/tmux_version"
 module LibTmux
   module TextWait
     # The joined screen and whether its first capture matched the needle.
-    Result = Data.define(:text, :matched_at_entry) do
-      private_class_method :new, :[]
-    end
+    Result = Data.define(:text, :matched_at_entry) { private_class_method :new, :[] }
   end
 
   class Pane
@@ -35,7 +33,8 @@ module LibTmux
       loop do
         argv, marker = Internal::TmuxVersion.identity_argv(%w[pane_id pane_dead])
         probe = [argv.first, "-t", pane_id, *argv.drop(1)]
-        result = server.run(["capture-pane", "-p", "-J", "-t", pane_id, ";", *probe], **budget.options)
+        result =
+          server.run(["capture-pane", "-p", "-J", "-t", pane_id, ";", *probe], **budget.options)
         screen, ending = text_wait_frame(result, marker, pane_id)
         last_text = screen if screen
         matched = last_text.include?(needle)
@@ -44,9 +43,7 @@ module LibTmux
         if matched
           return TextWait::Result.__send__(:new, text: last_text, matched_at_entry: first_read)
         end
-        if ending
-          raise PaneDied.__send__(:new, ending, last_text)
-        end
+        raise PaneDied.__send__(:new, ending, last_text) if ending
 
         text_wait_pause([interval, remaining].min, cancel)
         first_read = false
@@ -65,35 +62,34 @@ module LibTmux
       if state
         # The parse error in stderr carries state independently of screen bytes.
         unless result.stdout.end_with?("\n") && (state[1] != pane_id || state[2])
-          raise ProtocolError.new("tmux did not return a complete pane capture", phase: :read, delivery: :observed)
+          raise ProtocolError.new(
+                  "tmux did not return a complete pane capture",
+                  phase: :read,
+                  delivery: :observed
+                )
         end
 
-        ending = if state[1] != pane_id
-          :pane_gone
-        elsif state[2] == "1"
-          :pane_exited
-        end
-        return [result.text.freeze, ending]
+        ending =
+          if state[1] != pane_id
+            :pane_gone
+          elsif state[2] == "1"
+            :pane_exited
+          end
+        return result.text.freeze, ending
       end
 
       # A failed capture can print hook output without reading the screen.
-      if Internal::TmuxVersion.daemon_loss_delivery(result)
-        return [nil, :server_gone]
-      end
+      return nil, :server_gone if Internal::TmuxVersion.daemon_loss_delivery(result)
       if stderr.start_with?("no current target\n") ||
-          stderr.match?(/\Acan't find (?:pane|window|session): #{Regexp.escape(pane_id)}\n/n)
-        return [nil, :pane_gone]
+           stderr.match?(/\Acan't find (?:pane|window|session): #{Regexp.escape(pane_id)}\n/n)
+        return nil, :pane_gone
       end
 
       raise CommandError.new("tmux could not read the pane screen", result: result, phase: :read)
     end
 
     def text_wait_pause(duration, cancel)
-      if cancel
-        cancel.reader.wait_readable(duration)
-      else
-        sleep(duration)
-      end
+      cancel ? cancel.reader.wait_readable(duration) : sleep(duration)
     rescue IOError
       raise unless cancel&.cancelled?
     end

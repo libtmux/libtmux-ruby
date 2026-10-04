@@ -32,7 +32,7 @@ class ReplayTest < Minitest::Test
       RUBY
 
       executable = File.join(directory, "custom tmux")
-      env = {"SEED" => "321", "LIBTMUX_TEST_TMUX" => executable}
+      env = { "SEED" => "321", "LIBTMUX_TEST_TMUX" => executable }
       report, original = Open3.capture2e(env, Gem.ruby, "scripts/check", "unit", fixture)
       refute original.success?
       assert_includes report, "4 runs"
@@ -43,7 +43,7 @@ class ReplayTest < Minitest::Test
       refute status.success?, repeated
       assert_includes repeated, "--seed 321"
       assert_includes repeated, "replay canary"
-      refute_includes repeated, "replay canary in #{ENV.fetch('TMUX_TMPDIR')}"
+      refute_includes repeated, "replay canary in #{ENV.fetch("TMUX_TMPDIR")}"
       assert_includes repeated, "using #{executable}"
       assert_includes repeated, "1 runs"
     end

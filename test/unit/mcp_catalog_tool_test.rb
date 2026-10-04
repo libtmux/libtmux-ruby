@@ -8,7 +8,16 @@ class MCPCatalogToolTest < Minitest::Test
   TOOLSETS = %w[inspect manage execute teardown].freeze
   PROCESS_REACH = %w[none configured-process pane-input pane-command pane-program].freeze
   TMUX_EFFECTS = %w[observe change delete].freeze
-  ALL_TOOLS = %w[tmux_capabilities tmux_snapshot tmux_send tmux_create tmux_close tmux_run tmux_capture tmux_wait].freeze
+  ALL_TOOLS = %w[
+    tmux_capabilities
+    tmux_snapshot
+    tmux_send
+    tmux_create
+    tmux_close
+    tmux_run
+    tmux_capture
+    tmux_wait
+  ].freeze
   CAPABILITIES = {
     "tmux_capabilities" => ["inspect", "none", %w[observe]],
     "tmux_snapshot" => ["inspect", "none", %w[observe]],
@@ -21,16 +30,45 @@ class MCPCatalogToolTest < Minitest::Test
   }.freeze
 
   def test_tools_list_declares_object_schema_roots_for_the_negotiated_protocol
-    names = %w[tmux_capabilities tmux_snapshot tmux_send tmux_create tmux_close tmux_run tmux_capture tmux_wait]
+    names = %w[
+      tmux_capabilities
+      tmux_snapshot
+      tmux_send
+      tmux_create
+      tmux_close
+      tmux_run
+      tmux_capture
+      tmux_wait
+    ]
     Async do
-      application = LibTmux::MCP::Application.new(server: LibTmux::Async::Server.allocate,
-        endpoint_name: "catalog", enabled_tools: names)
+      application =
+        LibTmux::MCP::Application.new(
+          server: LibTmux::Async::Server.allocate,
+          endpoint_name: "catalog",
+          enabled_tools: names
+        )
       sdk = application.sdk_server
-      initialized = sdk.handle({jsonrpc: "2.0", id: 1, method: "initialize",
-        params: {protocolVersion: "2025-11-25", capabilities: {}, clientInfo: {name: "test", version: "1"}}})
+      initialized =
+        sdk.handle(
+          {
+            jsonrpc: "2.0",
+            id: 1,
+            method: "initialize",
+            params: {
+              protocolVersion: "2025-11-25",
+              capabilities: {
+              },
+              clientInfo: {
+                name: "test",
+                version: "1"
+              }
+            }
+          }
+        )
       assert_equal "2025-11-25", initialized.fetch(:result).fetch(:protocolVersion)
 
-      response = JSON.parse(JSON.generate(sdk.handle({jsonrpc: "2.0", id: 2, method: "tools/list"})))
+      response =
+        JSON.parse(JSON.generate(sdk.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" })))
       tools = response.fetch("result").fetch("tools")
       assert_equal names, tools.map { |tool| tool.fetch("name") }
       tools.each do |tool|
@@ -45,15 +83,21 @@ class MCPCatalogToolTest < Minitest::Test
 
   def test_handshake_does_not_compile_tool_schemas_but_listing_validates_and_memoizes_them
     constructions = 0
-    trace = TracePoint.new(:call) do |event|
-      constructions += 1 if event.defined_class == ::MCP::Tool::Schema && event.method_id == :initialize
-    end
+    trace =
+      TracePoint.new(:call) do |event|
+        constructions += 1 if event.defined_class == ::MCP::Tool::Schema &&
+          event.method_id == :initialize
+      end
     Async do
       trace.enable(target: ::MCP::Tool::Schema.instance_method(:initialize)) do
-        application = LibTmux::MCP::Application.new(server: LibTmux::Async::Server.allocate,
-          endpoint_name: "catalog", enabled_tools: %w[tmux_capabilities tmux_snapshot tmux_send tmux_create tmux_close])
+        application =
+          LibTmux::MCP::Application.new(
+            server: LibTmux::Async::Server.allocate,
+            endpoint_name: "catalog",
+            enabled_tools: %w[tmux_capabilities tmux_snapshot tmux_send tmux_create tmux_close]
+          )
         sdk = application.sdk_server
-        response = sdk.handle({jsonrpc: "2.0", id: 1, method: "server/discover"})
+        response = sdk.handle({ jsonrpc: "2.0", id: 1, method: "server/discover" })
         assert response.fetch(:result).key?(:supportedVersions)
         assert_equal 0, constructions, "discovery compiled unused tool schemas"
 
@@ -63,7 +107,9 @@ class MCPCatalogToolTest < Minitest::Test
         assert_equal schemas, application.tools.map(&:to_h)
         assert_equal 10, constructions, "schema getters reconstructed validated schemas"
         tool = application.tools.find { |item| item.name_value == "tmux_send" }
-        assert_raises(::MCP::Tool::InputSchema::ValidationError) { tool.input_schema_value.validate_arguments({}) }
+        assert_raises(::MCP::Tool::InputSchema::ValidationError) do
+          tool.input_schema_value.validate_arguments({})
+        end
       ensure
         application&.close
       end
@@ -75,13 +121,20 @@ class MCPCatalogToolTest < Minitest::Test
   def test_malformed_output_schema_is_rejected_before_exposure_or_operation_dispatch
     catalog = LibTmux::MCP.const_get(:Catalog)
     original = catalog.method(:output)
-    catalog.define_singleton_method(:output) { |_name| {"type" => "invalid-schema-type"} }
+    catalog.define_singleton_method(:output) { |_name| { "type" => "invalid-schema-type" } }
     dispatches = 0
     server = LibTmux::Async::Server.allocate
-    server.define_singleton_method(:snapshot) { |**_options| dispatches += 1; raise "operation dispatched" }
+    server.define_singleton_method(:snapshot) do |**_options|
+      dispatches += 1
+      raise "operation dispatched"
+    end
     Async do
-      application = LibTmux::MCP::Application.new(server: server, endpoint_name: "catalog",
-        enabled_tools: ["tmux_capabilities"])
+      application =
+        LibTmux::MCP::Application.new(
+          server: server,
+          endpoint_name: "catalog",
+          enabled_tools: ["tmux_capabilities"]
+        )
 
       assert_raises(ArgumentError) { application.tools.first.to_h }
       response = application.call("tmux_capabilities").structured_content
@@ -101,22 +154,46 @@ class MCPCatalogToolTest < Minitest::Test
     Async do
       application = LibTmux::MCP::Application.new(server: server, endpoint_name: "catalog")
       sdk = application.sdk_server
-      sdk.handle({jsonrpc: "2.0", id: 1, method: "initialize", params: {
-        protocolVersion: "2025-11-25", capabilities: {}, clientInfo: {name: "test", version: "1"}
-      }})
-      listing = sdk.handle({jsonrpc: "2.0", id: 2, method: "tools/list"})
-      snapshot = listing.fetch(:result).fetch(:tools).find { |tool| tool.fetch(:name) == "tmux_snapshot" }
+      sdk.handle(
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-11-25",
+            capabilities: {
+            },
+            clientInfo: {
+              name: "test",
+              version: "1"
+            }
+          }
+        }
+      )
+      listing = sdk.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" })
+      snapshot =
+        listing.fetch(:result).fetch(:tools).find { |tool| tool.fetch(:name) == "tmux_snapshot" }
       assert_includes snapshot.fetch(:description), "cursor alone"
       cases = [
         [{}, /entity or cursor/i],
-        [{entity: "pans"}, %r{/entity.*session, window, pane, window_link, client}],
-        [{entity: "pane", limit: 500}, %r{/limit.*at most 200}],
-        [{entity: "pane", cursor: "a" * 32 + ":1"}, /cursor alone/i],
-        [{entity: "pane", "PRIVATE_ARGUMENT" * 100 => "PRIVATE_VALUE"}, /unexpected property/i]
+        [{ entity: "pans" }, %r{/entity.*session, window, pane, window_link, client}],
+        [{ entity: "pane", limit: 500 }, %r{/limit.*at most 200}],
+        [{ entity: "pane", cursor: "a" * 32 + ":1" }, /cursor alone/i],
+        [{ :entity => "pane", "PRIVATE_ARGUMENT" * 100 => "PRIVATE_VALUE" }, /unexpected property/i]
       ]
       cases.each_with_index do |(arguments, expected), index|
-        reply = sdk.handle({jsonrpc: "2.0", id: index + 3, method: "tools/call",
-          params: {name: "tmux_snapshot", arguments: arguments}})
+        reply =
+          sdk.handle(
+            {
+              jsonrpc: "2.0",
+              id: index + 3,
+              method: "tools/call",
+              params: {
+                name: "tmux_snapshot",
+                arguments: arguments
+              }
+            }
+          )
         error = JSON.parse(JSON.generate(reply)).dig("result", "structuredContent", "error")
         assert_equal "invalid_input", error.fetch("code")
         assert_equal "not_sent", error.fetch("delivery")
@@ -131,10 +208,13 @@ class MCPCatalogToolTest < Minitest::Test
 
   def test_internal_argument_error_during_snapshot_is_a_transport_error
     server = LibTmux::Async::Server.allocate
-    server.define_singleton_method(:snapshot) { |**| raise ArgumentError, "PRIVATE OPERATION DETAILS" }
+    server.define_singleton_method(:snapshot) do |**|
+      raise ArgumentError, "PRIVATE OPERATION DETAILS"
+    end
     Async do
       application = LibTmux::MCP::Application.new(server: server, endpoint_name: "catalog")
-      error = application.call("tmux_snapshot", {entity: "pane"}).structured_content.fetch("error")
+      error =
+        application.call("tmux_snapshot", { entity: "pane" }).structured_content.fetch("error")
       assert_equal "transport_error", error.fetch("code")
       assert_equal "possibly_sent", error.fetch("delivery")
       refute_includes error.fetch("message"), "PRIVATE OPERATION DETAILS"
@@ -148,21 +228,37 @@ class MCPCatalogToolTest < Minitest::Test
     assert_equal ALL_TOOLS.sort, tools.map { |tool| tool.fetch("name") }.sort
     tools.each do |tool|
       toolset, process_reach, tmux_effects = CAPABILITIES.fetch(tool.fetch("name"))
-      assert_equal({"toolset" => toolset, "processReach" => process_reach, "tmuxEffects" => tmux_effects},
-        tool.dig("_meta", CAPABILITY_KEY), "#{tool.fetch("name")} capability")
+      assert_equal(
+        { "toolset" => toolset, "processReach" => process_reach, "tmuxEffects" => tmux_effects },
+        tool.dig("_meta", CAPABILITY_KEY),
+        "#{tool.fetch("name")} capability"
+      )
     end
     assert_empty capability_problems(tools)
   end
 
   def test_capability_check_fails_a_missing_or_inconsistent_classification
     listed = listed_tools
-    assert_empty capability_problems(listed), "the check must pass on the real listing before it can fail"
+    assert_empty capability_problems(listed),
+                 "the check must pass on the real listing before it can fail"
     mutations = {
       "tmux_send states no capability" => ["tmux_send", ->(tool) { tool.delete("_meta") }],
-      %(tmux_send has unknown toolset "admin") => ["tmux_send", ->(tool) { tool["_meta"][CAPABILITY_KEY]["toolset"] = "admin" }],
-      "tmux_snapshot is not observational inspect authority" => ["tmux_snapshot", ->(tool) { tool["_meta"][CAPABILITY_KEY]["processReach"] = "pane-input" }],
-      "tmux_close is not direct teardown authority" => ["tmux_close", ->(tool) { tool["_meta"][CAPABILITY_KEY]["tmuxEffects"] = %w[observe] }],
-      "tmux_run execute authority has no process reach" => ["tmux_run", ->(tool) { tool["_meta"][CAPABILITY_KEY]["processReach"] = "none" }]
+      %(tmux_send has unknown toolset "admin") => [
+        "tmux_send",
+        ->(tool) { tool["_meta"][CAPABILITY_KEY]["toolset"] = "admin" }
+      ],
+      "tmux_snapshot is not observational inspect authority" => [
+        "tmux_snapshot",
+        ->(tool) { tool["_meta"][CAPABILITY_KEY]["processReach"] = "pane-input" }
+      ],
+      "tmux_close is not direct teardown authority" => [
+        "tmux_close",
+        ->(tool) { tool["_meta"][CAPABILITY_KEY]["tmuxEffects"] = %w[observe] }
+      ],
+      "tmux_run execute authority has no process reach" => [
+        "tmux_run",
+        ->(tool) { tool["_meta"][CAPABILITY_KEY]["processReach"] = "none" }
+      ]
     }
     mutations.each do |problem, (name, mutate)|
       tools = JSON.parse(JSON.generate(listed))
@@ -176,12 +272,34 @@ class MCPCatalogToolTest < Minitest::Test
   def listed_tools(names = ALL_TOOLS)
     tools = nil
     Async do
-      application = LibTmux::MCP::Application.new(server: LibTmux::Async::Server.allocate,
-        endpoint_name: "catalog", enabled_tools: names)
+      application =
+        LibTmux::MCP::Application.new(
+          server: LibTmux::Async::Server.allocate,
+          endpoint_name: "catalog",
+          enabled_tools: names
+        )
       sdk = application.sdk_server
-      sdk.handle({jsonrpc: "2.0", id: 1, method: "initialize",
-        params: {protocolVersion: "2025-11-25", capabilities: {}, clientInfo: {name: "test", version: "1"}}})
-      tools = JSON.parse(JSON.generate(sdk.handle({jsonrpc: "2.0", id: 2, method: "tools/list"}))).fetch("result").fetch("tools")
+      sdk.handle(
+        {
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2025-11-25",
+            capabilities: {
+            },
+            clientInfo: {
+              name: "test",
+              version: "1"
+            }
+          }
+        }
+      )
+      tools =
+        JSON
+          .parse(JSON.generate(sdk.handle({ jsonrpc: "2.0", id: 2, method: "tools/list" })))
+          .fetch("result")
+          .fetch("tools")
     ensure
       application&.close
     end.wait
@@ -200,14 +318,25 @@ class MCPCatalogToolTest < Minitest::Test
       toolset, reach, effects = row.values_at("toolset", "processReach", "tmuxEffects")
       problems = []
       problems << "#{name} has unknown toolset #{toolset.inspect}" unless TOOLSETS.include?(toolset)
-      problems << "#{name} has unknown processReach #{reach.inspect}" unless PROCESS_REACH.include?(reach)
-      unless effects.is_a?(Array) && !effects.empty? && effects.uniq == effects && (effects - TMUX_EFFECTS).empty?
+      unless PROCESS_REACH.include?(reach)
+        problems << "#{name} has unknown processReach #{reach.inspect}"
+      end
+      unless effects.is_a?(Array) && !effects.empty? && effects.uniq == effects &&
+               (effects - TMUX_EFFECTS).empty?
         problems << "#{name} has unknown tmuxEffects #{effects.inspect}"
       end
-      problems << "#{name} is not observational inspect authority" if toolset == "inspect" && !(reach == "none" && effects == %w[observe])
-      problems << "#{name} manage authority reaches a process" if toolset == "manage" && reach != "none"
-      problems << "#{name} execute authority has no process reach" if toolset == "execute" && reach == "none"
-      problems << "#{name} is not direct teardown authority" if toolset == "teardown" && !(reach == "none" && effects.include?("delete"))
+      if toolset == "inspect" && !(reach == "none" && effects == %w[observe])
+        problems << "#{name} is not observational inspect authority"
+      end
+      if toolset == "manage" && reach != "none"
+        problems << "#{name} manage authority reaches a process"
+      end
+      if toolset == "execute" && reach == "none"
+        problems << "#{name} execute authority has no process reach"
+      end
+      if toolset == "teardown" && !(reach == "none" && effects.include?("delete"))
+        problems << "#{name} is not direct teardown authority"
+      end
       problems
     end
   end

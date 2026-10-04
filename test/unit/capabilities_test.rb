@@ -21,7 +21,10 @@ class CapabilitiesTest < Minitest::Test
     assert_equal "libtmux-capabilities/1", manifest.fetch("schema")
     assert_equal "ruby", manifest.fetch("port")
     assert_equal LibTmux::Support::MINIMUM, manifest.dig("floor", "minimum")
-    ids = (manifest.fetch("capabilities") + manifest.fetch("workarounds")).map { |entry| entry.fetch("id") }
+    ids =
+      (manifest.fetch("capabilities") + manifest.fetch("workarounds")).map do |entry|
+        entry.fetch("id")
+      end
     assert_equal ids.uniq, ids
     ids.each { |id| assert_match(/\A[a-z][a-z0-9]*(-[a-z0-9]+)*\z/, id) }
   end
@@ -31,22 +34,24 @@ class CapabilitiesTest < Minitest::Test
       assert_equal "LibTmux::UnsupportedFeatureError", entry.error if entry.handling == :refuse
       assert_includes %i[refuse fallback repair], entry.handling
     end
-    (CAPABILITIES + WORKAROUNDS).flat_map(&:commands).each do |command|
-      command.flags.each { |flag| assert_match(/\A-[A-Za-z]\z/, flag) }
-    end
+    (CAPABILITIES + WORKAROUNDS)
+      .flat_map(&:commands)
+      .each { |command| command.flags.each { |flag| assert_match(/\A-[A-Za-z]\z/, flag) } }
     WORKAROUNDS.each { |entry| assert_includes %i[refuse repair], entry.handling }
   end
 
   def test_every_api_name_is_a_public_symbol
-    names = (CAPABILITIES + WORKAROUNDS).flat_map(&:apis) +
-      CAPABILITIES.filter_map(&:error)
+    names = (CAPABILITIES + WORKAROUNDS).flat_map(&:apis) + CAPABILITIES.filter_map(&:error)
     names.each do |name|
       owner, separator, method = name.partition(/[#.]/)
       constant = Object.const_get(owner)
       case separator
-      when "#" then assert constant.public_method_defined?(method), name
-      when "." then assert constant.respond_to?(method), name
-      else assert_kind_of Module, constant, name
+      when "#"
+        assert constant.public_method_defined?(method), name
+      when "."
+        assert constant.respond_to?(method), name
+      else
+        assert_kind_of Module, constant, name
       end
     end
   end
@@ -64,9 +69,9 @@ class CapabilitiesTest < Minitest::Test
     # for the control channels.
     records = CAPABILITIES + REGISTRY::WORKAROUNDS
     [REGISTRY::RUN_CHANNELS, REGISTRY::CONTROL_CHANNELS].each do |channels|
-      records.select { |entry| (entry.apis & channels).any? }.each do |entry|
-        assert_empty channels - entry.apis, entry.id
-      end
+      records
+        .select { |entry| (entry.apis & channels).any? }
+        .each { |entry| assert_empty channels - entry.apis, entry.id }
     end
     assert records.any? { |entry| (entry.apis & REGISTRY::RUN_CHANNELS).any? }
   end

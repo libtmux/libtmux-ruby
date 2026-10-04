@@ -8,7 +8,7 @@ begin
     server.new_session(name: "work", command: ["/bin/cat"])
     server.new_session(name: "logs", command: ["/bin/cat"])
     sessions = server.list_sessions
-    puts "sessions: #{sessions.map(&:id).sort.join(', ')}"
+    puts "sessions: #{sessions.map(&:id).sort.join(", ")}"
   end
   # docs:end main
 rescue StandardError => error

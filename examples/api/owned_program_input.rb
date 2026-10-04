@@ -11,8 +11,14 @@ begin
       program.send_text("café")
       program.send_keys("Enter")
       result = program.wait
-      reply = result.screen.lines(chomp: true).find { |line| line == "Received: café" }
-      raise "Missing confirmation from the program" unless reply && result.exit_status == 0
+      reply =
+        result
+          .screen
+          .lines(chomp: true)
+          .find { |line| line == "Received: café" }
+      unless reply && result.exit_status == 0
+        raise "Missing confirmation from the program"
+      end
       puts reply
     end
   end

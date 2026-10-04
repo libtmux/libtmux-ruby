@@ -5,7 +5,8 @@ require "libtmux"
 
 class OptionCatalogTest < Minitest::Test
   def setup
-    assert LibTmux.const_defined?(:OptionCatalog, false), "libtmux exposes the tmux option and hook catalog"
+    assert LibTmux.const_defined?(:OptionCatalog, false),
+           "libtmux exposes the tmux option and hook catalog"
     @catalog = LibTmux::OptionCatalog
   end
 
@@ -21,10 +22,10 @@ class OptionCatalogTest < Minitest::Test
 
     position = @catalog.options.fetch("status-position")
     assert_equal :choice, position.type
-    assert_equal ["top", "bottom"], position.choices
+    assert_equal %w[top bottom], position.choices
     assert_nil position.range
     assert @catalog.options.fetch("command-alias").array?
-    assert_equal [:window, :pane], @catalog.options.fetch("remain-on-exit").scopes
+    assert_equal %i[window pane], @catalog.options.fetch("remain-on-exit").scopes
     assert_equal 1_048_576, @catalog.options.fetch("input-buffer-size").range.begin
     assert_nil @catalog.options["@custom"]
   end
@@ -33,7 +34,7 @@ class OptionCatalogTest < Minitest::Test
     scopes_by_name = {
       "after-new-window" => [:session],
       "client-created" => [:session],
-      "pane-created" => [:window, :pane],
+      "pane-created" => %i[window pane],
       "window-created" => [:window],
       "window-zoomed" => [:window]
     }
