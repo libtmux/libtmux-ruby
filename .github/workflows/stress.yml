@@ -52,7 +52,7 @@ jobs:
         with:
           version: 3.7c
           configure-args: --disable-utf8proc
-          add-to-path: 'false'
+          add-to-path: 'true'
       - name: Repeat the integration suite
         env:
           LIBTMUX_TEST_TMUX: ${{ steps.tmux.outputs.binary }}
