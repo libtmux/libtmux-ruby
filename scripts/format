@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "open3"
+
+#   scripts/format          format Ruby and refresh examples and API links
+#   scripts/format --check  report formatting changes without writing files
+
+Dir.chdir(File.expand_path("..", __dir__))
+
+SOURCE_WIDTH = 100
+EXAMPLE_WIDTH = 80
+MAX_PASSES = 5
+
+abort "usage: scripts/format [--check]" unless ARGV.empty? || ARGV == ["--check"]
+check = ARGV == ["--check"]
+
+tracked, status = Open3.capture2("git", "ls-files", "-z")
+abort "git ls-files failed" unless status.success?
+ruby_files = tracked.split("\0").select do |path|
+  # Standard formats maintainer scripts through scripts/lint/lint.
+  next false if path.start_with?("scripts/") || !File.file?(path)
+  path.end_with?(".rb", ".gemspec") ||
+    %w[Gemfile Rakefile].include?(path) ||
+    File.open(path, "rb", &:gets).to_s.start_with?("#!/usr/bin/env ruby")
+end
+examples, source = ruby_files.partition { |path| path.start_with?("examples/") }
+groups = {SOURCE_WIDTH => source, EXAMPLE_WIDTH => examples}.reject { |_, files| files.empty? }
+stree = Gem.bin_path("syntax_tree", "stree")
+format = ->(verb, width, files) { system(Gem.ruby, stree, verb, "--print-width=#{width}", *files) }
+clean = lambda do
+  groups.map { |width, files| format.call("check", width, files) }.all?
+end
+
+exit(clean.call ? 0 : 1) if check
+
+# A first write can expose another wrap. Check for a stable result.
+MAX_PASSES.times do
+  break if clean.call
+  groups.each do |width, files|
+    abort "formatting Ruby at #{width} columns failed" unless format.call("write", width, files)
+  end
+end
+abort "formatter did not converge in #{MAX_PASSES} passes" unless clean.call
+
+system(Gem.ruby, "scripts/examples/examples", "--write", exception: true)
+system(Gem.ruby, "scripts/types", "--write", exception: true)
