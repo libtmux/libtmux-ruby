@@ -365,7 +365,7 @@ def wait_until(message)
   end
 end
 
-command = [RbConfig.ruby, "-e", <<~'RUBY']
+greeting_command = [RbConfig.ruby, "-e", <<~'RUBY']
   $stdout.sync = true
   puts "What is your name?"
   name = STDIN.gets or exit 1
@@ -375,7 +375,11 @@ RUBY
 LibTmux::Server.start do |server|
   server.options(scope: :window).set("remain-on-exit", true)
   pane =
-    server.new_session(name: "greeting", command: command, receipt: true).pane
+    server.new_session(
+      name: "greeting",
+      command: greeting_command,
+      receipt: true
+    ).pane
 
   wait_until("CLI did not prompt for a name") do |remaining|
     lines = pane.capture(timeout: remaining).text.lines(chomp: true)
