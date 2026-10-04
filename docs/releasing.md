@@ -66,7 +66,8 @@ Commit the preparation changes. From that clean commit, build and exercise
 the prospective release without a tag or registry access:
 
 ```console
-$ /usr/bin/time -p mise exec -- bundle exec rake 'release:dry_run[v<version>]'
+$ /usr/bin/time -p \
+    mise exec -- bundle exec rake 'release:dry_run[v<version>]'
 ```
 
 This builds all four gems into `pkg/release/`, records their source commit
