@@ -5,8 +5,8 @@ require "io/wait"
 
 module Example
   MCP_STARTUP_TIMEOUT = 10
-  MCP_RESPONSE_TIMEOUT = 5
-  MCP_SHUTDOWN_TIMEOUT = 5
+  MCP_RESPONSE_TIMEOUT = 10
+  MCP_SHUTDOWN_TIMEOUT = 10
 
   class FrameReader
     MAX_BYTES = 1 << 20

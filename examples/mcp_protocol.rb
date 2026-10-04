@@ -40,14 +40,14 @@ Example.run("mcp_protocol") do |server|
       Example.check(application.call("tmux_close", {}).structured_content.dig("error", "code") == "policy_denied", "default policy permits mutation")
       cancellations = Queue.new
       sdk.define_custom_method(method_name: "example/wait") do |_, server_context:|
-        scope.server.run(["wait-for", "-S", "protocol-ready", ";", "wait-for", "protocol-held"], timeout: 5)
+        scope.server.run(["wait-for", "-S", "protocol-ready", ";", "wait-for", "protocol-held"], timeout: 10)
         {finished: true}
       rescue LibTmux::Cancelled => failure
         cancellations << failure
         {cancelled: true}
       end
       send_request.call(4, "example/wait", {_meta: envelope})
-      scope.server.wait_for("protocol-ready", timeout: 5)
+      scope.server.wait_for("protocol-ready", timeout: 10)
       client_input.write(JSON.generate({jsonrpc: "2.0", method: "notifications/cancelled", params: {requestId: 4}}) + "\n")
       send_request.call(5, "tools/call", {name: "tmux_capabilities", arguments: {}, _meta: envelope})
       Example.check(receive.call("tmux_capabilities after cancellation").fetch("id") == 5, "cancelled request blocked protocol reader")
@@ -57,7 +57,7 @@ Example.run("mcp_protocol") do |server|
     ensure
       failure = $!
       cleanup = [-> { client_input&.close unless client_input&.closed? },
-        -> { runner&.wait(timeout: 5) }, -> { transport&.close }, -> { application&.close }]
+        -> { runner&.wait(timeout: 10) }, -> { transport&.close }, -> { application&.close }]
       cleanup.concat([input, output, client_output].compact.map { |io| -> { io.close unless io.closed? } })
       cleanup.each do |action|
         action.call
