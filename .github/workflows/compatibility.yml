@@ -117,6 +117,8 @@ jobs:
         with:
           ruby-version: '4.0.7'
           bundler-cache: true
+      - name: Check Ruby formatting
+        run: bundle exec scripts/format --check
       - name: Install consumer test prerequisites
         uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
         with:
