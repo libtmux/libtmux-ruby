@@ -87,8 +87,20 @@ module LibTmuxTest
           warn "Omitted installed example #{entry.fetch('id')} on tmux #{release.text}. It requires tmux #{minimum} or newer."
           next
         end
-        output, status = Open3.capture2e(environment.merge("LIBTMUX_EXAMPLE_INSTALLED" => "1"),
-          Gem.ruby, *ruby_options, "-W:no-experimental", File.join(directory, entry.fetch("path")), chdir: directory)
+        example = File.join(directory, entry.fetch("path"))
+        example_environment = environment.merge("LIBTMUX_EXAMPLE_INSTALLED" => "1")
+        example_options = [*ruby_options, "-W:no-experimental"]
+        if entry["endpoint"] == "borrowed"
+          require_relative "default_example_harness"
+          evidence = DefaultExampleHarness.run(example: example,
+            environment: ENV.to_h.merge(example_environment), ruby_options: example_options)
+          output, status = evidence.values_at(:stdout, :status)
+          output += evidence.fetch(:stderr)
+          assert_equal ["fixture"], evidence.fetch(:sessions)
+          assert evidence.fetch(:retired_before_removal)
+        else
+          output, status = Open3.capture2e(example_environment, Gem.ruby, *example_options, example, chdir: directory)
+        end
         unless unavailable.empty?
           # The program must reach the library's typed refusal.
           assert_equal 1, status.exitstatus, "expected feature refusal in #{entry.fetch('id')}: #{output}"

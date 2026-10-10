@@ -136,15 +136,17 @@ module LibTmux
       # +discard_stdout+ gives the child the null device for stdout, so the
       # result reports no stdout and the call does not wait for a descriptor
       # that a daemon older than tmux 3.2 keeps open after its client exits.
-      def run(argv, input: "".b, env: {}, timeout: 5.0, cancel: nil, discard_stdout: false, stdout_tail: nil)
+      def run(argv, input: "".b, env: {}, timeout: 5.0, cancel: nil, discard_stdout: false, stdout_tail: nil,
+        replace_env: false, interruptible: true)
         Execution.new(argv, input, env, timeout, cancel, @limits, @cleanup_timeout, @drain_timeout,
-          discard_stdout, stdout_tail).call
+          discard_stdout, stdout_tail, replace_env: replace_env, interruptible: interruptible).call
       end
 
       class Execution
         CHUNK_BYTES = 16_384
 
-        def initialize(argv, input, env, timeout, cancel, limits, cleanup_timeout, drain_timeout, discard_stdout, stdout_tail)
+        def initialize(argv, input, env, timeout, cancel, limits, cleanup_timeout, drain_timeout, discard_stdout, stdout_tail,
+          replace_env:, interruptible:)
           @started = monotonic
           unless argv.is_a?(Array) && !argv.empty? && argv.all? { |argument| argument.is_a?(String) && !argument.include?("\0") }
             raise ArgumentError, "argv must contain strings without NUL"
@@ -158,6 +160,7 @@ module LibTmux
           @argv = argv.map { |argument| argument.dup.freeze }.freeze
           @input = input.b.freeze
           @env = env.merge("TMUX" => nil, "TMUX_PANE" => nil)
+          @replace_env, @interruptible = replace_env, interruptible
           @deadline = @started + timeout
           @cancel = cancel
           @limits = limits
@@ -180,7 +183,7 @@ module LibTmux
                 check_deadline(:admission)
                 check_cancel(:admission)
                 spawn
-                Thread.handle_interrupt(Exception => :immediate) { result = communicate }
+                Thread.handle_interrupt(Exception => (@interruptible ? :immediate : :never)) { result = communicate }
               rescue Exception => failure
                 error = failure
               ensure
@@ -227,7 +230,7 @@ module LibTmux
           @owned << @exit_reader
           begin
             @pid = Process.spawn(@env, [@argv.first, @argv.first], *@argv.drop(1),
-              in: child_input, out: child_output, err: child_error, close_others: true)
+              in: child_input, out: child_output, err: child_error, close_others: true, unsetenv_others: @replace_env)
           ensure
             @child.spawned(@pid)
           end

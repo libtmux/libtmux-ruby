@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/stub_executable"
 require_relative "../../gems/libtmux/lib/libtmux/endpoint"
 
 class EndpointTest < Minitest::Test
@@ -41,6 +42,13 @@ class EndpointTest < Minitest::Test
   def test_the_path_variable_names_the_socket
     assert_equal "/chosen/path.sock", endpoint("LIBTMUX_SOCKET_PATH" => "/chosen/path.sock").socket_path
     assert_equal File.expand_path("relative.sock"), endpoint("LIBTMUX_SOCKET_PATH" => "relative.sock").socket_path
+  end
+
+  def test_selection_environment_does_not_override_the_client_executable_or_environment
+    selected = endpoint("LIBTMUX_SOCKET_PATH" => "/chosen/path.sock", "PATH" => "/no-executables")
+    assert_equal "/chosen/path.sock", selected.socket_path
+    assert_equal endpoint.executable, selected.executable
+    assert_equal ENV["PATH"], selected.environment["PATH"]
   end
 
   def test_the_name_variable_names_a_socket_in_the_tmux_directory
@@ -142,6 +150,62 @@ class EndpointTest < Minitest::Test
       "TMUX_TMPDIR" => TMUX_DIRECTORY) do
       assert_equal "#{PRIVATE_DIRECTORY}/process", LibTmux::Endpoint.new.socket_path
     end
+  end
+
+  def test_complete_child_environment_and_executable_are_captured_without_host_mutation
+    host = ENV.to_h
+    Dir.mktmpdir("libtmux-ruby-endpoint-") do |directory|
+      executable = File.join(directory, "tmux")
+      LibTmuxTest::StubExecutable.write(executable, "exit 0\n")
+      env = {"PATH" => directory, "KEEP" => +"before", "DROP" => nil,
+        "TMUX" => "/selected/socket,1,-1", "TMUX_PANE" => "%7"}
+      endpoint = LibTmux::Endpoint.new(env: env)
+      env.fetch("KEEP").replace("after")
+      env["PATH"] = "/missing"
+      assert_equal executable, endpoint.executable
+      assert_equal({"PATH" => directory, "KEEP" => "before"}, endpoint.environment)
+      assert endpoint.environment.frozen?
+      assert endpoint.environment.values.all?(&:frozen?)
+      assert_equal host, ENV.to_h
+    end
+  end
+
+  def test_explicit_selector_ignores_invalid_lower_precedence_values
+    env = {"LIBTMUX_SOCKET_PATH" => "relative", "LIBTMUX_SOCKET" => "../bad", "TMUX" => "bad", "TMUX_TMPDIR" => "relative"}
+    assert_equal "/chosen/socket", LibTmux::Endpoint.new(socket_path: "/chosen/socket", env: env).socket_path
+    assert_equal "/chosen/tmux-#{Process.uid}/name", LibTmux::Endpoint.new(socket_name: "name", socket_directory: "/chosen", env: env).socket_path
+  end
+
+  def test_named_root_is_captured_and_invalid_child_environment_is_rejected
+    env = {"TMUX_TMPDIR" => +"/selected/root", "LIBTMUX_SOCKET" => "chosen"}
+    endpoint = LibTmux::Endpoint.new(env: env)
+    env["TMUX_TMPDIR"].replace("/changed/root")
+    assert_equal "/selected/root/tmux-#{Process.uid}/chosen", endpoint.socket_path
+    [{"BAD=KEY" => "x"}, {"" => "x"}, {"KEY" => 1}, {"KEY" => "nul\0"}].each do |invalid|
+      assert_raises(ArgumentError) { LibTmux::Endpoint.new(socket_path: "/unused", env: invalid) }
+    end
+  end
+
+  def test_named_directory_rejects_a_different_uid_before_binding
+    Dir.mktmpdir("libtmux-ruby-owner-") do |root|
+      directory = File.join(root, "tmux-#{Process.uid}")
+      Dir.mkdir(directory, 0o700)
+      endpoint = LibTmux::Endpoint.new(socket_name: "selected", socket_directory: root)
+      original = File.method(:lstat)
+      foreign = original.call(directory)
+      foreign.define_singleton_method(:uid) { Process.uid + 1 }
+      File.define_singleton_method(:lstat) { |path| path == directory ? foreign : original.call(path) }
+      begin
+        assert_raises(ArgumentError) { endpoint.__send__(:validate_directory) }
+      ensure
+        File.define_singleton_method(:lstat, original)
+      end
+    end
+  end
+
+  def test_explicit_paths_retain_filesystem_parent_components
+    raw = "/owned/missing/../selected.sock"
+    assert_equal raw, LibTmux::Endpoint.new(socket_path: raw).socket_path
   end
 
   private

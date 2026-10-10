@@ -512,6 +512,29 @@ sessions after client close: 1
 
 See [ownership and errors](../../docs/ownership-errors.md).
 
+### Own a session
+
+`with_session` removes the session it creates when the block exits.
+
+<!-- example: default_session -->
+```ruby
+# frozen_string_literal: true
+
+require "libtmux"
+require "securerandom"
+
+LibTmux::Server.open do |server|
+  server.with_session(name: "ruby-example-#{SecureRandom.hex(4)}", command: ["/bin/cat"]) do |session|
+    puts "session windows: #{session.list_windows.length}"
+  end
+end
+```
+<!-- /example -->
+
+Use `env: ENV.to_h.merge(...)` on `Server.open` to override the captured
+child environment. See the [endpoint contract](../../docs/reference/behavior.md#endpoints)
+and [lifecycle operations](../../docs/lifecycle.md).
+
 ## Wait, time out, and cancel
 
 ### [`Cancellation.new`][cancellation-new]: wake a request that is waiting

@@ -5,7 +5,7 @@ require "securerandom"
 require_relative "errors"
 
 module LibTmux
-  # Executable and socket selection. Construction starts no clients.
+  # Captured executable, child environment and socket. Construction starts no clients.
   #
   # {#initialize Endpoint.new} takes a `socket_path:` or a `socket_name:`.
   # With neither, it picks the socket as tmux does when it is given none, and
@@ -14,17 +14,25 @@ module LibTmux
   # socket `TMUX` names when run inside tmux, else tmux's `default` socket. A
   # variable that is empty counts as unset, and a socket given as an argument
   # ignores the variables. {.from_env} skips the `LIBTMUX_*` variables.
+  # `env:` supplies both selection variables and the complete child environment.
+  # Without it, child processes receive the captured process environment.
   class Endpoint
-    attr_reader :executable, :socket_path
+    attr_reader :executable, :socket_path, :environment
 
-    def initialize(socket_path: nil, socket_name: nil, executable: "tmux", socket_directory: nil, environment: ENV)
+    def initialize(socket_path: nil, socket_name: nil, executable: "tmux", socket_directory: nil, environment: ENV, env: nil)
       unless socket_path.nil? || socket_name.nil?
         raise ArgumentError, "choose at most one socket_path or socket_name"
       end
-      origin = path_label = nil
+      unless env.nil?
+        raise ArgumentError, "env must provide a complete environment map" unless env.respond_to?(:to_h)
+
+        env = env.to_h
+      end
+      selection = env || environment
+      origin = nil
       if socket_path.nil? && socket_name.nil?
         raise ArgumentError, "socket_directory applies only to socket_name" if socket_directory
-        socket_path, socket_name, origin = Internal::SocketChoice.call(environment)
+        socket_path, socket_name, origin = Internal::SocketChoice.call(selection)
       end
       if socket_name
         label = origin || "socket_name"
@@ -32,16 +40,15 @@ module LibTmux
         if socket_name.include?("/") || [".", ".."].include?(socket_name)
           raise ArgumentError, "#{label} must be a single filename"
         end
-        directory = socket_directory || Internal::SocketChoice.present(environment["TMUX_TMPDIR"]) || "/tmp"
-        validate_string(directory, "socket_directory")
-        path_label = socket_directory ? "socket_directory" : "TMUX_TMPDIR"
-        socket_path = File.join(directory, "tmux-#{Process.uid}", socket_name)
+        @named_directory = named_socket_directory(socket_directory, selection).freeze
+        socket_path = File.join(@named_directory, socket_name)
       elsif socket_directory
         raise ArgumentError, "socket_directory applies only to socket_name"
       end
       validate_string(socket_path, origin || "socket_path")
       validate_string(executable, "executable")
-      @socket_path = expand(socket_path, path_label || origin || "socket_path").freeze
+      @socket_path = socket_location(socket_path, origin || "socket_path").freeze
+      @environment = capture_environment(env || ENV.to_h)
       @executable = resolve_executable(executable).freeze
       freeze
     end
@@ -68,6 +75,53 @@ module LibTmux
 
     private
 
+    def named_socket_directory(socket_directory, selection)
+      directory = socket_directory || Internal::SocketChoice.present(selection["TMUX_TMPDIR"]) || "/tmp"
+      label = socket_directory ? "socket_directory" : "TMUX_TMPDIR"
+      validate_string(directory, label)
+      File.join(socket_location(directory, label), "tmux-#{Process.uid}")
+    end
+
+    # Resolve relative and home paths without collapsing filesystem traversal.
+    def socket_location(path, label)
+      return path.dup if path.start_with?("/")
+      return File.join(Dir.pwd, path) unless path.start_with?("~")
+
+      home, suffix = path.split("/", 2)
+      directory = expand(home, label)
+      suffix ? File.join(directory, suffix) : directory
+    end
+
+    def capture_environment(environment)
+      environment.each_with_object({}) do |(key, value), captured|
+        validate_string(key, "environment key")
+        raise ArgumentError, "environment keys cannot contain =" if key.include?("=")
+        next if value.nil? || key == "TMUX" || key == "TMUX_PANE"
+        unless value.is_a?(String) && !value.include?("\0")
+          raise ArgumentError, "environment values must be Strings without NUL, or nil"
+        end
+        captured[key.dup.freeze] = value.dup.freeze
+      end.freeze
+    end
+
+    def prepare_directory
+      return unless @named_directory
+
+      begin
+        Dir.mkdir(@named_directory, 0o700)
+      rescue Errno::EEXIST
+        nil
+      end
+      validate_directory
+    end
+
+    def validate_directory
+      stat = File.lstat(@named_directory)
+      unless stat.directory? && stat.uid == Process.uid && (stat.mode & 0o007).zero?
+        raise ArgumentError, "named socket directory must be a real directory owned by the current UID without other-user permissions"
+      end
+    end
+
     # File.expand_path puts the user it cannot find in its message, so the
     # message here names the argument or variable instead.
     def expand(path, label, base = nil)
@@ -86,7 +140,7 @@ module LibTmux
       candidates = if value.include?(File::SEPARATOR)
         [expand(value, "executable")]
       else
-        ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map do |directory|
+        @environment.fetch("PATH") { ENV.fetch("PATH", "") }.split(File::PATH_SEPARATOR).map do |directory|
           expand(value, "executable", directory.empty? ? Dir.pwd : directory)
         end
       end
@@ -129,10 +183,11 @@ module LibTmux
 
     # Keep the socket inode alive and route through it; PID timestamps can repeat.
     class SocketIdentity
-      attr_reader :key, :release
+      attr_reader :key, :release, :environment
 
       def initialize(endpoint)
         @endpoint = endpoint
+        @environment = endpoint.environment
         @owner_pid = Process.pid
         @mutex = Mutex.new
         @closed = false
