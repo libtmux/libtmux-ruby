@@ -128,7 +128,7 @@ class CompatibilityWorkflowTest < Minitest::Test
     found
   end
 
-  BUILD_ACTION = "libtmux/.github/actions/build-tmux"
+  BUILD_ACTION = "libtmux/setup-tmux"
   BUILDING_JOBS = %w[cell unsupported development].freeze
 
   # The shared action downloads, checks, builds and caches every tmux. A run
