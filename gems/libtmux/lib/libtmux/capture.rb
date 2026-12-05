@@ -48,32 +48,27 @@ module LibTmux
       private
 
       def acquire_server_info(budget)
-        version, pid, start_time = read_identity(budget)
-        version = version.dup.force_encoding(Encoding::UTF_8)
+        identity = read_identity(budget)
         begin
-          TmuxVersion.require_supported(version)
+          TmuxVersion.require_supported(identity.fetch(:version))
         rescue UnsupportedFeatureError => error
           raise UnsupportedFeatureError.new(error.message, delivery: :observed, phase: :capture)
         end
-        unless pid.match?(/\A[1-9][0-9]{0,9}\z/n) && start_time.match?(/\A-?[0-9]{1,19}\z/n)
-          raise ProtocolError.new("invalid capture server identity metadata", delivery: :observed, phase: :capture)
-        end
-        {version: version, pid: Integer(pid, 10), start_time: Integer(start_time, 10),
-         capabilities: {metadata: :byte_counted, field_baseline: TmuxVersion::MINIMUM}}
+        identity.merge(capabilities: {metadata: :byte_counted, field_baseline: TmuxVersion::MINIMUM})
       end
 
       # The identity travels in the probe's error text so that no user hook fires.
       def read_identity(budget)
         started_at = monotonic
         remaining = check_budget(budget)
-        argv, marker = TmuxVersion.identity_argv(%w[version pid start_time])
+        argv, marker = TmuxVersion.daemon_identity_argv
         result = @server.run(argv, timeout: remaining, cancel: budget.fetch(:cancel))
-        values = TmuxVersion.parse_identity(result, marker, 3)
+        identity = TmuxVersion.parse_daemon_identity(result, marker, phase: :capture)
         budget[:bytes] += result.stderr.bytesize
         budget[:rows] += 1
         budget.fetch(:reads) << {source: :server, attempt: 1, started_at: started_at, finished_at: monotonic,
                                 bytes: result.stderr.bytesize, rows: 1}
-        values
+        identity
       end
 
       def acquire_rows(budget, attempt, clients)

@@ -162,6 +162,20 @@ module LibTmux
         values.map(&:freeze)
       end
 
+      def daemon_identity_argv
+        identity_argv(%w[version pid start_time])
+      end
+
+      def parse_daemon_identity(result, marker, phase: :decode)
+        version, pid, start_time = parse_identity(result, marker, 3)
+        unless pid.match?(/\A[1-9][0-9]{0,9}\z/n) && start_time.match?(/\A-?[0-9]{1,19}\z/n)
+          raise ProtocolError.new("invalid tmux daemon identity metadata", phase: phase, delivery: :observed)
+        end
+
+        {version: version.dup.force_encoding(Encoding::UTF_8).freeze,
+         pid: Integer(pid, 10), start_time: Integer(start_time, 10)}
+      end
+
       # Leading commands for one dispatch. A daemon that no longer reports
       # +release+ fails the if-shell condition and reaches the private marker,
       # which tmux rejects before the commands that follow.

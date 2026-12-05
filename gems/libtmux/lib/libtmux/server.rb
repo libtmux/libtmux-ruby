@@ -232,6 +232,16 @@ module LibTmux
       Internal::Capabilities.capability("control-mode").available?(@release)
     end
 
+    # Read immutable feature and workaround decisions from the bound daemon.
+    # This bounded request fires no user hook and never refreshes the server's
+    # original version fence. Closed or unavailable servers raise instead of
+    # reporting cached support. Async facades use their fiber-aware dispatch.
+    def capabilities(timeout: 5.0, cancel: nil)
+      identity = bound_daemon_identity(timeout: timeout, cancel: cancel)
+      Capabilities.__send__(:new, binding_key: @pin.key, pid: identity.fetch(:pid),
+        start_time: identity.fetch(:start_time), release: @release)
+    end
+
     # Raw tmux arguments retain tmux's separators and format semantics.
     def run(argv, input: "".b, timeout: 5.0, cancel: nil)
       dispatch(argv, input: input, timeout: timeout, cancel: cancel)
@@ -545,6 +555,17 @@ module LibTmux
       unless argv.is_a?(Array) && !argv.empty? && argv.all? { |value| value.is_a?(String) && !value.include?("\0") }
         raise ArgumentError, "argv must be a nonempty Array of Strings without NUL"
       end
+    end
+
+    def bound_daemon_identity(timeout:, cancel:)
+      arguments, marker = Internal::TmuxVersion.daemon_identity_argv
+      result = dispatch(arguments, timeout: timeout, cancel: cancel)
+      identity = Internal::TmuxVersion.parse_daemon_identity(result, marker)
+      unless identity.fetch(:version) == @release.text
+        raise ProtocolError.new("tmux did not report the bound daemon identity", delivery: :observed, phase: :decode)
+      end
+
+      identity
     end
 
     # Library operations that repair exact tmux 3.7's break-pane say so here.
