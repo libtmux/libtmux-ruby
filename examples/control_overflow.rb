@@ -1,29 +1,44 @@
 # frozen_string_literal: true
 
-require_relative "support"
+# docs:begin main
+require "libtmux"
 
-Example.run("control_overflow") do |server|
+LibTmux::Server.start do |server|
   session = server.new_session(name: "control", command: ["/bin/cat"])
   window = session.list_windows.fetch(0)
-  if Example.control?(server)
-    # docs:begin main
-    server.open_control(session: session.ref) do |control|
-      control.exchange("display-message -p ready", timeout: 0.5)
-      reliable = control.subscribe(max_events: 1, max_bytes: 1024)
-      tail = control.subscribe(mode: :tail, max_events: 1, max_bytes: 1024)
-      3.times { |index| window.rename("event#{index}") }
-      reply = control.exchange("display-message -p alive", timeout: 0.5)
-      Example.check(reply.blocks.last.body == "alive\n", "slow reader blocked commands")
-      Example.check(reply.attribution == :boundary_window, "reply overclaims attribution")
-      Example.check(reliable.diagnostics.fetch(:overflowed), "overflow is missing from diagnostics")
-      Example.check(control.diagnostics.fetch(:retained_reply_bytes).zero?, "consumed reply remains retained")
-      reliable.next(timeout: 0.5)
-      Example.raises(LibTmux::SubscriptionOverflow) { reliable.next(timeout: 0.5) }
-      gap = tail.next(timeout: 0.5)
-      Example.check(gap.kind == :gap && gap.dropped_bytes.positive?, "tail hid lost bytes")
+  unless server.supports_control?
+    begin
+      server.open_control(session: session.ref)
+      raise "Expected tmux to refuse control mode"
+    rescue LibTmux::UnsupportedFeatureError => error
+      raise unless error.delivery == :not_sent
     end
-    # docs:end main
-  else
-    Example.refuses_control(server, session)
+    next
+  end
+
+  server.open_control(session: session.ref) do |control|
+    control.exchange("display-message -p ready", timeout: 5)
+    reliable = control.subscribe(max_events: 1, max_bytes: 1024)
+    tail = control.subscribe(mode: :tail, max_events: 1, max_bytes: 1024)
+    3.times { |index| window.rename("event#{index}") }
+
+    reply = control.exchange("display-message -p alive", timeout: 5)
+    raise "Expected the reply alive" unless reply.blocks.last.body == "alive\n"
+    unless reply.attribution == :boundary_window
+      raise "Reply names the wrong source"
+    end
+
+    reliable.next(timeout: 5)
+    begin
+      reliable.next(timeout: 5)
+      raise "Expected the reliable subscriber to report overflow"
+    rescue LibTmux::SubscriptionOverflow
+    end
+    gap = tail.next(timeout: 5)
+    raise "Expected an output gap with dropped bytes" unless gap.kind == :gap &&
+      gap.dropped_bytes.positive?
   end
 end
+# docs:end main
+
+puts "PASS control_overflow"

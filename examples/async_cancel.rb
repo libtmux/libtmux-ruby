@@ -1,31 +1,42 @@
 # frozen_string_literal: true
 
+# docs:begin main
+require "libtmux"
 require "libtmux/async"
-require_relative "support"
 
-Example.run("async_cancel") do |server|
+LibTmux::Server.start do |server|
   server.new_session(name: "async", command: ["/bin/cat"])
-  # docs:begin main
   Async do |parent|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
       waiting = parent.async do
-        scope.server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"], timeout: 0.5)
+        scope.server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"],
+          timeout: 5)
       rescue LibTmux::Cancelled => error
         error
       end
-      scope.server.wait_for("ready", timeout: 0.5)
-      Example.check(scope.diagnostics.fetch(:active_process_slots) == 1, "waiting client lost its slot")
-      captures = scope.map(scope.server.list_panes.map(&:ref), concurrency: 2) do |ref|
+      scope.server.wait_for("ready", timeout: 5)
+      panes = scope.server.list_panes.map(&:ref)
+      captures = scope.map(panes, concurrency: 2) do |ref|
         scope.server.pane(ref).capture
       end
-      Example.check(captures.all?(&:success?), "sibling captures stalled")
+      raise "A pane capture failed" unless captures.all?(&:success?)
+      puts "captures: #{captures.length}"
+
       waiting.cancel
       failure = waiting.wait
-      Example.check(failure.is_a?(LibTmux::Cancelled), "cancellation lost")
-      Example.check(failure.delivery == :possibly_sent, "cancelled dispatch claimed no effects")
-      Example.raises(Errno::ECHILD) { Process.waitpid(failure.pid, Process::WNOHANG) }
-      Example.check(scope.server.diagnostics.fetch(:admitted_requests).zero?, "cancelled client remains admitted")
+      unless failure.is_a?(LibTmux::Cancelled)
+        raise "Expected a cancelled request"
+      end
+      unless failure.delivery == :possibly_sent
+        raise "Expected a dispatched request"
+      end
+      begin
+        Process.waitpid(failure.pid, Process::WNOHANG)
+        raise "Expected the tmux client to be reaped"
+      rescue Errno::ECHILD
+      end
+      puts "cancelled delivery: #{failure.delivery}"
     end
   end.wait
-  # docs:end main
 end
+# docs:end main

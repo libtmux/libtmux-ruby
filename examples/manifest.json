@@ -9,7 +9,8 @@
     {
       "id": "list_filter",
       "path": "examples/list_filter.rb",
-      "gem": "libtmux"
+      "gem": "libtmux",
+      "output": "captured panes: 2\nfirst pane: %0\nmissing pane: nil\none: multiple matches\n"
     },
     {
       "id": "refresh",
@@ -19,7 +20,8 @@
     {
       "id": "layout_io",
       "path": "examples/layout_io.rb",
-      "gem": "libtmux"
+      "gem": "libtmux",
+      "output": "captured: pane prête\nbuffer bytes: 6\n"
     },
     {
       "id": "window_links",
@@ -34,7 +36,8 @@
     {
       "id": "async_cancel",
       "path": "examples/async_cancel.rb",
-      "gem": "libtmux-async"
+      "gem": "libtmux-async",
+      "output": "captures: 1\ncancelled delivery: possibly_sent\n"
     },
     {
       "id": "control_overflow",
@@ -50,6 +53,18 @@
       "id": "mcp_protocol",
       "path": "examples/mcp_protocol.rb",
       "gem": "libtmux-mcp"
+    },
+    {
+      "id": "mcp_in_process",
+      "path": "examples/mcp_in_process.rb",
+      "gem": "libtmux-mcp",
+      "output": "protocol version: 2025-11-25\npanes: 1\n"
+    },
+    {
+      "id": "mcp_stdio",
+      "path": "examples/mcp_stdio.rb",
+      "gem": "libtmux-mcp",
+      "output": "initialized: 2025-11-25\ntools: tmux_capabilities, tmux_snapshot\nMCP exit: 0\n"
     },
     {
       "id": "workspace_apply",
@@ -431,18 +446,6 @@
       "language": "ruby"
     },
     {
-      "id": "window_links/main",
-      "source": "examples/window_links.rb",
-      "region": "main",
-      "language": "ruby"
-    },
-    {
-      "id": "cancel/main",
-      "source": "examples/cancel.rb",
-      "region": "main",
-      "language": "ruby"
-    },
-    {
       "id": "async_cancel/main",
       "source": "examples/async_cancel.rb",
       "region": "main",
@@ -455,20 +458,14 @@
       "language": "ruby"
     },
     {
-      "id": "failed_group/main",
-      "source": "examples/failed_group.rb",
-      "region": "main",
-      "language": "ruby"
-    },
-    {
       "id": "mcp_protocol/main",
       "source": "examples/mcp_protocol.rb",
       "region": "main",
       "language": "ruby"
     },
     {
-      "id": "workspace_apply/main",
-      "source": "examples/workspace_apply.rb",
+      "id": "mcp_in_process/main",
+      "source": "examples/mcp_in_process.rb",
       "region": "main",
       "language": "ruby"
     },
@@ -483,9 +480,9 @@
       "language": "json"
     },
     {
-      "id": "mcp_protocol/cli",
-      "source": "examples/mcp_protocol.rb",
-      "region": "cli",
+      "id": "mcp_stdio/main",
+      "source": "examples/mcp_stdio.rb",
+      "region": "main",
       "language": "ruby"
     },
     {

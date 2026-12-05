@@ -8,10 +8,10 @@ begin
 
   LibTmux::Server.start do |server|
     server.new_session(name: "borrowed", command: ["/bin/cat"])
-    crowded = LibTmux::Workspace.parse(
-      JSON.generate({session_name: "crowded", windows: [{window_name: "small", panes: Array.new(40) { {} }}]}),
-      format: :json, base_directory: __dir__
-    )
+    document = {session_name: "crowded",
+      windows: [{window_name: "small", panes: Array.new(40) { {} }}]}
+    crowded = LibTmux::Workspace.parse(JSON.generate(document),
+      format: :json, base_directory: __dir__)
     begin
       crowded.plan.apply(server: server, compensate: true)
     rescue LibTmux::Workspace::ApplyError => error
@@ -19,7 +19,8 @@ begin
       puts "created a session: #{error.result.created_refs.key?('session')}"
       puts "compensation: #{error.result.compensation}"
     end
-    puts "sessions: #{server.list_sessions.map { |session| session.snapshot.name }.join(', ')}"
+    sessions = server.list_sessions.map { |session| session.snapshot.name }
+    puts "sessions: #{sessions.join(', ')}"
   end
   # docs:end main
 rescue StandardError => error

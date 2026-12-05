@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "json"
 require "libtmux/tmux_version"
 require "open3"
+require "tmpdir"
 
 load File.expand_path("../../scripts/examples/examples", __dir__) unless defined?(ExampleManifest)
 
@@ -57,7 +59,29 @@ module LibTmuxTest
           next
         end
         assert status.success?, "installed example #{entry.fetch('id')} failed: #{output}"
-        assert_equal entry.dig("api", "output") || "PASS #{entry.fetch('id')}\n", output
+        assert_equal entry["output"] || entry.dig("api", "output") || "PASS #{entry.fetch('id')}\n", output
+      end
+    end
+
+    def run_installed_recipe_blocks(package, environment)
+      root = File.expand_path("../..", __dir__)
+      manifest = ExampleManifest.new(root).data
+      sources = manifest.fetch("snippets").to_h { |entry| [entry.fetch("id"), entry.fetch("source")] }
+      programs = manifest.fetch("programs").to_h { |entry| [entry.fetch("path"), entry] }
+      blocks = File.read(File.join(root, "docs/recipes.md")).scan(/^<!-- example: (\S+) -->\n```ruby\n(.*?)^```\n<!-- \/example -->/m)
+      refute_empty blocks
+      blocks.each do |id, source|
+        entry = programs.fetch(sources.fetch(id))
+        next unless entry.fetch("gem") == package
+
+        Dir.mktmpdir("libtmux-ruby-recipe-") do |directory|
+          file = File.join(directory, "recipe.rb")
+          File.write(file, source)
+          output, status = Open3.capture2e(environment, Gem.ruby, "-W:no-experimental", file, chdir: directory)
+          assert status.success?, "copied recipe #{id} failed: #{output}"
+          expected = entry["output"] || entry.dig("api", "output")
+          assert_equal expected, output, id if expected
+        end
       end
     end
 
