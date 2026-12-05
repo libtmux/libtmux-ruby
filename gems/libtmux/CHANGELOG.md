@@ -21,6 +21,8 @@ in the [main changelog](../../CHANGELOG.md).
 - `Server#write_buffer` raises `UnsupportedFeatureError` for an empty payload
   before sending it to tmux. Nonempty writes keep their existing behavior.
   (#172)
+- Session, window and pane creation can run the daemon's configured command or
+  shell. Omit the session or window name to let tmux choose it. (#186)
 - `Server#list_windows` and `Server#list_panes` return empty collections when
   their bound daemon is running without sessions. (#174)
 

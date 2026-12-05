@@ -152,6 +152,8 @@ Pane commands take argument arrays.
 
 [`send_text`][pane-send_text] types literal text, [`send_keys`][pane-send_keys]
 sends key names such as `Enter`, and [`capture`][pane-capture] reads the screen.
+Omit `name:` to let tmux name a session or window. Omit `command:` to run
+its configured `default-command` or, when empty, `default-shell`.
 [`Pane#resize`][pane-resize] and [`Window#resize`][window-resize] set sizes in
 cells:
 
@@ -160,11 +162,9 @@ cells:
 require "libtmux"
 
 LibTmux::Server.start do |server|
-  created = server.new_session(
-    name: "work", command: ["/bin/sh"], receipt: true
-  )
+  created = server.new_session(command: ["/bin/sh"], receipt: true)
   pane = created.pane
-  side = pane.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
+  side = pane.split(direction: :horizontal, size: "40%")
 
   pane.send_text("echo café")
   pane.send_keys("Enter")
@@ -176,6 +176,7 @@ LibTmux::Server.start do |server|
     break if line
     sleep 0.1
   end
+  raise "shell did not print café" unless line
   puts "captured: #{line}"
 
   created.window.resize(width: 100, height: 30)

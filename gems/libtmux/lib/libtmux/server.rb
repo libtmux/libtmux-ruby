@@ -99,8 +99,9 @@ module LibTmux
   # - Down: {Session#list_windows}, {Session#list_panes}, {Window#list_panes}
   # - Up: {Entity#server}
   #
-  # **Changing things.** Creating a session starts it detached, running
-  # `command:`, an argv array rather than a shell string, and answers the
+  # **Changing things.** A new session starts detached. Omit `name:` for a tmux
+  # name and `command:` for its default command or shell. Supply an argv
+  # array to run a particular program. The call returns the
   # {Session} or, with `receipt: true`, a {CreationReceipt}. Kill stops the tmux
   # server, which closing does only for an owned server. Switching a client
   # points the client named by `client:` at a session.
@@ -307,9 +308,10 @@ module LibTmux
     # Read `session.snapshot.name` for the effective name and retain
     # `session.ref` for subsequent targeting by ID.
     # @raise [UnsupportedFeatureError] if exact tmux 3.7 refuses punctuation
-    def new_session(name:, command:, width: nil, height: nil, window_name: nil, cwd: nil, environment: {}, receipt: false, timeout: 5.0, cancel: nil)
+    def new_session(name: nil, command: nil, width: nil, height: nil, window_name: nil, cwd: nil, environment: {}, receipt: false, timeout: 5.0, cancel: nil)
       budget = operation_budget(timeout, cancel)
-      arguments = ["new-session", "-d", "-P", "-F", creation_format(:session, receipt), "-s", literal_name(name)]
+      arguments = ["new-session", "-d", "-P", "-F", creation_format(:session, receipt)]
+      arguments.concat(["-s", literal_name(name)]) unless name.nil?
       arguments.concat(["-n", literal_name(window_name)]) if window_name
       {"-x" => width, "-y" => height}.each do |flag, value|
         next if value.nil?
@@ -318,7 +320,7 @@ module LibTmux
         arguments.concat([flag, value.to_s])
       end
       arguments.concat(creation_options(cwd: cwd, environment: environment))
-      create_entity(:session, arguments + ["--"] + pane_command(command), receipt: receipt, **budget.options)
+      create_entity(:session, arguments + creation_command(command), receipt: receipt, **budget.options)
     end
 
     def list_sessions(timeout: 5.0, cancel: nil)
@@ -624,6 +626,10 @@ module LibTmux
       name.gsub("#", "##")
     end
 
+    def creation_command(command)
+      command.nil? ? [] : ["--", *pane_command(command)]
+    end
+
     def pane_command(command)
       validate_argv(command)
       raise ArgumentError, "command executable must not be empty" if command.first.empty?
@@ -727,9 +733,10 @@ module LibTmux
 
       destination = target(ref, :session)
       destination += ":#{index}" unless index.nil?
-      arguments = ["new-window", *(focus ? [] : ["-d"]), "-P", "-F", creation_format(:window, receipt), "-t", destination, "-n", literal_name(name)]
+      arguments = ["new-window", *(focus ? [] : ["-d"]), "-P", "-F", creation_format(:window, receipt), "-t", destination]
+      arguments.concat(["-n", literal_name(name)]) unless name.nil?
       arguments.concat(creation_options(cwd: cwd, environment: environment))
-      create_entity(:window, arguments + ["--"] + pane_command(command), receipt: receipt, **budget.options)
+      create_entity(:window, arguments + creation_command(command), receipt: receipt, **budget.options)
     end
 
     def split_window(ref, direction:, command:, size: nil, cwd: nil, environment: {}, focus: false, timeout: 5.0, cancel: nil)
@@ -749,7 +756,7 @@ module LibTmux
       arguments = ["split-window", *(focus ? [] : ["-d"]), flag, "-P", "-F", id_format(:pane), "-t", target(ref, ref.kind)]
       arguments.concat(["-l", size.to_s]) if size
       arguments.concat(creation_options(cwd: cwd, environment: environment))
-      create_entity(:pane, arguments + ["--"] + pane_command(command), **budget.options)
+      create_entity(:pane, arguments + creation_command(command), **budget.options)
     end
   end
 end

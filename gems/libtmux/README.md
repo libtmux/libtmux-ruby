@@ -250,9 +250,11 @@ matching panes: 1
 
 ### [`Server#new_session`][server-new_session]: a session and its first window
 
-`new_session` starts a detached session that runs `command:`, an argv array.
-Keep the session reference to target it by ID. Read the name tmux stored
-from a snapshot.
+Omit `name:` to let tmux name the detached session. Omit `command:` to
+use tmux's `default-command` or, when empty, `default-shell`. Pass an argv
+array to run a specific program. The receipt includes the session, window
+and pane IDs. Keep the session reference to target it by ID and read the
+effective name from a snapshot.
 
 <!-- example: api_new_session/main -->
 ```ruby
@@ -288,7 +290,8 @@ More: [Session name behavior by tmux release][behavior-creation].
 ### [`Session#new_window`][session-new_window]: add a window
 
 [`Pane#split`][pane-split] and [`Window#split`][window-split] add panes the
-same way. A new window takes a `name:` and the same `command:` as a session:
+same way. A new window accepts the same optional `name:` and `command:`
+as a session. Splits also accept `command:`.
 
 <!-- example: api_new_window/main -->
 ```ruby

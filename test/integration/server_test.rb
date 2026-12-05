@@ -7,6 +7,28 @@ require "libtmux"
 require "socket"
 
 class ServerTest < Minitest::Test
+  def test_omitted_creation_names_and_commands_use_tmux_defaults
+    LibTmuxTest::TmuxFixture.open do |fixture|
+      open_server(fixture) do |server|
+        server.options(scope: :session).set("default-command", "exec /bin/cat")
+        native, _, status = fixture.tmux("new-window", "-d", "-P", "-F", '#{pane_start_command}', "-t", "fixture")
+        assert status.success?
+        assert_includes native, "/bin/cat"
+        created = server.new_session(receipt: true)
+        added = created.entity.new_window(name: nil, command: nil, receipt: true)
+        panes = [created.pane, added.pane, added.window.split(direction: :horizontal),
+          added.pane.split(direction: :vertical)]
+        panes.each do |pane|
+          assert_equal native, pane.display('#{pane_start_command}').text
+        end
+        refute_empty created.entity.snapshot.name
+        refute_empty added.window.snapshot.name
+        assert_raises(ArgumentError) { created.entity.new_window(command: []) }
+        assert_raises(ArgumentError) { server.new_session(name: "") }
+      end
+    end
+  end
+
   def test_literal_creation_topology_and_terminal_input
     LibTmuxTest::TmuxFixture.open do |fixture|
       executable = File.join(File.dirname(fixture.socket_path), "literal ; executable")

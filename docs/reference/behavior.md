@@ -356,11 +356,14 @@ aggregate client success only.
 ## Creation
 
 `new_session`, `new_window` and `split` return exact tmux-assigned handles.
-`command` requires a nonempty argv array. A single executable is protected
-from tmux's single-string shell interpretation; shell execution requires an
-explicit shell argv. Names and cwd are escaped against tmux format expansion;
-environment values are literal strings. Environment defaults to empty, cwd
-to unspecified, and new windows/splits use `focus: false`.
+Omit `command:` to use tmux's `default-command`. When that option is empty,
+tmux starts `default-shell`. To run a specific program, supply a nonempty
+argv array. A single executable runs literally. To interpret shell syntax,
+pass an explicit shell argv. Omit `name:` to let tmux name a session or window.
+
+Names and cwd are escaped against tmux format expansion. Environment values
+are literal strings. Environment defaults to empty, cwd to unspecified, and
+new windows and splits use `focus: false`.
 
 A supplied cwd is checked as a local directory before dispatch; concurrent
 filesystem changes can still trigger tmux's native fallback. Window indexes

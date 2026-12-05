@@ -251,6 +251,16 @@ class ReadmeCommandsTest < Minitest::Test
     assert_match(/does not show a command/, refusal("Prose only.\n"))
   end
 
+  def test_split_recipe_does_not_require_a_posix_login_shell
+    sandbox = Sandbox.new
+    recipe = File.join(Blocks::ROOT, "examples/api/split_resize.rb")
+    result = sandbox.run("env", "SHELL=/bin/cat", "LC_ALL=C", Gem.ruby, recipe)
+    assert result.status.success?, result.stderr
+    assert_equal "captured: café\nside pane: 20 columns\n".b, result.stdout.b
+  ensure
+    sandbox&.close
+  end
+
   def test_each_workspace_load_runs_against_a_server_of_its_own
     workspace = "```yaml\nsession_name: a\nwindows:\n  - window_name: a\n    panes: [{}]\n```\n"
     load = "```console\n$ libtmux-workspace load \\\n    --socket \"$TMUX_SOCKET\" \\\n    workspace.yaml\n```\n"
