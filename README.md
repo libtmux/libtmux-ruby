@@ -611,6 +611,12 @@ running server and lists every option.
 - **Ruby 3.3 or newer** and **tmux 3.3a or newer.** A [server handle][server]
   refuses an older daemon before it runs a command. Release candidates are not
   supported. See [Release candidates][rc-policy].
+- **Pane exits on Linux.** Before tmux 3.6, a build linked with libutempter
+  can mark a pane dead before it reports the exit status or fires `pane-died`.
+  In one run on Ubuntu 24.04's `3.4-1ubuntu0.2`, both arrived after another
+  child of the tmux server exited. tmux 3.6 includes the upstream fix. Read
+  `pane_dead_status` or `pane_dead_signal` when the process outcome matters.
+  [Upstream child-reaping fix](https://github.com/tmux/tmux/commit/fa5f3cef3d651b0eb9abfa77fc37ccade81679b5)
 - **Control connections need tmux 3.7 or newer.** On an older daemon
   `open_control` raises `UnsupportedFeatureError`, and
   `Server#supports_control?` returns false. The
