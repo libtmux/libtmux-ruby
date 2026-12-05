@@ -141,7 +141,10 @@ outer containers cannot alter the report. A report remains historical after
 its daemon changes or the server closes. It grants no operation authority.
 
 The Async facade inherits this API and performs its request through the
-existing fiber-aware dispatcher.
+existing fiber-aware dispatcher. The MCP `tmux_capabilities` operation returns
+each feature in `optional_features`. Its `available` field matches the core
+report’s `supports?(id)` decision. The `workarounds` rows describe the same
+daemon. Check `enabled_tools` for operations this MCP server permits.
 
 ## Supported tmux
 

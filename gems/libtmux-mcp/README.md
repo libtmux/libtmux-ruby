@@ -63,6 +63,11 @@ $ claude mcp add tmux -- libtmux-mcp \
     --endpoint dev
 ```
 
+[`tmux_capabilities`][tool-tmux_capabilities] reports the connected daemon's
+version. Each row in `optional_features` identifies the feature, its release
+requirement and whether it is `available`. The `workarounds` rows identify
+release-specific behavior. Check `enabled_tools` before calling a tool.
+
 Run by hand, `libtmux-mcp` waits for input until EOF. `libtmux-mcp --help`
 lists every option.
 
