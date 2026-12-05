@@ -11,6 +11,10 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.3 (unreleased)
 
+- `Server#write_buffer` raises `UnsupportedFeatureError` for an empty payload
+  before sending it to tmux. Nonempty writes keep their existing behavior.
+  (#172)
+
 ## 0.1.2 (2026-11-04)
 
 No entries for `libtmux`.
