@@ -50,6 +50,8 @@ at one version, so a release has a section in each changelog.
   and when loading requires that directory to exist. (#164)
 - Contributors can install the same tmux releases locally with
   `libtmux/mise-tmux` that Linux CI selects with `libtmux/setup-tmux`. (#168)
+- The Linux pane fixture waits for tmux to record a process exit after its
+  control stream closes. (#195)
 - The MCP slow-reader test identifies whether the transport write expired or
   its test observer timed out. (#175)
 - The repository retired `scripts/build-tmux` and `scripts/apt-get.sh` when
