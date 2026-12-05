@@ -114,6 +114,26 @@ module LibTmuxTest
       capture(*arguments)
     end
 
+    def wait_for_pane_exit_status(server, pane_id, timeout: 5.0)
+      deadline = monotonic + timeout
+      status = nil
+      loop do
+        remaining = deadline - monotonic
+        return status unless remaining.positive?
+
+        status = server.run(["display-message", "-p", "-t", pane_id,
+          '#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}'], timeout: remaining).text
+        return status unless status == "0||\n"
+
+        pause = [deadline - monotonic, 0.02].min
+        sleep pause if pause.positive?
+      end
+    rescue LibTmux::DeadlineExceeded
+      raise if status.nil?
+
+      status
+    end
+
     def close
       failure = nil
       begin
