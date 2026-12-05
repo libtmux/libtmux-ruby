@@ -53,6 +53,8 @@ at one version, so a release has a section in each changelog.
   `LibTmux::Workspace.load`. The files the loader reads show on the docs site as
   workspace presets; each file it refuses fails with the message the test
   records.
+- The support notes explain when a retained pane can report its exit status
+  late on Linux and identify the tmux release containing the fix. (#180)
 - The READMEs and guides state floors and link the CI matrix in the
   contributor guide, and a unit test checks that guide against
   `scripts/ci-matrix.json`. Each README example starts with its imports and
