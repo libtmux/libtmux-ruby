@@ -247,11 +247,22 @@
           "LibTmux::Server#open_control",
           "LibTmux::ControlConnection#exchange",
           "LibTmux::ControlConnection#subscribe",
-          "LibTmux::ControlSubscription#next"
+          "LibTmux::ControlSubscription#next",
+          "LibTmux::Window#rename"
         ],
         "capabilities": ["control-mode"],
         "description": "Open a control connection, run one command through it, and read the notification tmux sends when a window is renamed.",
         "output": "reply: ready\nevent: %window-renamed @0 renamed\n"
+      }
+    },
+    {
+      "id": "api_move_window",
+      "path": "examples/api/move_window.rb",
+      "gem": "libtmux",
+      "api": {
+        "symbols": ["LibTmux::WindowLink#move"],
+        "description": "Move a window link to index 7 and read the window ID and index back from the session.",
+        "output": "Window @0 is at index 7\n"
       }
     },
     {
