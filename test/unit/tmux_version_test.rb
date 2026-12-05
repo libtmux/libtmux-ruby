@@ -263,20 +263,28 @@ class TmuxVersionTest < Minitest::Test
 
   def test_connected_probe_separates_an_absent_server_from_other_failures
     ["no server running on /tmp/route\n", "error connecting to /tmp/route (No such file or directory)\n",
-      "error connecting to /tmp/route (Connection refused)\n"].each do |stderr|
+      "error connecting to /tmp/route (Connection refused)\n", "server exited unexpectedly\n"].each do |stderr|
       error = assert_raises(LibTmux::TargetNotFoundError, stderr) do
         version.connected(["tmux"]) { Report.new(stdout: "", stderr: stderr, ok: false) }
       end
       assert_equal :not_sent, error.delivery
     end
     [["", "error connecting to /tmp/route (Permission denied)\n", false], ["3.3a\n", "", true],
-      ["", "unknown command: other3.3a\n", false], ["", "", true]].each do |stdout, stderr, ok|
+      ["", "unknown command: other3.3a\n", false], ["", "unknown command: no server running\n", false],
+      ["", "", true]].each do |stdout, stderr, ok|
       error = assert_raises(LibTmux::CommandError, stderr) do
         version.connected(["tmux"]) { Report.new(stdout: stdout, stderr: stderr, ok: ok) }
       end
       assert_equal :not_sent, error.delivery
       assert_equal :admission, error.phase
     end
+  end
+
+  def test_daemon_disconnect_can_follow_partial_output
+    disconnected = Report.new(stdout: "partial\n", stderr: "server exited unexpectedly\n", ok: false)
+    unrelated = Report.new(stdout: "", stderr: "unknown command: server exited unexpectedly\n", ok: false)
+    assert_equal :possibly_sent, version.daemon_loss_delivery(disconnected)
+    assert_nil version.daemon_loss_delivery(unrelated)
   end
 
   def test_probe_failures_keep_their_class_and_phase_but_report_no_dispatch

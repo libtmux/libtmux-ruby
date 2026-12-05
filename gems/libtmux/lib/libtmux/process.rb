@@ -91,6 +91,35 @@ module LibTmux
   module Internal
     Cancellation = LibTmux::Cancellation
 
+    class CommandOutput
+      attr_reader :bytes
+
+      def initialize(limit, tail: nil)
+        @bytes = +"".b
+        @limit = @retained_limit = limit
+        if tail && tail.fetch(:retain) <= limit
+          @limit = tail.fetch(:read)
+          @retained_limit = tail.fetch(:retain)
+        end
+        @read = 0
+      end
+
+      def read_size(chunk_size)
+        [chunk_size, @limit - @read + 1].min
+      end
+
+      def append(chunk)
+        @read += chunk.bytesize
+        return false if @read > @limit
+
+        discard = [@bytes.bytesize + chunk.bytesize - @retained_limit, 0].max
+        yield chunk.bytesize - discard if block_given?
+        @bytes << chunk
+        @bytes.slice!(0, discard) if discard.positive?
+        true
+      end
+    end
+
     class ProcessExecutor
       def initialize(stdout_limit: 1 << 20, stderr_limit: 1 << 18, input_limit: 1 << 20, argv_limit: 1 << 18, cleanup_timeout: 0.5, drain_timeout: 0.5)
         [stdout_limit, stderr_limit, input_limit, argv_limit].each do |limit|
@@ -107,14 +136,15 @@ module LibTmux
       # +discard_stdout+ gives the child the null device for stdout, so the
       # result reports no stdout and the call does not wait for a descriptor
       # that a daemon older than tmux 3.2 keeps open after its client exits.
-      def run(argv, input: "".b, env: {}, timeout: 5.0, cancel: nil, discard_stdout: false)
-        Execution.new(argv, input, env, timeout, cancel, @limits, @cleanup_timeout, @drain_timeout, discard_stdout).call
+      def run(argv, input: "".b, env: {}, timeout: 5.0, cancel: nil, discard_stdout: false, stdout_tail: nil)
+        Execution.new(argv, input, env, timeout, cancel, @limits, @cleanup_timeout, @drain_timeout,
+          discard_stdout, stdout_tail).call
       end
 
       class Execution
         CHUNK_BYTES = 16_384
 
-        def initialize(argv, input, env, timeout, cancel, limits, cleanup_timeout, drain_timeout, discard_stdout)
+        def initialize(argv, input, env, timeout, cancel, limits, cleanup_timeout, drain_timeout, discard_stdout, stdout_tail)
           @started = monotonic
           unless argv.is_a?(Array) && !argv.empty? && argv.all? { |argument| argument.is_a?(String) && !argument.include?("\0") }
             raise ArgumentError, "argv must contain strings without NUL"
@@ -136,7 +166,8 @@ module LibTmux
           @discard_stdout = discard_stdout
           @process_wait = ProcessWait.new
           @owned = []
-          @buffers = {stdout: +"".b, stderr: +"".b}
+          @buffers = {stdout: CommandOutput.new(limits.fetch(:stdout), tail: stdout_tail),
+                      stderr: CommandOutput.new(limits.fetch(:stderr))}
           @offset = 0
         end
 
@@ -249,15 +280,12 @@ module LibTmux
         def read_output(io, reading)
           stream = reading.fetch(io)
           buffer = @buffers.fetch(stream)
-          available = @limits.fetch(stream) - buffer.bytesize
-          bytes = io.read_nonblock([CHUNK_BYTES, available + 1].min, exception: false)
+          bytes = io.read_nonblock(buffer.read_size(CHUNK_BYTES), exception: false)
           if bytes.nil?
             reading.delete(io)
             io.close
-          elsif bytes.is_a?(String)
-            raise CapacityError.new("command #{stream} exceeded its byte limit", **details(:read)) if bytes.bytesize > available
-
-            buffer << bytes
+          elsif bytes.is_a?(String) && !buffer.append(bytes)
+            raise CapacityError.new("command #{stream} exceeded its byte limit", **details(:read))
           end
         end
 
@@ -286,7 +314,8 @@ module LibTmux
         end
 
         def result
-          CommandResult.new(**@buffers, status: @status, elapsed_seconds: monotonic - @started, pid: @pid, argv: @argv)
+          CommandResult.new(**@buffers.transform_values(&:bytes), status: @status,
+            elapsed_seconds: monotonic - @started, pid: @pid, argv: @argv)
         end
 
         def retire

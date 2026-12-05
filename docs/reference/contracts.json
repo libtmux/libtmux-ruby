@@ -2,6 +2,34 @@
   "version": 1,
   "contracts": [
     {
+      "id": "owned-terminal-programs",
+      "title": "Owned terminal programs",
+      "methods": [
+        "LibTmux.start_program",
+        "LibTmux.run_program",
+        "LibTmux::Server#program_support",
+        "LibTmux::Server#start_program",
+        "LibTmux::Async.start_program",
+        "LibTmux::Async.run_program",
+        "LibTmux::Program#capture_screen",
+        "LibTmux::Program#close",
+        "LibTmux::Program#inspect",
+        "LibTmux::Program#resize",
+        "LibTmux::Program#screen",
+        "LibTmux::Program#send_keys",
+        "LibTmux::Program#send_text",
+        "LibTmux::Program#wait",
+        "LibTmux::Program::Result#exit_status",
+        "LibTmux::Program::Result#inspect",
+        "LibTmux::Program::Result#screen",
+        "LibTmux::Program::Result#screen_truncated?",
+        "LibTmux::Program::Result#signal",
+        "LibTmux::Program::Screen#inspect",
+        "LibTmux::Program::Screen#text",
+        "LibTmux::Program::Screen#truncated?"
+      ]
+    },
+    {
       "id": "async-map",
       "title": "Async map",
       "methods": [

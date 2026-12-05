@@ -19,7 +19,7 @@ class PublicAPI
     @specs.each { |spec| loader.add(path: Pathname(File.join(spec.full_gem_path, "sig"))) }
     signatures.each { |path| loader.add(path: Pathname(path)) }
     @builder = RBS::DefinitionBuilder.new(env: RBS::Environment.from_loader(loader).resolve_type_names)
-    @exports = []
+    @exports = [LibTmux]
     collect(LibTmux)
   end
 

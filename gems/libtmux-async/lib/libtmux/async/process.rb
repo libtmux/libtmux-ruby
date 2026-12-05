@@ -11,17 +11,21 @@ module LibTmux
 
       attr_reader :pid, :result
 
-      def initialize(scope, ticket, argv, input, deadline, cancel, limits)
+      def initialize(scope, ticket, argv, input, deadline, cancel, limits, stdout_tail: nil)
         @scope, @ticket, @argv, @input = scope, ticket, argv, input
         @deadline, @cancel, @limits = deadline, cancel, limits
         @started = clock
         @changed = ::Async::Notification.new
         @tasks, @streams = [], []
-        @buffers = {stdout: +"".b, stderr: +"".b}
+        @stdout_tail = stdout_tail
         @finished_reads = 0
       end
 
       def call
+        @buffers = {
+          stdout: Internal::CommandOutput.new(@limits.fetch(:stdout), tail: @stdout_tail),
+          stderr: Internal::CommandOutput.new(@limits.fetch(:stderr))
+        }
         failure = nil
         begin
           watch_cancellation
@@ -219,16 +223,13 @@ module LibTmux
       def read_stream(io, stream)
         buffer = @buffers.fetch(stream)
         loop do
-          remaining = @limits.fetch(stream) - buffer.bytesize
-          bytes = io.read_nonblock([CHUNK, remaining + 1].min, exception: false)
+          bytes = io.read_nonblock(buffer.read_size(CHUNK), exception: false)
           case bytes
           when nil then break
           when :wait_readable then Fiber.scheduler.io_wait(io, IO::READABLE)
           when String
-            raise CapacityError.new("command #{stream} exceeded its byte limit", **details(:read)) if bytes.bytesize > remaining
-
-            @scope.__send__(:retain_output, @ticket, bytes.bytesize)
-            buffer << bytes
+            appended = buffer.append(bytes) { |retained| @scope.__send__(:retain_output, @ticket, retained) }
+            raise CapacityError.new("command #{stream} exceeded its byte limit", **details(:read)) unless appended
           end
         end
         @finished_reads += 1
@@ -273,7 +274,8 @@ module LibTmux
             raise @failure if @failure
             if @status && @finished_reads == 2
               check_budget(:publish)
-              @result = CommandResult.new(**@buffers, status: @status, pid: @pid, argv: @argv, elapsed_seconds: clock - @started)
+              @result = CommandResult.new(**@buffers.transform_values(&:bytes), status: @status,
+                pid: @pid, argv: @argv, elapsed_seconds: clock - @started)
               return
             end
             phase = observed? ? :drain : :read

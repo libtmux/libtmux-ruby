@@ -45,6 +45,8 @@ Gem::Specification.new do |spec|
     lib/libtmux/socket_readiness.rb
     lib/libtmux/terminal.rb
     lib/libtmux/text_wait.rb
+    lib/libtmux/program.rb
+    libexec/program_child.rb
     lib/libtmux/criteria.rb
     lib/libtmux/process_wait.rb
     lib/libtmux/native_guard.rb
@@ -56,6 +58,7 @@ Gem::Specification.new do |spec|
     sig/group.rbs
     sig/owned.rbs
     sig/terminal.rbs
+    sig/program.rbs
     sig/fields.rbs
     schema/where-v1.json
   ]

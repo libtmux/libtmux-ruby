@@ -6,6 +6,22 @@
   },
   "capabilities": [
     {
+      "id": "owned-terminal-program",
+      "name": "Owned terminal program",
+      "summary": "Run literal argv in an owned terminal and retain its final screen on the bound daemon.",
+      "since": "3.7",
+      "handling": "refuse",
+      "error": "LibTmux::UnsupportedFeatureError",
+      "apis": [
+        "LibTmux.start_program",
+        "LibTmux.run_program",
+        "LibTmux::Server#start_program",
+        "LibTmux::Async.start_program",
+        "LibTmux::Async.run_program"
+      ],
+      "commands": []
+    },
+    {
       "id": "control-mode",
       "name": "Control mode",
       "summary": "Attach a library-managed control client and stream events.",

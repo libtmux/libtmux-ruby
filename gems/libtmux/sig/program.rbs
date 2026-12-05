@@ -1,0 +1,47 @@
+module LibTmux
+  def self.start_program: (Array[String], ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> Program
+                        | [T] (Array[String], ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) { (Program) -> T } -> T
+  def self.run_program: (Array[String], ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> Program::Result
+
+  class Server
+    def program_support: (?timeout: Numeric, ?cancel: untyped) -> {binding_key: String, pid: Integer, start_time: Integer, version: String, since: String, supported: bool}
+    def start_program: (Array[String], ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> Program
+                     | [T] (Array[String], ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) { (Program) -> T } -> T
+  end
+
+  class Program
+    private def self.new: (*untyped, **untyped) -> instance
+
+    SCREEN_BYTES: Integer
+    MAX_WIDTH: Integer
+    MAX_HEIGHT: Integer
+
+    class ScreenGeometryError < CapacityError
+    end
+
+    class Screen
+      private def self.new: (*untyped) -> instance
+      attr_reader text: String
+      def truncated?: () -> bool
+      def inspect: () -> String
+    end
+
+    class Result
+      private def self.new: (*untyped, **untyped) -> instance
+      attr_reader exit_status: Integer?
+      attr_reader signal: Integer?
+      attr_reader screen: String
+      def screen_truncated?: () -> bool
+      def inspect: () -> String
+    end
+
+    def wait: (?timeout: Numeric, ?cancel: untyped) -> Result
+    def capture_screen: (?timeout: Numeric, ?cancel: untyped) -> Screen
+    def screen: (?timeout: Numeric, ?cancel: untyped) -> String
+    def send_text: (String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def send_keys: (*String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def resize: (width: Integer, height: Integer, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def close: () -> nil
+    def inspect: () -> String
+  end
+end

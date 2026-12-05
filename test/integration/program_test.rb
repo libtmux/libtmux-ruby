@@ -1,0 +1,722 @@
+# frozen_string_literal: true
+
+require_relative "../test_helper"
+require_relative "../support/stub_executable"
+require "libtmux/async"
+require "rbconfig"
+require "open3"
+require "socket"
+
+class ProgramTest < Minitest::Test
+  def test_program_admission_precedes_launch
+    assert_program_admission(LibTmux.method(:start_program))
+    Async { assert_program_admission(LibTmux::Async.method(:start_program)) }.wait
+  end
+
+  def test_adapter_is_private_to_the_factories
+    assert_raises ArgumentError do
+      LibTmux.start_program(["/bin/true"], adapter: nil, executable: executable) { nil }
+    end
+
+    Async do
+      assert_raises ArgumentError do
+        LibTmux::Async.start_program(["/bin/true"], adapter: nil, executable: executable) { nil }
+      end
+    end.wait
+  end
+
+  def test_borrowed_daemon_keeps_its_other_sessions_and_configuration
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(LibTmux.method(:run_program), server: server)
+
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
+      original = server.options(scope: :window).get("remain-on-exit").raw
+      result = LibTmux.run_program([RbConfig.ruby, "-e", 'puts "final café"; exit 7'], server: server)
+      assert_equal 7, result.exit_status
+      refute_predicate result, :screen_truncated?
+      assert_includes result.screen, "final café"
+      assert_equal [neighbor.id], server.list_sessions.map(&:id)
+      assert_equal original, server.options(scope: :window).get("remain-on-exit").raw
+    end
+  end
+
+  def test_borrowed_handoff_retires_the_preparation_pane_before_publication
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"]).list_panes.first
+      hold_preparation_peer do |held|
+        server.start_program(["/bin/cat"]) do |program|
+          assert_equal 2, server.list_panes.length, "public handoff left the preparation pane"
+          prepare_peer = held.call
+          assert prepare_peer.wait_readable(1), "preparation helper still owns the peer"
+          assert_nil prepare_peer.read_nonblock(1, exception: false)
+          assert_nil program.close
+          assert_equal [neighbor.id], server.list_panes.map(&:id)
+        end
+      end
+    end
+  end
+
+  def test_borrowed_cancellation_retires_admitted_preparation
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
+      token = LibTmux::Cancellation.new
+      native = server.method(:create_window)
+      server.define_singleton_method(:create_window) do |reference, **options|
+        token.cancel
+        native.call(reference, **options)
+      end
+      hold_preparation_peer do |held|
+        failure = assert_raises(LibTmux::Cancelled) { server.start_program(["/bin/true"], cancel: token) }
+        assert_equal :not_sent, failure.delivery
+        assert_empty failure.cleanup_errors
+        assert_equal [neighbor.id], server.list_sessions.map(&:id)
+        prepare_peer = held.call
+        assert prepare_peer.wait_readable(1), "cancelled launch left the preparation peer open"
+        assert_nil prepare_peer.read_nonblock(1, exception: false)
+      end
+    ensure
+      token&.close
+    end
+  end
+
+  def test_private_session_retains_history_when_borrowed_daemon_defaults_to_zero
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(LibTmux.method(:run_program), server: server)
+
+      server.options(scope: :session).set("history-limit", 0)
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
+      app = 'puts "retained café"; 55.times { puts "next line" }; exit 7'
+      result = LibTmux.run_program([RbConfig.ruby, "-e", app], server: server, height: 8)
+      assert_equal 7, result.exit_status
+      assert_includes result.screen, "retained café"
+      assert_equal "0", neighbor.display("\#{history_limit}").text.chomp
+      assert_equal "0", server.options(scope: :session).get("history-limit").raw
+    end
+  end
+
+  def test_custom_retention_captures_only_the_requested_history
+    argv = [RbConfig.ruby, "-e", 'puts "first marker"; 40.times { puts "row" }; puts "last marker"']
+    assert_raises(ArgumentError) { LibTmux.start_program(argv, executable: executable, history_lines: 101) }
+    return unless require_program_support(LibTmux.method(:run_program))
+
+    result = LibTmux.run_program(argv, executable: executable, height: 4, history_lines: 0)
+    refute_includes result.screen, "first marker"
+    assert_includes result.screen, "last marker"
+  end
+
+  def test_cancellation_after_creation_removes_a_pane_that_would_be_retained
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
+      server.options(scope: :window).set("remain-on-exit", true)
+      token = LibTmux::Cancellation.new
+      native = server.method(:new_session)
+      server.define_singleton_method(:new_session) do |**args|
+        native.call(**args).tap { token.cancel }
+      end
+      assert_raises(LibTmux::Cancelled) { server.start_program(["/bin/true"], cancel: token) }
+      assert_equal [neighbor.id], server.list_sessions.map(&:id)
+      assert_equal "on", server.options(scope: :window).get("remain-on-exit").raw
+    ensure
+      token&.close
+    end
+  end
+
+  def test_a_respawned_pane_cannot_receive_input_or_be_destroyed_by_the_old_owner
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(LibTmux.method(:start_program), server: server)
+
+      program = LibTmux.start_program(["/bin/cat"], server: server)
+      pane = server.list_panes.fetch(0)
+      pane.respawn(command: ["/bin/cat"], kill: true)
+      assert_raises(LibTmux::TargetNotFoundError) { program.send_text("belongs to the old program") }
+      assert_raises(LibTmux::TargetNotFoundError) { program.wait }
+      program.close
+      assert_equal [pane.id], server.list_panes.map(&:id)
+      refute_includes pane.capture.text, "belongs to the old program"
+    ensure
+      program&.close
+    end
+  end
+
+  def test_an_active_program_loses_its_daemon_without_touching_a_replacement
+    LibTmux::Server.start(executable: executable) do |replacement|
+      next unless require_program_support(replacement.method(:start_program))
+
+      witness = replacement.new_session(name: "witness", command: ["/bin/cat"]).list_panes.first
+      socket = daemon_pid = source = program = nil
+      LibTmux::Server.start(executable: executable) do |original|
+        socket = original.endpoint.socket_path
+        daemon_pid = original.program_support.fetch(:pid)
+        source = LibTmux::Server.open(socket_path: socket, executable: executable)
+        program = source.start_program(["/bin/cat"])
+      end
+      assert_raises(Errno::ECHILD) { Process.waitpid(daemon_pid, Process::WNOHANG) }
+      recreated = Dir.mkdir(File.dirname(socket), 0o700)
+      File.link(replacement.endpoint.socket_path, socket)
+
+      failure = assert_raises(LibTmux::TargetNotFoundError) { program.wait }
+      assert_equal :not_sent, failure.delivery
+      assert_raises(LibTmux::TargetNotFoundError) { program.send_text("do not dispatch") }
+      assert_nil program.close
+      assert_nil program.close
+      assert File.identical?(replacement.endpoint.socket_path, socket)
+      assert_equal [witness.id], replacement.list_panes.map(&:id)
+      refute_includes witness.capture.text, "do not dispatch"
+    ensure
+      begin
+        program&.close
+      ensure
+        source&.close
+        if recreated
+          File.unlink(socket) if File.socket?(socket)
+          Dir.rmdir(File.dirname(socket))
+        end
+      end
+    end
+  end
+
+  def test_daemon_disconnect_leaves_in_flight_input_and_retirement_uncertain
+    [
+      ["after-send-keys", ->(program) { program.send_text("input before daemon exit") }],
+      ["after-kill-pane", ->(program) { program.close }]
+    ].each do |hook, dispatch|
+      LibTmux::Server.start(executable: executable) do |source|
+        next unless require_program_support(source.method(:start_program))
+
+        source.new_session(name: "witness", command: ["/bin/cat"])
+        daemon_pid = source.program_support.fetch(:pid)
+        source.start_program(["/bin/cat"]) do |program|
+          source.hooks.set(hook, command: "wait-for -S program-dispatched ; wait-for program-client-held")
+          request = Thread.new do
+            dispatch.call(program)
+          rescue LibTmux::Error => error
+            error
+          end
+          source.wait_for("program-dispatched")
+          assert request.alive?, "native client completed while the #{hook} hook was held"
+          Process.kill("KILL", daemon_pid)
+          assert request.join(2), "client did not observe daemon disconnect"
+          failure = request.value
+          assert_instance_of LibTmux::TargetNotFoundError, failure
+          assert_equal :possibly_sent, failure.delivery
+          assert_equal :command, failure.phase
+          assert_nil program.close
+        ensure
+          request&.join
+        end
+      end
+    end
+  end
+
+  def test_same_start_command_respawn_cannot_reuse_a_completed_generation
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      program = server.start_program(["/bin/cat"])
+      pane = server.list_panes.fetch(0)
+      pane.options.set("remain-on-exit", true)
+      server.run(["respawn-pane", "-k", "-t", pane.id])
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+      until pane.display("\#{pane_dead}").text.chomp == "1"
+        flunk "replacement did not exit" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        sleep 0.01
+      end
+      assert_raises(LibTmux::TargetNotFoundError) { program.screen }
+      program.close
+      assert_equal [pane.id], server.list_panes.map(&:id)
+    ensure
+      program&.close
+    end
+  end
+
+  def test_resize_refuses_when_the_pane_leaves_its_owned_window
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"]).list_panes.first
+      server.start_program(["/bin/cat"]) do |program|
+        pane = server.list_panes.find { |candidate| candidate.id != neighbor.id }
+        original_window = pane.display('#{window_id}').text
+        assert server.run(["split-window", "-d", "-t", pane.id, "/bin/cat"]).success?
+        sizes = -> { server.run(["list-windows", "-a", "-F", '#{window_id}:#{window_width}x#{window_height}']).text }
+        pane.move(neighbor.ref, direction: :vertical)
+        assert_equal neighbor.display('#{window_id}').text, pane.display('#{window_id}').text
+        refute_equal original_window, pane.display('#{window_id}').text
+        before = sizes.call
+
+        assert_raises(LibTmux::TargetNotFoundError) { program.resize(width: 99, height: 31) }
+        assert_raises(ArgumentError) { program.resize(width: 99, height: 31, window: nil) }
+        assert_equal before, sizes.call
+      end
+    end
+  end
+
+  def test_screen_and_wait_preserve_completion_across_external_geometry_refusal
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      neighbor = server.new_session(name: "wide", command: ["/bin/cat"], width: 1025, height: 300).list_panes.first
+      script = 'STDIN.readline; puts "final marker"; exit 7'
+      server.start_program([RbConfig.ruby, "-e", script]) do |program|
+        pane = server.list_panes.find { |candidate| candidate.id != neighbor.id }
+        pane.move(neighbor.ref, direction: :horizontal)
+        width, height = pane.display('#{pane_width} #{pane_height}').text.split.map(&:to_i)
+        assert_operator width, :>, 256
+        assert_operator height, :>, 100
+        server.hooks.set("after-capture-pane", command: "set-option -gq @program-capture-ran yes")
+
+        failure = assert_raises(LibTmux::CapacityError) { program.capture_screen }
+        assert_instance_of LibTmux::Program::ScreenGeometryError, failure
+        assert_equal :admission, failure.phase
+        assert_equal :not_sent, failure.delivery
+        assert_match(/256 columns.*100 rows/, failure.message)
+        program.send_keys("Enter")
+        assert_raises(LibTmux::CapacityError) { program.wait }
+        assert_empty server.run(["show-options", "-gqv", "@program-capture-ran"]).text
+
+        destination = pane.display('#{window_id}').text.strip
+        assert server.run(["resize-window", "-t", destination, "-x", "192", "-y", "99"]).success?
+        result = program.wait
+        assert_equal 7, result.exit_status
+        assert_includes result.screen, "final marker"
+        assert_equal "yes\n", server.run(["show-options", "-gqv", "@program-capture-ran"]).text
+      end
+      assert_equal [neighbor.id], server.list_panes.map(&:id)
+    end
+  end
+
+  def test_closing_retires_a_descendant_that_ignores_hangup
+    return unless require_program_support
+
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      ready = File.join(directory, "ready")
+      escaped = File.join(directory, "escaped")
+      source = <<~RUBY
+        fork do
+          Signal.trap("HUP", "IGNORE")
+          Signal.trap("TERM", "IGNORE")
+          File.write(ARGV[0], "ready")
+          sleep 0.8
+          File.write(ARGV[1], "survived close")
+        end
+        sleep 2
+      RUBY
+      LibTmux.start_program([RbConfig.ruby, "-e", source, ready, escaped], executable: executable) do
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+        until File.exist?(ready)
+          flunk "descendant did not start" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+          sleep 0.01
+        end
+      end
+      sleep 0.9
+      refute_path_exists escaped
+    end
+  end
+
+  def test_outer_exception_does_not_hide_cleanup_failure
+    return unless require_program_support
+
+    cleanup_failure = LibTmux::TransportError.new("retirement failed")
+    begin
+      raise "outer failure"
+    rescue RuntimeError
+      actual = assert_raises(LibTmux::TransportError) do
+        LibTmux.start_program(["/bin/true"], executable: executable) do |program|
+          original = program.method(:close)
+          program.define_singleton_method(:close) do
+            original.call
+            raise cleanup_failure
+          end
+          :block_succeeded
+        end
+      end
+      assert_same cleanup_failure, actual
+    end
+  end
+
+  def test_fast_exit_keeps_literal_argv_and_final_utf8
+    return unless require_program_support
+
+    argv = [RbConfig.ruby, "-e", 'puts ARGV.map(&:inspect); puts "fin café"; exit 7', "", "a; $HOME"]
+    program = LibTmux.start_program(argv, executable: executable)
+    result = program.wait
+    assert_equal 7, result.exit_status
+    assert_nil result.signal
+    assert_includes result.screen, '""'
+    assert_includes result.screen, '"a; $HOME"'
+    assert_includes result.screen, "fin café"
+    assert_equal Encoding::UTF_8, result.screen.encoding
+    assert result.frozen?
+    refute_includes result.inspect, "café"
+    assert_includes result.inspect, "screen_bytes="
+  ensure
+    program&.close
+  end
+
+  def test_signal_has_no_numeric_exit
+    return unless require_program_support(LibTmux.method(:run_program))
+
+    result = LibTmux.run_program(
+      [RbConfig.ruby, "-e", 'Process.kill("TERM", Process.pid)'], executable: executable
+    )
+    assert_nil result.exit_status
+    assert_equal Signal.list.fetch("TERM"), result.signal
+  end
+
+  def test_async_wait_cancellation_leaves_input_and_other_waiters_available
+    Async do |task|
+      next unless require_program_support(LibTmux::Async.method(:start_program))
+
+      app = <<~'APP'
+        require "io/console"
+        $stdout.sync = true
+        puts "Name?"
+        name = STDIN.gets.chomp
+        puts "Hello, #{name}! #{IO.console.winsize.join("x")}"
+      APP
+
+      captured = nil
+      LibTmux::Async.start_program([RbConfig.ruby, "-e", app], executable: executable) do |program|
+        captured = program
+        ready = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.9
+        until program.screen.lines(chomp: true).include?("Name?")
+          flunk "program did not show its prompt" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > ready
+        end
+
+        cancel = LibTmux::Cancellation.new
+        begin
+          first = task.async { assert_raises(LibTmux::Cancelled) { program.wait(cancel: cancel) } }
+          second = task.async { program.wait }
+          cancel.close
+          first.wait
+          refute second.finished?
+
+          program.resize(width: 50, height: 18)
+          program.send_text("Ada")
+          program.send_keys("Enter")
+          result = second.wait
+          assert_equal 0, result.exit_status
+          assert_includes result.screen, "Hello, Ada! 18x50"
+          assert_same result, program.wait
+        ensure
+          cancel.close
+        end
+      end
+
+      assert_raises(LibTmux::ClosedError) { captured.screen }
+    end.wait
+  end
+
+  def test_terminal_eof_does_not_complete_a_live_process
+    return unless require_program_support(LibTmux.method(:run_program))
+
+    app = <<~'RUBY'
+      Signal.trap("HUP", "IGNORE")
+      puts "closed café"
+      [STDIN, STDOUT, STDERR].each(&:close)
+      sleep 0.2
+      exit 7
+    RUBY
+    result = LibTmux.run_program([RbConfig.ruby, "-e", app], executable: executable)
+    assert_equal 7, result.exit_status
+    assert_includes result.screen, "closed café"
+  end
+
+  def test_completion_drains_output_with_linux_uppercase_postprocessing
+    skip "requires Linux PTY output case conversion" unless RUBY_PLATFORM.include?("linux")
+
+    script = 'exit 20 unless system("stty", "opost", "olcuc"); puts "final marker"; exit 7'
+    argv = [RbConfig.ruby, "-e", script]
+    if require_program_support(LibTmux.method(:run_program))
+      result = LibTmux.run_program(argv, executable: executable, timeout: 2)
+      assert_equal 7, result.exit_status
+      assert_includes result.screen, "FINAL MARKER"
+    end
+    Async do
+      next unless require_program_support(LibTmux::Async.method(:run_program))
+
+      result = LibTmux::Async.run_program(argv, executable: executable, timeout: 2)
+      assert_equal 7, result.exit_status
+      assert_includes result.screen, "FINAL MARKER"
+    end.wait
+  end
+
+  def test_final_screen_is_a_bounded_valid_utf8_tail
+    return unless require_program_support(LibTmux.method(:run_program))
+
+    app = '280.times { puts "é" * 240 }; puts "fin café"'
+    result = LibTmux.run_program(
+      [RbConfig.ruby, "-e", app], executable: executable, width: 256, height: 100
+    )
+    assert_equal 0, result.exit_status
+    assert_predicate result, :screen_truncated?
+    assert_includes 65_535..65_536, result.screen.bytesize
+    assert_predicate result.screen, :valid_encoding?
+    assert_includes result.screen, "fin café"
+    assert result.screen.frozen?
+  end
+
+  def test_dense_combining_cells_keep_the_same_final_tail_as_native_capture
+    # tmux 3.7 takes several seconds to compose these cells.
+    script = '160.times { puts ("x" + "\u{1D167}" * 7) * 256 }; puts "fin café"; exit 7'
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      server.start_program([RbConfig.ruby, "-e", script], width: 256, height: 100) do |program|
+        result = program.wait(timeout: 20)
+        capture = ["capture-pane", "-p", "-S", "-100", "-t", server.list_panes.fetch(0).id]
+        assert_raises(LibTmux::CapacityError) { server.run(capture) }
+        native, status = Open3.capture2(executable, "-N", "-S", server.endpoint.socket_path, *capture, binmode: true)
+
+        assert status.success?
+        assert_operator native.bytesize, :>, 1 << 20
+        assert_equal 7, result.exit_status
+        assert_predicate result, :screen_truncated?
+        tail = native.byteslice(-65_536, 65_536).force_encoding(Encoding::UTF_8)
+        refute_predicate tail, :valid_encoding?
+        assert_predicate result.screen, :valid_encoding?
+        assert_equal tail.scrub(""), result.screen
+        assert_includes result.screen, "fin café"
+      end
+    end
+  end
+
+  def test_cancelled_setup_does_not_yield_an_owner
+    cancel = LibTmux::Cancellation.new
+    cancel.cancel
+    assert_raises LibTmux::Cancelled do
+      LibTmux.start_program(["/bin/true"], executable: executable, cancel: cancel) do
+        flunk "cancelled launch yielded an owner"
+      end
+    end
+  ensure
+    cancel&.close
+  end
+
+  def test_async_close_retries_when_scope_reports_incomplete_retirement
+    LibTmux::Server.start(executable: executable) do |server|
+      Async do
+        next unless require_program_support(LibTmux::Async.method(:start_program), server: server)
+
+        neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
+        program = LibTmux::Async.start_program(["/bin/cat"], server: server)
+        scope = program.instance_variable_get(:@scope)
+        original = scope.method(:close)
+        failed = false
+        scope.define_singleton_method(:close) do
+          original.call
+          unless failed
+            failed = true
+            raise LibTmux::TransportError.new("scope retirement incomplete", phase: :retire,
+              cleanup_errors: ["test request owner still pending"])
+          end
+        end
+        failure = assert_raises(LibTmux::TransportError) { program.close }
+        assert_equal ["test request owner still pending"], failure.cleanup_errors
+        assert_nil program.close
+        assert_nil program.close
+        assert_equal [neighbor.id], server.list_sessions.map(&:id)
+      end.wait
+    end
+  end
+
+  def test_wait_racing_close_reports_a_typed_lifecycle_error
+    LibTmux::Server.start(executable: executable) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      program = server.start_program(["/bin/cat"])
+      read_started = Queue.new
+      resume_wait = Queue.new
+      original = program.method(:read_status)
+      program.define_singleton_method(:read_status) do
+        read_started << true
+        resume_wait.pop(timeout: 2) || raise("the test did not release the status read")
+        original.call
+      end
+      waiter = Thread.new do
+        program.wait(timeout: 2)
+      rescue => error
+        error
+      end
+      assert read_started.pop(timeout: 1), "waiter did not reach status read"
+      assert_nil program.close
+      resume_wait << true
+      assert waiter.join(2)
+      assert_instance_of LibTmux::ClosedError, waiter.value
+    ensure
+      resume_wait << true if resume_wait
+      waiter&.join(2)
+      program&.close
+    end
+  end
+
+  def test_terminal_interrupt_is_reported_as_the_program_signal
+    return unless require_program_support
+
+    app = 'STDOUT.sync = true; puts "ready"; exec "/bin/cat"'
+    LibTmux.start_program([RbConfig.ruby, "-e", app], executable: executable) do |program|
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+      until program.screen.include?("ready")
+        flunk "program did not reach input" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+      end
+      program.send_keys("C-c")
+      result = program.wait
+      assert_nil result.exit_status
+      assert_equal Signal.list.fetch("INT"), result.signal
+    end
+  end
+
+  def test_forked_child_closes_its_descriptor_copy_without_retiring_the_program
+    return unless require_program_support
+
+    LibTmux.start_program(["/bin/cat"], executable: executable) do |program|
+      pid = fork do
+        begin
+          program.close
+          program.screen
+        rescue LibTmux::ClosedError
+          exit! 0
+        end
+        exit! 1
+      end
+      assert_predicate Process.waitpid2(pid).last, :success?
+      program.send_text("owner still has its terminal")
+      capture = program.capture_screen
+      assert_instance_of LibTmux::Program::Screen, capture
+      refute_predicate capture, :truncated?
+      assert_predicate capture.text, :frozen?
+      refute_includes capture.inspect, "owner still has its terminal"
+    end
+  end
+
+  def test_cwd_and_environment_are_passed_to_the_terminal
+    return unless require_program_support(LibTmux.method(:run_program))
+
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      app = 'puts Dir.pwd; puts ENV.fetch("CHOICE")'
+      result = LibTmux.run_program([RbConfig.ruby, "-e", app],
+        executable: executable, cwd: directory, environment: {"CHOICE" => "green; $HOME"})
+      assert_equal 0, result.exit_status
+      assert_includes result.screen, File.realpath(directory)
+      assert_includes result.screen, "green; $HOME"
+    end
+  end
+
+  def test_owning_run_retires_when_the_wait_times_out
+    return unless require_program_support(LibTmux.method(:run_program))
+
+    assert_raises LibTmux::DeadlineExceeded do
+      LibTmux.run_program(["/bin/cat"], executable: executable, timeout: 0.8)
+    end
+  end
+
+  def test_startup_deadline_retires_the_delayed_version_probe
+    with_delayed_binding("libtmux-version-") do |wrapper, notice, completed|
+      assert_raises(LibTmux::DeadlineExceeded) do
+        LibTmux.run_program(["/bin/true"], executable: wrapper, timeout: 0.6)
+      end
+      assert notice.wait_readable(0), "the owned daemon did not reach its binding probe"
+      notice.accept.close
+      refute_path_exists completed
+    end
+  end
+
+  def test_async_startup_cancellation_retires_the_delayed_fence_probe
+    with_delayed_binding("libtmux-fence-") do |wrapper, notice, completed|
+      token = LibTmux::Cancellation.new
+      Async do |parent|
+        canceller = parent.async do
+          raise "the owned daemon did not reach its fence probe" unless notice.wait_readable(4)
+          notice.accept.close
+          token.cancel
+        end
+        assert_raises(LibTmux::Cancelled) do
+          LibTmux::Async.run_program(["/bin/true"], executable: wrapper, timeout: 4, cancel: token)
+        end
+        canceller.wait
+        refute_path_exists completed
+      ensure
+        canceller&.stop
+      end.wait
+    ensure
+      token&.close
+    end
+  end
+
+  private
+
+  def assert_program_admission(launch)
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      marker = File.join(directory, "launched")
+      argv = [RbConfig.ruby, "-e", 'File.write(ARGV.fetch(0), "started")', marker]
+      if require_program_support(launch, argv: argv)
+        launch.call(argv, executable: executable) { |program| assert_equal 0, program.wait.exit_status }
+        assert_equal "started", File.read(marker)
+      else
+        refute_path_exists marker
+      end
+    end
+  end
+
+  # Below the minimum, exercise admission through the same public factory.
+  def require_program_support(launch = LibTmux.method(:start_program), argv: ["/bin/true"], **options)
+    return true if supported?
+
+    error = assert_raises(LibTmux::UnsupportedFeatureError) do
+      launch.call(argv, executable: executable, **options) { flunk "yielded a program owner" }
+    end
+    assert_equal [:admission, :not_sent], [error.phase, error.delivery]
+    assert_match(/owned terminal programs require tmux 3\.7 or newer/, error.message)
+    false
+  end
+
+  def hold_preparation_peer
+    peer = nil
+    # A descriptor copy keeps the helper's read pending after the owner closes.
+    trace = TracePoint.new(:return) do |event|
+      next unless event.defined_class == LibTmux::Program && event.method_id == :open_candidate
+      next unless event.binding.local_variable_get(:name) == "prepare"
+
+      peer = event.return_value.fetch(1).dup
+    end
+    trace.enable { yield -> { peer } }
+  ensure
+    peer&.close
+  end
+
+  def with_delayed_binding(marker)
+    Dir.mktmpdir("libtmux-ruby-bind-") do |directory|
+      completed = File.join(directory, "completed")
+      UNIXServer.open(File.join(directory, "ready")) do |notice|
+        probe = {TMUX_EXE: executable, MARKER: marker, NOTICE: notice.path, COMPLETED: completed}
+        wrapper = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~RUBY, **probe)
+          require "socket"
+          if ARGV.any? { |arg| arg.include?(MARKER) }
+            UNIXSocket.open(NOTICE).close
+            sleep 1.5
+            File.write(COMPLETED, "probe finished")
+          end
+          exec(TMUX_EXE, *ARGV)
+        RUBY
+        yield wrapper, notice, completed
+      end
+    end
+  end
+
+  def supported?
+    banner, status = Open3.capture2(executable, "-V")
+    assert status.success?
+    LibTmux::Internal::TmuxVersion.parse(banner.delete_prefix("tmux ").strip) >=
+      LibTmux::Internal::TmuxVersion.parse("3.7")
+  end
+
+  def executable
+    ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")
+  end
+end
