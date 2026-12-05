@@ -322,9 +322,10 @@ The full contract is in [Creation][behavior-creation].
 `send_text` types literal text, and [`send_keys`][pane-send_keys] sends tmux key
 names such as `Enter`. [`Pane#capture`][pane-capture] reads the screen.
 
-Poll the pane until the CLI prompts, then send a reply. A
+Poll the pane until the CLI prompts, then send a reply. This example needs
+tmux 3.6 or newer to read the retained pane's exit status. A
 [control connection][server-open_control] can report output as an event on
-tmux 3.7 or newer:
+tmux 3.7 or newer.
 
 <!-- example: api_capture/main -->
 ```ruby

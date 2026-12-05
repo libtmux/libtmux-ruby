@@ -166,6 +166,7 @@
       "path": "examples/api/capture.rb",
       "gem": "libtmux",
       "api": {
+        "minimum_tmux": "3.6",
         "symbols": [
           "LibTmux::Pane#send_text",
           "LibTmux::Pane#send_keys",

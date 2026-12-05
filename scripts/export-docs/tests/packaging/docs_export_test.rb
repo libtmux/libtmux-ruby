@@ -57,6 +57,8 @@ class DocsExportTest < Minitest::Test
     checker = ExampleManifest.new(ROOT)
     assert_equal programs.to_h { |program| [program.fetch("path"), checker.tmux_release(program)] },
       examples.fetch("tmux_releases")
+    assert_equal ["3.6", "3.7"],
+      examples.fetch("tmux_releases").values_at("examples/api/capture.rb", "examples/api/control.rb")
     programs.each do |program|
       code = files.fetch(program.fetch("path"))
       assert_equal File.read(File.join(ROOT, program.fetch("path"))), code
@@ -93,7 +95,10 @@ class DocsExportTest < Minitest::Test
       # A version 1 manifest, as in releases before api.capabilities, cannot say
       # which programs need a newer tmux: its export states no release.
       legacy = Marshal.load(Marshal.dump(manifest.data)).merge("version" => 1)
-      legacy.fetch("programs").each { |entry| entry["api"]&.delete("capabilities") }
+      legacy.fetch("programs").each do |entry|
+        entry["api"]&.delete("capabilities")
+        entry["api"]&.delete("minimum_tmux")
+      end
       File.write(File.join(directory, "examples", "manifest.json"), JSON.generate(legacy))
       refute_includes export.payload.fetch("examples").keys, "tmux_releases"
     end
