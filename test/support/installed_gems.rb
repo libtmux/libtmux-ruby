@@ -12,6 +12,43 @@ module LibTmuxTest
   module InstalledGems
     private
 
+    def project_specs(root)
+      Dir[File.join(root, "gems", "*", "*.gemspec")].to_h do |manifest|
+        spec = Gem::Specification.load(manifest)
+        [spec.name, spec]
+      end
+    end
+
+    # Recognize every project feature. Only this consumer's installed gems may supply it.
+    def write_import_check(directory, specs, local)
+      suffixes = []
+      allowed = []
+      specs.each_value do |spec|
+        spec.lib_files.grep(/\.rb\z/).each do |file|
+          root = spec.require_paths.find { |path| file.start_with?(path + "/") }
+          next unless root
+
+          suffixes << file.delete_prefix(root)
+          allowed << File.join("gems", spec.full_name, file) if local.include?(spec)
+        end
+      end
+      guard = File.join(directory, "check_installed_imports.rb")
+      File.write(guard, <<~RUBY)
+        at_exit do
+          home = File.realpath(ENV.fetch("GEM_HOME"))
+          suffixes = #{suffixes.uniq.inspect}
+          installed = #{allowed.inspect}.to_h { |file| [File.join(home, file), true] }
+          own = $LOADED_FEATURES.select { |path| path.end_with?(*suffixes) }
+          leaked = own.find { |path| !installed.key?(File.realpath(path)) }
+          if own.empty? || leaked
+            warn(leaked ? "repository import: " + leaked : "no libtmux features loaded")
+            exit 2
+          end
+        end
+      RUBY
+      guard
+    end
+
     def package_artifact(spec, directory, root)
       if ENV["LIBTMUX_RELEASE_DIR"]
         require "json"
@@ -34,7 +71,7 @@ module LibTmuxTest
       artifact
     end
 
-    def run_installed_examples(package, environment, directory, root)
+    def run_installed_examples(package, environment, directory, root, *ruby_options)
       manifest = ExampleManifest.new(root)
       destination = File.join(directory, "examples")
       FileUtils.cp_r(File.join(root, "examples"), destination) unless File.directory?(destination)
@@ -51,10 +88,10 @@ module LibTmuxTest
           next
         end
         output, status = Open3.capture2e(environment.merge("LIBTMUX_EXAMPLE_INSTALLED" => "1"),
-          Gem.ruby, "-W:no-experimental", File.join(directory, entry.fetch("path")), chdir: directory)
+          Gem.ruby, *ruby_options, "-W:no-experimental", File.join(directory, entry.fetch("path")), chdir: directory)
         unless unavailable.empty?
           # The program must reach the library's typed refusal.
-          refute status.success?, "installed example #{entry.fetch('id')} ran without #{unavailable.map(&:id).join(', ')}"
+          assert_equal 1, status.exitstatus, "expected feature refusal in #{entry.fetch('id')}: #{output}"
           assert_match(/LibTmux::UnsupportedFeatureError: /, output)
           next
         end
@@ -63,7 +100,7 @@ module LibTmuxTest
       end
     end
 
-    def run_installed_recipe_blocks(package, environment)
+    def run_installed_recipe_blocks(package, environment, *ruby_options)
       root = File.expand_path("../..", __dir__)
       manifest = ExampleManifest.new(root).data
       sources = manifest.fetch("snippets").to_h { |entry| [entry.fetch("id"), entry.fetch("source")] }
@@ -77,7 +114,7 @@ module LibTmuxTest
         Dir.mktmpdir("libtmux-ruby-recipe-") do |directory|
           file = File.join(directory, "recipe.rb")
           File.write(file, source)
-          output, status = Open3.capture2e(environment, Gem.ruby, "-W:no-experimental", file, chdir: directory)
+          output, status = Open3.capture2e(environment, Gem.ruby, *ruby_options, "-W:no-experimental", file, chdir: directory)
           assert status.success?, "copied recipe #{id} failed: #{output}"
           expected = entry["output"] || entry.dig("api", "output")
           assert_equal expected, output, id if expected
@@ -85,15 +122,15 @@ module LibTmuxTest
       end
     end
 
-    def run_installed_type_consumer(package, environment, directory)
+    def run_installed_type_consumer(package, environment, directory, guard)
       # Runtime imports and recipes run before checker-only dependencies enter
       # this gem home, so they cannot hide an undeclared runtime dependency.
       _local, dependencies = dependency_closure(Gem::Specification.find_by_name("rbs"), {})
       dependencies.each { |spec| copy_dependency(spec, environment.fetch("GEM_HOME")) }
       consumer = File.join(directory, "type_consumer.rb")
       FileUtils.cp(File.expand_path("../types/consumer.rb", __dir__), consumer) unless File.file?(consumer)
-      output, status = Open3.capture2e(environment.merge("LIBTMUX_EXAMPLE_INSTALLED" => "1"),
-        Gem.ruby, "-W:no-experimental", consumer, package, chdir: directory)
+      output, status = Open3.capture2e(environment,
+        Gem.ruby, "-r", guard, "-W:no-experimental", consumer, package, chdir: directory)
       assert status.success?, "installed signature consumer #{package} failed: #{output}"
       report = JSON.parse(output)
       assert_equal package, report.fetch("package")

@@ -39,13 +39,13 @@ class PackageTest < Minitest::Test
 
   # Outer: builds and installs artifacts into isolated gem homes.
   def test_installed_imports_use_declared_dependencies_without_starting_resources
-    specs = IMPORTS.to_h do |name, _|
-      manifest = File.join(ROOT, "gems", name, "#{name}.gemspec")
-      assert File.file?(manifest), "missing independently buildable #{name} gemspec"
-      [name, Gem::Specification.load(manifest)]
-    end
+    specs = project_specs(ROOT)
+    assert_equal IMPORTS.keys.sort, specs.keys.sort
 
-    Dir.mktmpdir("libtmux-ruby-packaging-") do |directory|
+    Dir.mktmpdir("libtmux-ruby-packaging-") do |temporary|
+      # A contributor can keep the installed examples in a directory named libtmux.
+      directory = File.join(temporary, "libtmux")
+      Dir.mkdir(directory)
       artifacts = specs.to_h do |name, spec|
         assert_equal "MIT", spec.license
         assert_includes spec.files, "LICENSE"
@@ -92,21 +92,30 @@ class PackageTest < Minitest::Test
           raise "import started a thread" unless Thread.list == before_threads
           raise "import changed scheduler" unless Fiber.scheduler == before_scheduler
           raise "missing version" unless LibTmux::VERSION.is_a?(String)
-          own_features = $LOADED_FEATURES.select { |path| path.include?("/libtmux") }
-          installed_home = File.realpath(ENV.fetch("GEM_HOME")) + File::SEPARATOR
-          raise "repository import" unless own_features.all? { |path| File.realpath(path).start_with?(installed_home) }
           if ["libtmux", "libtmux/workspace"].include?(ARGV.fetch(0))
             raise "optional dependency installed" unless Gem::Specification.find_all_by_name("async").empty? && Gem::Specification.find_all_by_name("mcp").empty?
           end
         RUBY
-        output, status = Open3.capture2e(environment, Gem.ruby, "-e", source, import, chdir: directory)
+        guard = write_import_check(directory, specs, local)
+        output, status = Open3.capture2e(environment, Gem.ruby, "-r", guard, "-e", source, import, chdir: directory)
         assert status.success?, "#{name} import failed: #{output}"
         assert_empty output, "#{name} import wrote output"
+        if name == "libtmux"
+          output, status = Open3.capture2e(environment, Gem.ruby, "-r", guard, "-I", File.join(ROOT, "gems/libtmux/lib"),
+            "-rlibtmux", "-e", "", chdir: directory)
+          assert_equal 2, status.exitstatus
+          assert_includes output, "repository import: #{ROOT}/gems/libtmux/lib/"
+          workspace = File.join(ROOT, "gems/libtmux-workspace/lib")
+          output, status = Open3.capture2e(environment, Gem.ruby, "-r", guard, "-I", workspace,
+            "-rlibtmux", "-rlibtmux/workspace/version", "-e", "", chdir: directory)
+          assert_equal 2, status.exitstatus, output
+          assert_includes output, "repository import: #{workspace}/libtmux/workspace/version.rb"
+        end
         run_installed_shell_helper(environment, directory) if name == "libtmux-mcp"
-        run_installed_examples(name, environment, directory, ROOT)
-        run_installed_recipe_blocks(name, environment)
-        run_installed_job_recipe(environment, directory) if name == "libtmux"
-        run_installed_type_consumer(name, environment, directory)
+        run_installed_examples(name, environment, directory, ROOT, "-r", guard)
+        run_installed_recipe_blocks(name, environment, "-r", guard)
+        run_installed_job_recipe(environment, directory, "-r", guard) if name == "libtmux"
+        run_installed_type_consumer(name, environment, directory, guard)
       end
     end
   end
@@ -156,7 +165,7 @@ class PackageTest < Minitest::Test
 
   private
 
-  def run_installed_job_recipe(environment, directory)
+  def run_installed_job_recipe(environment, directory, *ruby_options)
     executable = environment.fetch("LIBTMUX_TEST_TMUX") { ENV.fetch("LIBTMUX_TEST_TMUX", "tmux") }
     release = ExampleManifest.executable_release(executable, environment)
     minimum = "3.6"
@@ -176,7 +185,7 @@ class PackageTest < Minitest::Test
     Dir.mktmpdir("libtmux-ruby-recipe-", "/tmp") do |runtime|
       invoke = lambda do |*options, **settings|
         result = Open3.capture3(environment.merge("TMPDIR" => runtime, **settings),
-          Gem.ruby, recipe, input, state, *options, chdir: directory)
+          Gem.ruby, *ruby_options, recipe, input, state, *options, chdir: directory)
         assert_empty Dir.children(runtime), "recipe left an owned daemon directory"
         result
       end
