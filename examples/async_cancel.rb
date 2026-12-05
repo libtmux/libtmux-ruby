@@ -10,11 +10,11 @@ LibTmux::Server.start do |server|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
       waiting = parent.async do
         scope.server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"],
-          timeout: 5)
+          timeout: 10)
       rescue LibTmux::Cancelled => error
         error
       end
-      scope.server.wait_for("ready", timeout: 5)
+      scope.server.wait_for("ready", timeout: 10)
       panes = scope.server.list_panes.map(&:ref)
       captures = scope.map(panes, concurrency: 2) do |ref|
         scope.server.pane(ref).capture

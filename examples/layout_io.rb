@@ -21,10 +21,10 @@ LibTmux::Server.start do |server|
     pane.send_text("printf '\\n%s %s\\n' 'pane' 'prête'")
     pane.send_keys("Enter")
   end
-  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
   if server.supports_control?
     server.open_control(session: receipt.entity.ref) do |control|
-      control.exchange("display-message -p ready")
+      control.exchange("display-message -p ready", timeout: 10)
       output = control.subscribe(
         pane_id: pane.id, max_bytes: 8192, max_events: 32
       )
@@ -32,7 +32,7 @@ LibTmux::Server.start do |server|
       received = +"".b
       until received.include?(expected.b)
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        raise "No pane reply within five seconds" unless remaining.positive?
+        raise "No pane reply within ten seconds" unless remaining.positive?
         event = output.next(timeout: remaining)
         received << event.data if event.data
       end
@@ -46,7 +46,7 @@ LibTmux::Server.start do |server|
     break if lines.include?(expected)
 
     if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-      raise "No captured reply within five seconds"
+      raise "No captured reply within ten seconds"
     end
     sleep 0.02
   end

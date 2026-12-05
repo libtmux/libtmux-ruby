@@ -70,10 +70,10 @@ LibTmux::Server.start do |server|
     pane.send_text("printf '\\n%s %s\\n' 'pane' 'prête'")
     pane.send_keys("Enter")
   end
-  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
   if server.supports_control?
     server.open_control(session: receipt.entity.ref) do |control|
-      control.exchange("display-message -p ready")
+      control.exchange("display-message -p ready", timeout: 10)
       output = control.subscribe(
         pane_id: pane.id, max_bytes: 8192, max_events: 32
       )
@@ -81,7 +81,7 @@ LibTmux::Server.start do |server|
       received = +"".b
       until received.include?(expected.b)
         remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        raise "No pane reply within five seconds" unless remaining.positive?
+        raise "No pane reply within ten seconds" unless remaining.positive?
         event = output.next(timeout: remaining)
         received << event.data if event.data
       end
@@ -95,7 +95,7 @@ LibTmux::Server.start do |server|
     break if lines.include?(expected)
 
     if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-      raise "No captured reply within five seconds"
+      raise "No captured reply within ten seconds"
     end
     sleep 0.02
   end
@@ -187,11 +187,11 @@ LibTmux::Server.start do |server|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
       waiting = parent.async do
         scope.server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"],
-          timeout: 5)
+          timeout: 10)
       rescue LibTmux::Cancelled => error
         error
       end
-      scope.server.wait_for("ready", timeout: 5)
+      scope.server.wait_for("ready", timeout: 10)
       panes = scope.server.list_panes.map(&:ref)
       captures = scope.map(panes, concurrency: 2) do |ref|
         scope.server.pane(ref).capture
@@ -243,24 +243,24 @@ LibTmux::Server.start do |server|
   end
 
   server.open_control(session: session.ref) do |control|
-    control.exchange("display-message -p ready", timeout: 5)
+    control.exchange("display-message -p ready", timeout: 10)
     reliable = control.subscribe(max_events: 1, max_bytes: 1024)
     tail = control.subscribe(mode: :tail, max_events: 1, max_bytes: 1024)
     3.times { |index| window.rename("event#{index}") }
 
-    reply = control.exchange("display-message -p alive", timeout: 5)
+    reply = control.exchange("display-message -p alive", timeout: 10)
     raise "Expected the reply alive" unless reply.blocks.last.body == "alive\n"
     unless reply.attribution == :boundary_window
       raise "Reply names the wrong source"
     end
 
-    reliable.next(timeout: 5)
+    reliable.next(timeout: 10)
     begin
-      reliable.next(timeout: 5)
+      reliable.next(timeout: 10)
       raise "Expected the reliable subscriber to report overflow"
     rescue LibTmux::SubscriptionOverflow
     end
-    gap = tail.next(timeout: 5)
+    gap = tail.next(timeout: 10)
     raise "Expected an output gap with dropped bytes" unless gap.kind == :gap &&
       gap.dropped_bytes.positive?
   end

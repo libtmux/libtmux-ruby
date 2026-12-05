@@ -51,7 +51,7 @@ class WorkspaceCLIIntegrationTest < Minitest::Test
             end
           ensure
             token.cancel
-            assert worker.join(0.5), "owned terminal fixture client did not retire"
+            assert worker.join(HANG_GUARD_SECONDS), "owned terminal fixture client did not retire"
             worker.value
           end
         end

@@ -1,0 +1,69 @@
+name: stress
+
+on:
+  schedule:
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      repeat:
+        type: number
+        description: Repetitions of the real-tmux integration suite per runner
+        default: 10
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stress-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repeat:
+    name: ${{ matrix.runner }} / Ruby 4.0.7 / tmux 3.7c
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        runner: [ubuntu-24.04, macos-15]
+    env:
+      BUNDLE_FROZEN: 'true'
+      LIBTMUX_VERSION_CHECK_EXPECT: supported
+      TMPDIR: /tmp
+      REPEAT: ${{ inputs.repeat || 10 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: '4.0.7'
+          bundler-cache: true
+      - name: Install zsh
+        if: runner.os == 'Linux'
+        uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
+        with:
+          update: 'true'
+          args: install --yes zsh
+      - name: Build the exact tmux release
+        id: tmux
+        uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
+        with:
+          version: 3.7c
+          configure-args: --disable-utf8proc
+          add-to-path: 'true'
+      - name: Repeat the integration suite
+        env:
+          LIBTMUX_TEST_TMUX: ${{ steps.tmux.outputs.binary }}
+        run: bundle exec scripts/stress --repeat "$REPEAT" --output build/stress
+      - name: Report each test's failure count
+        if: always()
+        run: cat build/stress/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain the CSV and run logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stress-${{ matrix.runner }}
+          path: build/stress/
+          if-no-files-found: warn

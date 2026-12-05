@@ -27,18 +27,18 @@ module LibTmuxTest
 
     def wait_for_terminal_draw(output, marker)
       display = +"".b
-      Timeout.timeout(5) do
+      Timeout.timeout(HANG_GUARD_SECONDS) do
         display << output.readpartial(4096) until display.include?(marker)
       end
     rescue EOFError, Errno::EIO
       flunk "Terminal closed before drawing #{marker.inspect}: #{display.inspect}"
     rescue Timeout::Error
-      flunk "Terminal did not draw #{marker.inspect} within 5 seconds: #{display.inspect}"
+      flunk "Terminal did not draw #{marker.inspect} within #{HANG_GUARD_SECONDS} seconds: #{display.inspect}"
     end
 
     def read_terminal_exit(output, pid)
       display = +"".b
-      Timeout.timeout(5) do
+      Timeout.timeout(HANG_GUARD_SECONDS) do
         begin
           loop { display << output.readpartial(4096) }
         rescue EOFError, Errno::EIO
@@ -46,7 +46,7 @@ module LibTmuxTest
         [display, Process.waitpid2(pid).last.exitstatus]
       end
     rescue Timeout::Error
-      flunk "Terminal did not close within 5 seconds: #{display.inspect}"
+      flunk "Terminal did not close within #{HANG_GUARD_SECONDS} seconds: #{display.inspect}"
     end
   end
 end

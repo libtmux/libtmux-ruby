@@ -280,6 +280,9 @@ that `Endpoint` resolves the default to the same path. Two controls run the
 same client with another `TMUX_TMPDIR` and with an inherited `TMUX`, and
 require the canary's own test to reject both.
 
+Tests must also pass on macOS; [MACOS_CI.md](MACOS_CI.md) lists what that
+requires.
+
 Record the actual tmux version when behavior depends on it. A passing subset
 does not establish support for an entire version range.
 

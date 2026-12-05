@@ -15,6 +15,10 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Test event waits allow slower runners to finish. The weekly stress
+  workflow reports failures and the slowest run of each test on macOS and
+  Linux. (#18)
+
 ## 0.1.3 (2026-12-05)
 
 Core and Async can wait for visible pane text with a deadline. On tmux 3.7

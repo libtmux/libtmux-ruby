@@ -17,24 +17,24 @@ LibTmux::Server.start do |server|
   end
 
   server.open_control(session: session.ref) do |control|
-    control.exchange("display-message -p ready", timeout: 5)
+    control.exchange("display-message -p ready", timeout: 10)
     reliable = control.subscribe(max_events: 1, max_bytes: 1024)
     tail = control.subscribe(mode: :tail, max_events: 1, max_bytes: 1024)
     3.times { |index| window.rename("event#{index}") }
 
-    reply = control.exchange("display-message -p alive", timeout: 5)
+    reply = control.exchange("display-message -p alive", timeout: 10)
     raise "Expected the reply alive" unless reply.blocks.last.body == "alive\n"
     unless reply.attribution == :boundary_window
       raise "Reply names the wrong source"
     end
 
-    reliable.next(timeout: 5)
+    reliable.next(timeout: 10)
     begin
-      reliable.next(timeout: 5)
+      reliable.next(timeout: 10)
       raise "Expected the reliable subscriber to report overflow"
     rescue LibTmux::SubscriptionOverflow
     end
-    gap = tail.next(timeout: 5)
+    gap = tail.next(timeout: 10)
     raise "Expected an output gap with dropped bytes" unless gap.kind == :gap &&
       gap.dropped_bytes.positive?
   end

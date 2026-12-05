@@ -5,7 +5,7 @@ require "libtmux"
 require "rbconfig"
 
 def wait_until(message)
-  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
   loop do
     remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
     raise message unless remaining.positive?

@@ -80,7 +80,7 @@ class McpCLIIntegrationTest < Minitest::Test
           assert File.file?(words[1])
           assert File.socket?(words[2])
           input.close
-          assert worker.join(0.5), "pending shell enrollment prevented EOF retirement"
+          assert worker.join(HANG_GUARD_SECONDS), "pending shell enrollment prevented EOF retirement"
           assert_equal 0, worker.value, errors.string
           refute File.exist?(setup)
           refute File.exist?(words[2])
@@ -89,9 +89,9 @@ class McpCLIIntegrationTest < Minitest::Test
         ensure
           trace.disable
           input.close unless input.closed?
-          worker.join(0.5)
+          worker.join(HANG_GUARD_SECONDS)
           worker.raise(Interrupt) if worker.alive?
-          worker.join(0.5)
+          worker.join(HANG_GUARD_SECONDS)
           [reader, output, writer].each { |io| io.close unless io.closed? }
         end
       end
@@ -131,7 +131,7 @@ class McpCLIIntegrationTest < Minitest::Test
         assert_equal "test", result.fetch("data").fetch("endpoint")
         trace.enable
         input.close
-        assert worker.join(0.5), "MCP CLI did not retire after EOF"
+        assert worker.join(HANG_GUARD_SECONDS), "MCP CLI did not retire after EOF"
         assert_equal 0, worker.value
         assert_equal 1, application_closes.length
         refute_nil application_closes.first
@@ -140,9 +140,9 @@ class McpCLIIntegrationTest < Minitest::Test
       ensure
         trace.disable
         input.close unless input.closed?
-        worker.join(0.5)
+        worker.join(HANG_GUARD_SECONDS)
         worker.raise(Interrupt) if worker.alive?
-        worker.join(0.5)
+        worker.join(HANG_GUARD_SECONDS)
         [reader, output, writer].each { |io| io.close unless io.closed? }
       end
     end
@@ -291,7 +291,7 @@ class McpCLIIntegrationTest < Minitest::Test
           assert_equal "ready", repeated.fetch("data").fetch("stdout").fetch("data")
           refute_equal result.fetch("authorization").fetch("run_id"), repeated.fetch("data").fetch("authorization").fetch("run_id")
           input.close
-          assert worker.join(0.5), "enrolled CLI did not retire after EOF"
+          assert worker.join(HANG_GUARD_SECONDS), "enrolled CLI did not retire after EOF"
           assert_equal 0, worker.value, errors.string
           assert_empty errors.string
           refute File.exist?(setup)
@@ -300,9 +300,9 @@ class McpCLIIntegrationTest < Minitest::Test
           assert_empty server.list_clients
         ensure
           input.close unless input.closed?
-          worker.join(0.5)
+          worker.join(HANG_GUARD_SECONDS)
           worker.raise(Interrupt) if worker.alive?
-          worker.join(0.5)
+          worker.join(HANG_GUARD_SECONDS)
           [reader, input, output, writer, channel].compact.each { |io| io.close unless io.closed? }
         end
       end
