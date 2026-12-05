@@ -40,6 +40,8 @@ at one version, so a release has a section in each changelog.
   the refusal test that the `unsupported` job chose in shell, and
   `rake release:dry_run` with no tag rehearses the checkout's version. Tests
   that stood in for tmux with `#!/bin/sh` scripts now use Ruby programs.
+- Installed-gem checks work with Ruby prefixes containing libtmux and still
+  identify imports from a repository checkout. (#188)
 - The workspace CLI guide shows which commands can plan a missing directory
   and when loading requires that directory to exist. (#164)
 - Contributors can install the same tmux releases locally with

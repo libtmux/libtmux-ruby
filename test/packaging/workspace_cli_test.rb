@@ -16,9 +16,7 @@ class InstalledWorkspaceCLITest < Minitest::Test
 
   # Outer: builds and installs the workspace dependency closure, then loads real tmux.
   def test_installed_executable_validates_plans_and_loads_without_repository_imports
-    specs = %w[libtmux libtmux-workspace].to_h do |name|
-      [name, Gem::Specification.load(File.join(ROOT, "gems", name, "#{name}.gemspec"))]
-    end
+    specs = project_specs(ROOT)
     Dir.mktmpdir("libtmux-ruby-installed-workspace-") do |directory|
       home = File.join(directory, "home")
       FileUtils.mkdir_p(File.join(directory, "canonical-home"))
@@ -38,21 +36,22 @@ class InstalledWorkspaceCLITest < Minitest::Test
       end
       executable = File.join(home, "bin", "libtmux-workspace")
       assert File.file?(executable)
-      output, error, status = Open3.capture3(environment, Gem.ruby, executable, "--version", chdir: directory)
+      ruby = [Gem.ruby, "-r", write_import_check(directory, specs, local)]
+      output, error, status = Open3.capture3(environment, *ruby, executable, "--version", chdir: directory)
       assert status.success?, "installed version failed: #{error}"
       assert_equal "#{specs.fetch('libtmux-workspace').version}\n", output
       assert_empty error
       config = File.join(directory, ".tmuxp.json")
       File.write(config, JSON.generate({session_name: "installed", windows: [{window_name: "one", panes: [{}]}]}))
       %w[validate plan].each do |command|
-        output, error, status = Open3.capture3(environment, Gem.ruby, executable, command, "--json", chdir: directory)
+        output, error, status = Open3.capture3(environment, *ruby, executable, command, "--json", chdir: directory)
         assert status.success?, "installed #{command} failed: #{error}"
         assert_empty error
         value = JSON.parse(output)
         assert_equal(command == "validate" ? true : "offline_create", command == "validate" ? value.fetch("valid") : value.fetch("mode"))
       end
       LibTmuxTest::TmuxFixture.open do |fixture|
-        output, error, status = Open3.capture3(environment, Gem.ruby, executable, "load", "--json", "--socket", fixture.socket_path, chdir: directory)
+        output, error, status = Open3.capture3(environment, *ruby, executable, "load", "--json", "--socket", fixture.socket_path, chdir: directory)
         assert status.success?, "installed load failed: #{output} #{error}"
         assert_empty error
         value = JSON.parse(output)
@@ -82,12 +81,9 @@ class InstalledWorkspaceCLITest < Minitest::Test
       end
       source = <<~'RUBY'
         require "libtmux/workspace/cli"
-        installed_home = File.realpath(ENV.fetch("GEM_HOME")) + File::SEPARATOR
-        own = $LOADED_FEATURES.select { |path| path.include?("/libtmux") }
-        abort "repository import" unless own.all? { |path| File.realpath(path).start_with?(installed_home) }
         abort "optional dependency" unless %w[async mcp].all? { |name| Gem::Specification.find_all_by_name(name).empty? }
       RUBY
-      output, status = Open3.capture2e(environment, Gem.ruby, "-e", source, chdir: directory)
+      output, status = Open3.capture2e(environment, *ruby, "-e", source, chdir: directory)
       assert status.success?, output
       assert_empty output
     end
