@@ -8,7 +8,9 @@ begin
     created = server.new_session(
       name: "work", window_name: "main", command: ["/bin/cat"], receipt: true
     )
-    puts "session: #{created.entity.id}"
+    ref = created.entity.ref
+    puts "session: #{ref.id}"
+    puts "name: #{server.session(ref).snapshot.name}"
     puts "window: #{created.window.id}"
     puts "pane: #{created.pane.id}"
   end

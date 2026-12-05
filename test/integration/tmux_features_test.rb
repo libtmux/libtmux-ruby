@@ -277,20 +277,40 @@ class TmuxFeaturesTest < Minitest::Test
     end
   end
 
-  def test_exact_tmux_3_7_refuses_colon_and_period_in_names_before_dispatch
-    with_server do |server, _fixture|
+  def test_session_names_with_colon_and_period_follow_the_daemon_release
+    with_server do |server, fixture|
       sessions = server.list_sessions.map(&:id)
+      names = %w[item.v2 item:v2]
       if exact_release?(server, 3, 7)
-        ["dotted.name", "colon:name"].each do |name|
+        names.each do |name|
           error = assert_raises(LibTmux::UnsupportedFeatureError) { server.new_session(name: name, command: ["/bin/cat"]) }
           assert_equal [:not_sent, :admission], [error.delivery, error.phase]
           assert_raises(LibTmux::UnsupportedFeatureError) { server.list_sessions.first.rename(name) }
+          _, error, status = fixture.tmux("new-session", "-d", "-s", name, "/bin/cat")
+          refute status.success?
+          assert_includes error, "invalid session name: #{name}"
         end
         assert_equal sessions, server.list_sessions.map(&:id)
       else
-        assert_kind_of LibTmux::Session, server.new_session(name: "dotted.name", command: ["/bin/cat"])
+        release = LibTmux::Internal::TmuxVersion.parse(server.tmux_version)
+        if release < LibTmux::Internal::TmuxVersion.parse("3.7")
+          session = server.new_session(name: names.first, command: ["/bin/cat"])
+          assert_session_name(server, fixture, session.ref, "item_v2")
+          collision = assert_raises(LibTmux::CommandError) do
+            server.new_session(name: names.last, command: ["/bin/cat"])
+          end
+          assert_includes collision.result.stderr, "duplicate session: item_v2"
+        else
+          refs = names.map do |name|
+            session = server.new_session(name: name, command: ["/bin/cat"])
+            assert_session_name(server, fixture, session.ref, name)
+            session.ref
+          end
+          refute_equal refs.first, refs.last
+        end
       end
-      assert_kind_of LibTmux::Session, server.new_session(name: "plain-name", command: ["/bin/cat"])
+      plain = server.new_session(name: "plain-name", command: ["/bin/cat"])
+      assert_session_name(server, fixture, plain.ref, "plain-name")
     end
   end
 
@@ -400,6 +420,13 @@ class TmuxFeaturesTest < Minitest::Test
 
   def release_before?(server, major, minor)
     (server.__send__(:tmux_release).key.first(2) <=> [major, minor]).negative?
+  end
+
+  def assert_session_name(server, fixture, ref, name)
+    assert_equal name, server.session(ref).snapshot.name
+    output, error, status = fixture.tmux("display-message", "-p", "-t", ref.id, '#{session_name}')
+    assert status.success?, error
+    assert_equal "#{name}\n", output
   end
 
   def exact_release?(server, major, minor)

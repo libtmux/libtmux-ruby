@@ -300,6 +300,13 @@ module LibTmux
       execute_typed(["kill-server"], timeout: timeout, cancel: cancel)
     end
 
+    # Create a session and return its handle, or its creation receipt.
+    # tmux through 3.6b replaces `:` and `.` in session names with `_`, so
+    # different requests can collide. Exact 3.7 refuses both characters
+    # before dispatch. tmux 3.7a through 3.8 preserve them.
+    # Read `session.snapshot.name` for the effective name and retain
+    # `session.ref` for subsequent targeting by ID.
+    # @raise [UnsupportedFeatureError] if exact tmux 3.7 refuses punctuation
     def new_session(name:, command:, width: nil, height: nil, window_name: nil, cwd: nil, environment: {}, receipt: false, timeout: 5.0, cancel: nil)
       budget = operation_budget(timeout, cancel)
       arguments = ["new-session", "-d", "-P", "-F", creation_format(:session, receipt), "-s", literal_name(name)]

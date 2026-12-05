@@ -251,8 +251,8 @@ matching panes: 1
 ### [`Server#new_session`][server-new_session]: a session and its first window
 
 `new_session` starts a detached session that runs `command:`, an argv array.
-Ask for a receipt to read the IDs tmux assigned to the session, window and
-pane:
+Keep the session reference to target it by ID. Read the name tmux stored
+from a snapshot.
 
 <!-- example: api_new_session/main -->
 ```ruby
@@ -262,7 +262,9 @@ LibTmux::Server.start do |server|
   created = server.new_session(
     name: "work", window_name: "main", command: ["/bin/cat"], receipt: true
   )
-  puts "session: #{created.entity.id}"
+  ref = created.entity.ref
+  puts "session: #{ref.id}"
+  puts "name: #{server.session(ref).snapshot.name}"
   puts "window: #{created.window.id}"
   puts "pane: #{created.pane.id}"
 end
@@ -273,12 +275,15 @@ It prints:
 
 ```text
 session: $0
+name: work
 window: @0
 pane: %0
 ```
 
 Creation returns once tmux has assigned the IDs. It says nothing about whether
 the program started or exited cleanly.
+
+More: [Session name behavior by tmux release][behavior-creation].
 
 ### [`Session#new_window`][session-new_window]: add a window
 

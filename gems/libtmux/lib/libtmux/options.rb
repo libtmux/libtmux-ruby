@@ -150,7 +150,8 @@ module LibTmux
       unless name.is_a?(String) && name.match?(/\A[^\s\0]+\z/)
         raise ArgumentError, "option names cannot contain whitespace or NUL"
       end
-      @server.__send__(:literal_name, name)
+      # tmux expands option names as formats.
+      name.gsub("#", "##")
     end
 
     def indexed_name(name, index)
