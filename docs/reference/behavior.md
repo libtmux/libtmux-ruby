@@ -576,7 +576,11 @@ empty value remains empty bytes.
 Named buffers use explicit names and binary data. Write/read/delete/list
 perform tmux I/O without a temporary file. Read returns command bytes;
 listing returns captured native buffer metadata in its declared shape.
-Absent names are command failures, while an existing empty buffer is valid.
+Reading an absent name raises `CommandError`. `write_buffer` rejects a
+zero-byte payload with `UnsupportedFeatureError` (`phase: :admission`,
+`delivery: :not_sent`). Native `load-buffer` would report success and leave
+the buffer unchanged. Use `delete_buffer` for named removal on tmux 3.4 and
+newer.
 The binding owns the command client, not the buffer's future lifetime.
 
 ## Wait channels

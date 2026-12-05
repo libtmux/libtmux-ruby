@@ -51,7 +51,14 @@ module LibTmux
       execute_typed(["wait-for", *[flag].compact, "--", channel], timeout: timeout, cancel: cancel)
     end
 
+    # Load binary data into a named paste buffer, replacing any existing bytes.
+    # Use {#delete_buffer} for removal on tmux 3.4 and newer.
+    # @raise [UnsupportedFeatureError] if data has zero bytes
     def write_buffer(name:, data:, timeout: 5.0, cancel: nil)
+      if data.is_a?(String) && data.empty?
+        raise UnsupportedFeatureError.new("tmux cannot write a zero-byte buffer", phase: :admission)
+      end
+
       execute_typed(["load-buffer", "-b", name, "--", "-"], input: data, timeout: timeout, cancel: cancel)
     end
 
