@@ -38,6 +38,8 @@ at one version, so a release has a section in each changelog.
   `scripts/release-ci restore`, with a test, and the commit check is
   `scripts/release-ci check COMMIT`. The contributor guide names the `justfile`
   clean recipes. (#115)
+- The MCP protocol example reads complete replies, identifies which request
+  timed out and closes its CLI subprocess when finished. (#189)
 - The tmuxp catalog tests compare each file the loader accepts with a
   structure written by hand from what tmuxp documents, and build it on a
   private tmux to compare the session, window and pane tree. The tests list
