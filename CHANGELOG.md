@@ -62,6 +62,9 @@ at one version, so a release has a section in each changelog.
 - The root README shows how to split a pane, send keys, capture the screen and
   resize a pane and its window. `Pane#split`, `Pane#resize` and
   `Window#resize` have an API example, which the docs site shows on each page.
+- Ruby examples show how to move a window, check a layout and read a job’s
+  exit status. The interactive quick start and job-exit example require
+  tmux 3.6 or newer. (#171)
 
 ## 0.1.2 (2026-11-04)
 
