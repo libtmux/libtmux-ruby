@@ -110,6 +110,11 @@ closure from the installed bundle, then installs the project gems into
 temporary gem homes and imports them outside the checkout. It uses no
 network and preserves the host gem installation.
 
+When a test fails, copy the command after `Replay:` and run it from the
+checkout root with the same bundle setup. The command uses the reported Ruby,
+tmux selector and seed in a fresh sandbox. To investigate order-dependent
+failures, rerun the suite with that seed.
+
 Build distributable artifacts locally:
 
 ```console
