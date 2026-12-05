@@ -17,6 +17,7 @@ module LibTmux
     attr_reader entity: Symbol?
     attr_reader path: String?
     attr_reader expected: String?
+    attr_reader text: String?
     def initialize: (String, ?delivery: Symbol, ?phase: Symbol?, ?pid: Integer?, ?cleanup_errors: Array[String], ?entity: Symbol?, ?path: String?, ?expected: String?) -> void
   end
   class InvalidFilterError < Error
@@ -49,6 +50,11 @@ module LibTmux
   class OutcomeUnknown < Error
   end
   class ClosedError < Error
+  end
+  class PaneDied < Error
+    private def self.new: (*untyped) -> instance
+    attr_reader text: String
+    attr_reader reason: :pane_exited | :pane_gone | :server_gone
   end
   class CommandError < Error
     attr_reader result: CommandResult?
@@ -137,6 +143,17 @@ module LibTmux
     def capture: (?start: Integer | String | nil, ?finish: Integer | String | nil, ?join: bool, ?escapes: bool, ?escape_bytes: bool, ?preserve_trailing: bool, ?trim_trailing: bool, ?alternate: bool, ?mode_screen: bool, ?pending: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def send_text: (String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def send_keys: (*String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def wait_for_text: (String, ?interval: Numeric, ?timeout: Numeric, ?cancel: untyped) -> TextWait::Result
+  end
+
+  module TextWait
+    class Result < Data
+      private def self.new: (*untyped, **untyped) -> instance
+      private def self.[]: (*untyped, **untyped) -> instance
+      def self.members: () -> Array[Symbol]
+      attr_reader text: String
+      attr_reader matched_at_entry: bool
+    end
   end
 
   module Support

@@ -426,6 +426,38 @@ Refusal: LibTmux::UnsupportedFeatureError
 
 More: [Support queries, workarounds and snapshot limits][behavior-capabilities].
 
+### [`Pane#wait_for_text`][pane-wait_for_text]: wait for a program reply
+
+Choose a reply that differs from the input. tmux can echo what you type.
+
+<!-- example: api_text_wait/main -->
+```ruby
+require "libtmux"
+
+program = <<~'RUBY'
+  STDOUT.sync = true
+  puts "Reply from the fixture" if gets&.chomp == "green"
+  STDIN.read
+RUBY
+
+LibTmux::Server.start do |server|
+  pane = server.new_session(name: "reply", command: [Gem.ruby, "-e", program],
+    receipt: true).pane
+  pane.send_text("green")
+  pane.send_keys("Enter")
+
+  reply = "Reply from the fixture"
+  result = pane.wait_for_text(reply)
+  puts result.text.lines(chomp: true).map(&:rstrip).find { |line| line == reply }
+end
+```
+<!-- /example -->
+
+It prints `Reply from the fixture`. The wait searches the visible screen and
+includes output printed by the native `after-capture-pane` hook.
+
+More: [Pane text waits][behavior-text-waits].
+
 ## Use the tmux server you already run
 
 ### [`Server.new`][server-new]: borrow a daemon
@@ -906,6 +938,7 @@ MIT. See [LICENSE](LICENSE).
 [async-scope-map]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-scope-map/
 [behavior-cancellation]: ../../docs/reference/behavior.md#cancellation-tokens
 [behavior-capture]: ../../docs/reference/behavior.md#pane-input-and-capture
+[behavior-text-waits]: ../../docs/reference/behavior.md#pane-text-waits
 [behavior-control]: ../../docs/reference/behavior.md#control-connections
 [behavior-control-flow]: ../../docs/reference/behavior.md#control-flow
 [behavior-creation]: ../../docs/reference/behavior.md#creation
@@ -943,6 +976,7 @@ MIT. See [LICENSE](LICENSE).
 [optionvalue-as]: https://libtmux.org/en/ruby/latest/reference/libtmux-optionvalue-as/
 [pane]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-14z6/
 [pane-capture]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-capture/
+[pane-wait_for_text]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-wait_for_text/
 [pane-send_keys]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_keys/
 [pane-send_text]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_text/
 [pane-split]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-split/

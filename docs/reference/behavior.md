@@ -553,6 +553,29 @@ are explicit. `only_if_closed` follows native `pipe-pane -o` toggle behavior:
 when a pipe already exists, it is closed and no replacement starts. The
 command result establishes tmux dispatch, not completion of the piped program.
 
+## Pane text waits
+
+`Pane#wait_for_text` searches the visible screen for a nonempty String.
+It joins wrapped rows and decodes UTF-8 the same way as `capture(join: true).text`.
+The first capture is immediate. If it matches, the result has
+`matched_at_entry: true`. Otherwise the default polling interval is 0.1 seconds
+and the default timeout is five seconds. The result's `text` is the matching
+screen. Scrollback is outside the search.
+
+Use a distinct reply from the program as the needle. The screen includes
+terminal input echo. tmux runs `after-capture-pane` on each capture, and text
+printed by that hook is part of the read.
+
+A complete capture can match even when the pane ends during the read.
+Without a match, `PaneDied#reason` reports `:pane_exited` when tmux retains
+an exited pane, `:pane_gone` when the pane was removed, or `:server_gone`
+when the server stops. `PaneDied`, `DeadlineExceeded` and `Cancelled` carry
+the latest complete capture in `text`, or an empty string before the first
+capture. Other operations leave that field `nil`. The timeout bounds all
+reads and pauses. Cancellation wakes a pause, and waits on an Async-owned
+pane yield to other tasks. A capture exceeding the process output limit
+raises `CapacityError`.
+
 ## Copy mode
 
 `copy_mode` enters or changes native pane copy mode; scrolling, mouse drag,

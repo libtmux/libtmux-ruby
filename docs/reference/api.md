@@ -130,6 +130,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::Cancelled` | [Errors](behavior.md#errors) |
 
 ## LibTmux::Capabilities
@@ -204,6 +205,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::CapacityError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::CapturedRecord
@@ -261,6 +263,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::ClosedError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::CommandError
@@ -274,8 +277,9 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
-| [#result](../../gems/libtmux/lib/libtmux/errors.rb#L47) | `::LibTmux::CommandResult?` | [Errors](behavior.md#errors) |
-| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L49) | `::LibTmux::CommandError` | [Errors](behavior.md#errors) |
+| [#result](../../gems/libtmux/lib/libtmux/errors.rb#L66) | `::LibTmux::CommandResult?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
+| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L68) | `::LibTmux::CommandError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::CommandResult
 
@@ -363,6 +367,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::DeadlineExceeded` | [Errors](behavior.md#errors) |
 
 ## LibTmux::Endpoint
@@ -420,6 +425,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::Error` | [Errors](behavior.md#errors) |
 
 ## LibTmux::FieldDecodeError
@@ -433,6 +439,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::FieldDecodeError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::FilterExpr
@@ -509,6 +516,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::IncompleteSnapshotError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::InconsistentSnapshotError
@@ -522,6 +530,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::InconsistentSnapshotError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::InvalidFilterError
@@ -535,7 +544,8 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
-| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L26) | `::LibTmux::InvalidFilterError` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
+| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L31) | `::LibTmux::InvalidFilterError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::MCP::Application
 
@@ -580,6 +590,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::MultipleMatchesError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::NoMatchError
@@ -593,6 +604,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::NoMatchError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::OptionValue
@@ -627,6 +639,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::OutcomeUnknown` | [Errors](behavior.md#errors) |
 
 ## LibTmux::Pane
@@ -660,6 +673,21 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L74) | `::LibTmux::PaneSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
 | [#split](../../gems/libtmux/lib/libtmux/entity.rb#L345) | `::LibTmux::Pane` | [Creation](behavior.md#creation) |
 | [#swap](../../gems/libtmux/lib/libtmux/operations.rb#L343) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
+| [#wait_for_text](../../gems/libtmux/lib/libtmux/text_wait.rb#L22) | `::LibTmux::TextWait::Result` | [Pane text waits](behavior.md#pane-text-waits) |
+
+## LibTmux::PaneDied
+
+| Method | Declared return | Contract |
+| --- | --- | --- |
+| [#cleanup_errors](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Array[::String]` | [Errors](behavior.md#errors) |
+| [#delivery](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol` | [Errors](behavior.md#errors) |
+| [#entity](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
+| [#expected](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
+| [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
+| [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
+| [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#reason](../../gems/libtmux/lib/libtmux/errors.rb#L53) | `:pane_exited \| :pane_gone \| :server_gone` | [Pane text waits](behavior.md#pane-text-waits) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String` | [Errors](behavior.md#errors) |
 
 ## LibTmux::PaneSnapshot
 
@@ -705,6 +733,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::ProtocolError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::Selection
@@ -857,6 +886,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
 | [#sequence](../../gems/libtmux/lib/libtmux/control.rb#L78) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/control.rb#L80) | `::LibTmux::SubscriptionOverflow` | [Errors](behavior.md#errors) |
 
 ## LibTmux::Support
@@ -884,6 +914,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::TargetNotFoundError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::TerminalResult
@@ -897,6 +928,15 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#status](../../gems/libtmux/lib/libtmux/terminal.rb#L11) | `::Process::Status` | [Command evidence](behavior.md#command-evidence) |
 | [#success?](../../gems/libtmux/lib/libtmux/terminal.rb#L19) | `bool` | [Command evidence](behavior.md#command-evidence) |
 
+## LibTmux::TextWait::Result
+
+| Method | Declared return | Contract |
+| --- | --- | --- |
+| [#matched_at_entry](../../gems/libtmux/lib/libtmux/text_wait.rb#L10) | `bool` | [Pane text waits](behavior.md#pane-text-waits) |
+| [#text](../../gems/libtmux/lib/libtmux/text_wait.rb#L10) | `::String` | [Pane text waits](behavior.md#pane-text-waits) |
+| [.inspect](../../gems/libtmux/lib/libtmux/text_wait.rb#L10) | `::String` | [Pane text waits](behavior.md#pane-text-waits) |
+| [.members](../../gems/libtmux/lib/libtmux/text_wait.rb#L10) | `::Array[::Symbol]` | [Pane text waits](behavior.md#pane-text-waits) |
+
 ## LibTmux::TransportError
 
 | Method | Declared return | Contract |
@@ -908,6 +948,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::TransportError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::UnsupportedFeatureError
@@ -921,6 +962,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::UnsupportedFeatureError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::Window
@@ -1045,6 +1087,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
 | [#result](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L43) | `::LibTmux::Workspace::ApplyResult` | [Workspace results](behavior.md#workspace-results) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux-workspace/lib/libtmux/workspace/apply.rb#L45) | `::LibTmux::Workspace::ApplyError` | [Workspace results](behavior.md#workspace-results) |
 
 ## LibTmux::Workspace::ApplyResult
@@ -1093,6 +1136,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux-workspace/lib/libtmux/workspace.rb#L17) | `::LibTmux::Workspace::ConfigError` | [Workspace parsing](behavior.md#workspace-parsing) |
 
 ## LibTmux::Workspace::ConflictError
@@ -1106,6 +1150,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
+| [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::Workspace::ConflictError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::Workspace::Plan
