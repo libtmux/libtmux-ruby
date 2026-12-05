@@ -77,6 +77,21 @@ class StartupTest < Minitest::Test
     refute File.exist?(File.dirname(owned_path))
   end
 
+  def test_global_listings_on_an_empty_and_a_populated_daemon
+    LibTmux::Server.start do |server|
+      [server.list_sessions, server.list_windows, server.list_panes].each do |handles|
+        assert_empty handles
+        assert_predicate handles, :frozen?
+      end
+
+      created = server.new_session(name: "listing", command: ["cat"], receipt: true)
+      assert_equal [created.window], server.list_windows
+      assert_equal [created.pane], server.list_panes
+      created.entity.kill
+      assert_raises(LibTmux::CommandError) { created.entity.list_windows }
+    end
+  end
+
   def test_block_failure_and_pre_cancel_leave_no_owned_daemon_or_directory
     failure = RuntimeError.new("caller failure")
     path = pid = nil
