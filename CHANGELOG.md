@@ -28,10 +28,11 @@ at one version, so a release has a section in each changelog.
   the refusal test that the `unsupported` job chose in shell, and
   `rake release:dry_run` with no tag rehearses the checkout's version. Tests
   that stood in for tmux with `#!/bin/sh` scripts now use Ruby programs.
-- CI builds every tmux and runs every `apt-get` through the shared
-  `libtmux/.github` build-tmux and apt-get actions, so `scripts/build-tmux` and
-  `scripts/apt-get.sh` are gone, and `scripts/ci-matrix.json` no longer repeats
-  the release checksums. The release workflow's retry step is now
+- Contributors can install the same tmux releases locally with
+  `libtmux/mise-tmux` that Linux CI selects with `libtmux/setup-tmux`. (#168)
+- The repository retired `scripts/build-tmux` and `scripts/apt-get.sh` when
+  the workflows adopted shared installers. `scripts/ci-matrix.json` no longer
+  repeats the release checksums. The release workflow's retry step is now
   `scripts/release-ci restore`, with a test, and the commit check is
   `scripts/release-ci check COMMIT`. The contributor guide names the `justfile`
   clean recipes. (#115)

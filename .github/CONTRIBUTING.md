@@ -33,6 +33,18 @@ Install the pinned tool with mise:
 $ mise install
 ```
 
+To install local tmux matrix releases (`3.0a` onward, `preview`, or git refs)
+on Linux or macOS with mise, add
+[libtmux/mise-tmux](https://github.com/libtmux/mise-tmux) (`v0.1.0`):
+
+```console
+$ mise plugins install tmux https://github.com/libtmux/mise-tmux#v0.1.0
+```
+
+```console
+$ mise install tmux@3.3a tmux@3.8
+```
+
 Keep development dependencies in the ignored local bundle directory:
 
 ```console
@@ -306,11 +318,11 @@ development build, is built from source at the commit it names and runs the
 outer suite on the newest Ruby, or on the Rubies that `ruby` names. The `os`
 input picks the Ubuntu image.
 
-Every tmux build, release or source, comes from the shared
-[build-tmux action](https://github.com/libtmux/.github/tree/30f81842b1e639ea4e25f93f1f2543504178e228/actions/build-tmux)
-in libtmux/.github, pinned to a full commit. It checks a release against its
-pinned SHA-256, caches the build and installs its own dependencies. Every
-`apt-get` call goes through the shared
+Every tmux build, release or source, comes from
+[libtmux/setup-tmux](https://github.com/libtmux/setup-tmux) (`v0.1.0`), pinned
+to a full commit. It verifies each release against its pinned SHA-256, caches
+the install and supplies build dependencies when compiling from source. The
+Ruby workflows run their own `apt-get` steps through the shared
 [apt-get action](https://github.com/libtmux/.github/tree/30f81842b1e639ea4e25f93f1f2543504178e228/actions/apt-get),
 which `test/unit/workflow_apt_test.rb` enforces.
 
