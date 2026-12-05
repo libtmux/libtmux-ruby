@@ -22,10 +22,10 @@ files = (Dir["test/integration/**/*_test.rb", "scripts/*/tests/integration/**/*_
 counts = Hash.new { |hash, name| hash[name] = {"runs" => 0, "failures" => 0, "slowest" => 0.0} }
 failed_runs = 0
 repeat.times do |index|
-  out, status = Open3.capture2e(Gem.ruby, "-Itest", "-rsupport/sandbox", "-rsupport/replay",
+  out, diagnostics, status = Open3.capture3(Gem.ruby, "-Itest", "-rsupport/sandbox", "-rsupport/replay",
     "-e", "ARGV.shift(#{files.length}).each { |file| require File.expand_path(file) }",
     *files, "--verbose", "--seed", (index + 1).to_s)
-  File.write(File.join(output, "run-#{index + 1}.log"), out)
+  File.write(File.join(output, "run-#{index + 1}.log"), out + diagnostics)
   seen = 0
   out.each_line do |line|
     next unless (match = line.match(/\A(\S+#\S+) = ([\d.]+) s = ([.FES])\s*\z/))
@@ -35,7 +35,10 @@ repeat.times do |index|
     counts[match[1]]["failures"] += 1 if %w[F E].include?(match[3])
     counts[match[1]]["slowest"] = [counts[match[1]]["slowest"], match[2].to_f].max
   end
-  abort "run #{index + 1} reported no tests" if seen.zero?
+  reported = out[/^(\d+) runs?, \d+ assertions?,/, 1]&.to_i
+  unless seen.positive? && seen == reported
+    abort "run #{index + 1} recorded #{seen} of #{reported || "an unknown number of"} tests"
+  end
   failed_runs += 1 unless status.success?
   warn "run #{index + 1}/#{repeat}: #{status.success? ? "passed" : "failed"}"
 end
