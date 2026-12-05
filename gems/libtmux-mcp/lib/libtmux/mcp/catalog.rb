@@ -271,7 +271,7 @@ module LibTmux
         elsif name == "tmux_capabilities"
           "Discover the fixed endpoint, server binding, enabled tools, criteria schema and limits. Acquires metadata; starts no daemon."
         else
-          "Capture ordered metadata and evaluate Ruby criteria locally. Pages retain one immutable capture; expired cursors require a new query. Limit defaults to 50 records, maximum 200."
+          "Capture ordered metadata. Provide entity with optional criteria and limit for a new query, or cursor alone to continue a capture. Limit defaults to 50 records, maximum 200. Expired cursors require a new query."
         end
       end
     end

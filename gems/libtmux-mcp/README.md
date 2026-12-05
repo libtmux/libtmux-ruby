@@ -178,7 +178,9 @@ cleanup through actual pipes, including the installed executable.
 
 ### [`tmux_snapshot`][tool-tmux_snapshot]: the layout, in pages
 
-- Pages come from one immutable capture, and a cursor continues that capture.
+- Provide `entity` for a new capture, with optional `criteria` and `limit`.
+  To continue that capture, pass `cursor` alone.
+- An `invalid_input` error names the failed field or request rule.
 - An expired, evicted or foreign cursor returns an error. The server never
   substitutes a fresh listing.
 

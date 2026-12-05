@@ -124,12 +124,19 @@ module LibTmux
 
         begin
           tool = @by_name.fetch(name)
-          tool.input_schema_value
+          input_schema = tool.input_schema_value
           tool.output_schema_value
-          wire = JSON.generate(arguments)
-          raise CapacityError.new("MCP input exceeds its byte limit", phase: :admission) if wire.bytesize > 1 << 20
-          arguments = JSON.parse(wire, max_nesting: 68, allow_nan: false, allow_duplicate_key: false)
-          tool.input_schema_value.validate_arguments(arguments)
+          begin
+            wire = JSON.generate(arguments)
+            raise CapacityError.new("MCP input exceeds its byte limit", phase: :admission) if wire.bytesize > 1 << 20
+            arguments = JSON.parse(wire, max_nesting: 68, allow_nan: false, allow_duplicate_key: false)
+            input_schema.validate_arguments(arguments)
+          rescue ::MCP::Tool::InputSchema::ValidationError
+            message = tool.invalid_arguments_message(arguments).byteslice(0, 256).scrub("")
+            return failure_response("invalid_input", message)
+          rescue JSON::JSONError
+            return failure_response("invalid_input", "Arguments must be valid JSON within the nesting limit.")
+          end
           token = Internal::Cancellation.new
           @calls[token] = ::Async::Task.current
           callback = cancellation&.on_cancel { token.cancel }
@@ -153,17 +160,19 @@ module LibTmux
         ensure
           finish_request(token, cancellation, callback, primary: $!)
         end
-      rescue ::MCP::Tool::InputSchema::ValidationError, JSON::JSONError, ArgumentError
-        failure_response("invalid_input", "Input does not match the operation schema.")
       rescue CursorError, Observation::StaleCursor
         failure_response("stale_cursor", "The cursor is unknown, expired, or outside its captured result.")
-      rescue LibTmux::Error, SystemCallError, IOError => error
+      rescue LibTmux::Error, SystemCallError, IOError, ArgumentError, JSON::JSONError, ::MCP::Tool::OutputSchema::ValidationError => error
         code = {InvalidFilterError => "invalid_filter", FieldDecodeError => "decode_error",
           IncompleteSnapshotError => "incomplete_snapshot", Cancelled => "cancelled",
           DeadlineExceeded => "deadline", CapacityError => "capacity", TargetNotFoundError => "stale_target",
           CommandError => "command_failed", UnsupportedFeatureError => "unsupported", ClosedError => "closed",
           Observation::LostObservation => "observation_lost", Observation::PaneDied => "pane_died"}.fetch(error.class, "transport_error")
-        delivery = error.respond_to?(:delivery) ? (mutation ? mutation.delivery(error) : error.delivery) : :possibly_sent
+        delivery = if error.respond_to?(:delivery)
+          mutation ? mutation.delivery(error) : error.delivery
+        else
+          token ? :possibly_sent : :not_sent
+        end
         delivery = :observed if result
         effects = if name == "tmux_run"
           receipt = result && result["authorization"] || (error.run_receipt if error.respond_to?(:run_receipt))
