@@ -36,6 +36,78 @@ beside the core under [Packages](#packages).
 
 ## Quick start
 
+Drive a small Ruby CLI in a tmux pane. Wait for its prompt with
+[`capture`][pane-capture], type `Ada` with [`send_text`][pane-send_text], and
+press Enter with [`send_keys`][pane-send_keys].
+
+<!-- example: api_capture/main -->
+```ruby
+require "libtmux"
+require "rbconfig"
+
+def wait_until(message)
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+  loop do
+    remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    raise message unless remaining.positive?
+    result = yield remaining
+    return result if result
+
+    sleep [0.02, remaining].min
+  end
+end
+
+command = [RbConfig.ruby, "-e", <<~'RUBY']
+  $stdout.sync = true
+  puts "What is your name?"
+  name = STDIN.gets or exit 1
+  puts "Hello, #{name.chomp}!"
+RUBY
+
+LibTmux::Server.start do |server|
+  server.options(scope: :window).set("remain-on-exit", true)
+  pane = server.new_session(
+    name: "greeting", command: command, receipt: true
+  ).pane
+
+  wait_until("CLI did not prompt for a name") do |remaining|
+    lines = pane.capture(timeout: remaining).text.lines(chomp: true)
+    lines.include?("What is your name?")
+  end
+  pane.send_text("Ada")
+  pane.send_keys("Enter")
+
+  status = wait_until("CLI did not report an exit status") do |remaining|
+    state = pane.snapshot(timeout: remaining)
+    state.dead_status if state.dead?
+  end
+  raise "CLI exited with status #{status}" unless status == 0
+
+  greeting = pane.capture(start: "-").text.lines(chomp: true).find do |line|
+    line == "Hello, Ada!"
+  end
+  raise "CLI did not greet Ada" unless greeting
+  puts greeting
+end
+```
+<!-- /example -->
+
+Save it as `capture.rb` and run it:
+
+```console
+$ ruby capture.rb
+```
+
+```text
+Hello, Ada!
+```
+
+`remain-on-exit` keeps the pane available for the final capture and exit
+status. The terminal echoes `Ada` on its own line, so the program looks for the
+full greeting. [`Server.start`][server-start] closes its private server on exit.
+
+## Create windows and panes
+
 Create a session, add a window, split it, and print each window with its panes:
 
 <!-- example: quickstart/main -->
@@ -71,9 +143,7 @@ main: %0
 logs: %1, %2
 ```
 
-[`Server.start`][server-start] gives the program a tmux server of its own, on
-its own socket with an empty configuration, and closes it when the block exits.
-It never touches a tmux you already use. Pane commands take argument arrays.
+Pane commands take argument arrays.
 
 ## Drive a pane
 

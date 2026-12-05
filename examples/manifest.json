@@ -169,10 +169,11 @@
         "symbols": [
           "LibTmux::Pane#send_text",
           "LibTmux::Pane#send_keys",
-          "LibTmux::Pane#capture"
+          "LibTmux::Pane#capture",
+          "LibTmux::CommandResult#text"
         ],
-        "description": "Send a command to a shell, poll the pane until its output line appears, then capture it. Match a whole output line so the echoed command cannot satisfy the check.",
-        "output": "libtmux capture ready\n"
+        "description": "Wait for a CLI prompt, send a reply, and verify the greeting and exit status.",
+        "output": "Hello, Ada!\n"
       }
     },
     {
