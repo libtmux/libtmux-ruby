@@ -62,9 +62,10 @@ class TypesAuditTest < Minitest::Test
   end
 
   def test_an_export_without_a_declaration_fails
-    error = assert_raises(PublicAPI::Error) do
-      planted("module LibTmux; class AuditProbeBare; end; end", "") { |api| api.audit! }
-    end
+    error =
+      assert_raises(PublicAPI::Error) do
+        planted("module LibTmux; class AuditProbeBare; end; end", "") { |api| api.audit! }
+      end
     assert_equal "missing RBS declaration: LibTmux::AuditProbeBare", error.message
   end
 
@@ -72,7 +73,9 @@ class TypesAuditTest < Minitest::Test
 
   # The lines `audit!` raises for the planted classes.
   def audit_errors(ruby, rbs)
-    planted(ruby, rbs) { |api| assert_raises(PublicAPI::Error) { api.audit! } }.message.lines(chomp: true)
+    planted(ruby, rbs) { |api| assert_raises(PublicAPI::Error) { api.audit! } }.message.lines(
+      chomp: true
+    )
   end
 
   # Defines the Ruby source inside LibTmux, declares the RBS beside the

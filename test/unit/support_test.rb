@@ -11,7 +11,10 @@ class SupportTest < Minitest::Test
 
   def test_require_supported_returns_the_release_text_or_refuses
     assert_equal "3.8", LibTmux::Support.require_supported("3.8")
-    error = assert_raises(LibTmux::UnsupportedFeatureError) { LibTmux::Support::Versions.require_supported("3.3") }
+    error =
+      assert_raises(LibTmux::UnsupportedFeatureError) do
+        LibTmux::Support::Versions.require_supported("3.3")
+      end
     assert_equal :not_sent, error.delivery
     assert_match(/3\.3a or newer/, error.message)
   end

@@ -20,13 +20,25 @@ module LibTmuxTest
     ATTR = %i[attr_reader attr_accessor].freeze
     SENDERS = %i[__send__ send public_send].freeze
     # `@x += 1` is left out: it reads @x first and fails while @x is unset.
-    WRITES = [Prism::InstanceVariableWriteNode, Prism::InstanceVariableTargetNode, Prism::InstanceVariableOrWriteNode,
-      Prism::InstanceVariableAndWriteNode].freeze
-    READS = [Prism::InstanceVariableReadNode, Prism::InstanceVariableAndWriteNode, Prism::InstanceVariableOperatorWriteNode].freeze
+    WRITES = [
+      Prism::InstanceVariableWriteNode,
+      Prism::InstanceVariableTargetNode,
+      Prism::InstanceVariableOrWriteNode,
+      Prism::InstanceVariableAndWriteNode
+    ].freeze
+    READS = [
+      Prism::InstanceVariableReadNode,
+      Prism::InstanceVariableAndWriteNode,
+      Prism::InstanceVariableOperatorWriteNode
+    ].freeze
     # Calls that block the calling thread or start a process outside the
     # scheduler-owned executor.
-    BLOCKING_CALLS = {Process: %i[spawn fork exec wait waitpid wait2 waitall detach], IO: %i[popen select],
-      Thread: %i[new start fork], Kernel: %i[spawn system fork exec]}.freeze
+    BLOCKING_CALLS = {
+      Process: %i[spawn fork exec wait waitpid wait2 waitall detach],
+      IO: %i[popen select],
+      Thread: %i[new start fork],
+      Kernel: %i[spawn system fork exec]
+    }.freeze
     BLOCKING_SELF_CALLS = %i[spawn system fork exec].freeze
     CLASS_BUILDERS = %w[new open start allocate].freeze
     BLOCKING_CONSTANTS = %i[ProcessExecutor Open3 PTY].freeze
@@ -75,16 +87,23 @@ module LibTmuxTest
     def facade_writes
       walk(:initialize, only_core: false)
       owners = [@klass]
-      owners.concat(@klass.ancestors.drop(1).select { |mod| core?(mod) }) if @seen.include?(@klass.superclass.instance_method(:initialize))
+      if @seen.include?(@klass.superclass.instance_method(:initialize))
+        owners.concat(@klass.ancestors.drop(1).select { |mod| core?(mod) })
+      end
       owners.each do |owner|
         (owner.instance_methods(false) + owner.private_instance_methods(false)).each do |name|
           node = definition(owner.instance_method(name))
-          each_node(node) { |child| @writes << child.name if WRITES.any? { |kind| child.is_a?(kind) } } if node.is_a?(Prism::Node)
+          if node.is_a?(Prism::Node)
+            each_node(node) do |child|
+              @writes << child.name if WRITES.any? { |kind| child.is_a?(kind) }
+            end
+          end
         end
       end
       file = @klass.instance_method(:initialize).source_location.first
       each_node(parse(file)) do |child|
-        symbol = child.arguments&.arguments&.first if child.is_a?(Prism::CallNode) && child.name == :instance_variable_set
+        symbol = child.arguments&.arguments&.first if child.is_a?(Prism::CallNode) &&
+          child.name == :instance_variable_set
         @writes << symbol.unescaped.to_sym if symbol.is_a?(Prism::SymbolNode)
       end
       @writes
@@ -99,7 +118,8 @@ module LibTmuxTest
       node.compact_child_nodes.each { |child| each_node(child, &block) }
     end
 
-    def core?(mod) = mod.name.to_s.start_with?("LibTmux::") && !mod.name.start_with?("LibTmux::Async::")
+    def core?(mod) =
+      mod.name.to_s.start_with?("LibTmux::") && !mod.name.start_with?("LibTmux::Async::")
 
     # LibTmux code, or an anonymous class or module (as in this helper's own tests).
     def libtmux?(mod) = mod.name.nil? || mod.name.start_with?("LibTmux")
@@ -110,13 +130,21 @@ module LibTmuxTest
       return unless file && File.file?(file)
 
       tree = parse(file)
-      find(tree) { |n| n.is_a?(Prism::DefNode) && n.location.start_line == line && n.name == method.original_name } ||
-        attr_ivar(tree, method, line)
+      find(tree) do |n|
+        n.is_a?(Prism::DefNode) && n.location.start_line == line && n.name == method.original_name
+      end || attr_ivar(tree, method, line)
     end
 
     def attr_ivar(tree, method, line)
-      call = find(tree) { |n| n.is_a?(Prism::CallNode) && ATTR.include?(n.name) && n.location.start_line == line }
-      :"@#{method.original_name}" if call&.arguments&.arguments&.any? { |a| a.respond_to?(:unescaped) && a.unescaped.to_sym == method.original_name }
+      call =
+        find(tree) do |n|
+          n.is_a?(Prism::CallNode) && ATTR.include?(n.name) && n.location.start_line == line
+        end
+      if call&.arguments&.arguments&.any? { |a|
+           a.respond_to?(:unescaped) && a.unescaped.to_sym == method.original_name
+         }
+        :"@#{method.original_name}"
+      end
     end
 
     def find(node, &block)
@@ -135,9 +163,13 @@ module LibTmuxTest
         guarded << child.name if WRITES.any? { |kind| child.is_a?(kind) }
         case child
         when Prism::DefinedNode
-          each_node(child) { |inner| guarded << inner.name if inner.is_a?(Prism::InstanceVariableReadNode) }
+          each_node(child) do |inner|
+            guarded << inner.name if inner.is_a?(Prism::InstanceVariableReadNode)
+          end
         when Prism::CallNode
-          guarded << child.receiver.name if child.safe_navigation? && child.receiver.is_a?(Prism::InstanceVariableReadNode)
+          if child.safe_navigation? && child.receiver.is_a?(Prism::InstanceVariableReadNode)
+            guarded << child.receiver.name
+          end
           argument = child.arguments&.arguments&.first
           if child.name == :instance_variable_defined? && argument.is_a?(Prism::SymbolNode)
             guarded << argument.unescaped.to_sym
@@ -148,18 +180,27 @@ module LibTmuxTest
     end
 
     def visit(node, home, method_name, only_core, path)
-      if READS.any? { |kind| node.is_a?(kind) } && !@guarded.include?(node.name) && !@handed.include?(node.object_id)
+      if READS.any? { |kind| node.is_a?(kind) } && !@guarded.include?(node.name) &&
+           !@handed.include?(node.object_id)
         @reads[node.name] ||= path
       end
       @writes << node.name if WRITES.any? { |kind| node.is_a?(kind) }
       case node
-      when Prism::CallNode then call(node, only_core, path)
+      when Prism::CallNode
+        call(node, only_core, path)
       when Prism::ConstantReadNode, Prism::ConstantPathNode
         @hazards["calls #{node.name}"] ||= path if BLOCKING_CONSTANTS.include?(node.name)
-      when Prism::XStringNode, Prism::InterpolatedXStringNode then @hazards["runs a backtick command"] ||= path
+      when Prism::XStringNode, Prism::InterpolatedXStringNode
+        @hazards["runs a backtick command"] ||= path
       when Prism::SuperNode, Prism::ForwardingSuperNode
-        parent = @klass.ancestors.drop_while { |a| a != home }.drop(1)
-          .find { |a| a.method_defined?(method_name, false) || a.private_method_defined?(method_name, false) }
+        parent =
+          @klass
+            .ancestors
+            .drop_while { |a| a != home }
+            .drop(1)
+            .find do |a|
+              a.method_defined?(method_name, false) || a.private_method_defined?(method_name, false)
+            end
         walk(method_name, only_core: only_core, owner: parent, path: path) if parent
       end
       node.compact_child_nodes.each { |child| visit(child, home, method_name, only_core, path) }
@@ -167,7 +208,8 @@ module LibTmuxTest
 
     def call(node, only_core, path)
       receiver = node.receiver
-      constant = receiver.name if receiver.is_a?(Prism::ConstantReadNode) || receiver.is_a?(Prism::ConstantPathNode)
+      constant = receiver.name if receiver.is_a?(Prism::ConstantReadNode) ||
+        receiver.is_a?(Prism::ConstantPathNode)
       if constant && BLOCKING_CALLS.fetch(constant, []).include?(node.name)
         @hazards["calls #{constant}.#{node.name}"] ||= path
       elsif self_receiver?(node) && BLOCKING_SELF_CALLS.include?(node.name)
@@ -178,11 +220,15 @@ module LibTmuxTest
       return unless self_receiver?(node)
 
       if overridden?(node.name)
-        node.arguments&.arguments&.each { |argument| @handed << argument.object_id if argument.is_a?(Prism::InstanceVariableReadNode) }
+        node.arguments&.arguments&.each do |argument|
+          @handed << argument.object_id if argument.is_a?(Prism::InstanceVariableReadNode)
+        end
       end
       if SENDERS.include?(node.name)
         target = node.arguments&.arguments&.first
-        walk(target.unescaped.to_sym, only_core: only_core, path: path) if target.is_a?(Prism::SymbolNode)
+        if target.is_a?(Prism::SymbolNode)
+          walk(target.unescaped.to_sym, only_core: only_core, path: path)
+        end
       else
         walk(node.name, only_core: only_core, path: path)
       end
@@ -204,11 +250,16 @@ module LibTmuxTest
     # constructor. Returns the builder name, or nil.
     def class_builder(node)
       receiver = node.receiver
-      return unless receiver.is_a?(Prism::CallNode) && receiver.name == :class && self_receiver?(receiver)
+      unless receiver.is_a?(Prism::CallNode) && receiver.name == :class && self_receiver?(receiver)
+        return
+      end
       return node.name.to_s if CLASS_BUILDERS.include?(node.name.to_s)
 
       target = node.arguments&.arguments&.first
-      target.unescaped if SENDERS.include?(node.name) && target.is_a?(Prism::SymbolNode) && CLASS_BUILDERS.include?(target.unescaped)
+      if SENDERS.include?(node.name) && target.is_a?(Prism::SymbolNode) &&
+           CLASS_BUILDERS.include?(target.unescaped)
+        target.unescaped
+      end
     end
   end
 end

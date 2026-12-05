@@ -99,7 +99,11 @@ A client that reads a JSON configuration, such as Claude Desktop's
   "mcpServers": {
     "tmux": {
       "command": "libtmux-mcp",
-      "args": ["--socket-name", "agent", "--start-session", "work", "--endpoint", "dev"]
+      "args": [
+        "--socket-name", "agent",
+        "--start-session", "work",
+        "--endpoint", "dev"
+      ]
     }
   }
 }
@@ -321,11 +325,21 @@ boundaries.
 
 <!-- example: mcp_protocol/main -->
 ```ruby
-application = LibTmux::MCP::Application.new(server: scope.server, endpoint_name: "example")
+application =
+  LibTmux::MCP::Application.new(
+    server: scope.server,
+    endpoint_name: "example"
+  )
 sdk = application.sdk_server
 input, client_input = IO.pipe
 client_output, output = IO.pipe
-transport = LibTmux::MCP::StdioTransport.new(server: sdk, parent: parent, input: input, output: output)
+transport =
+  LibTmux::MCP::StdioTransport.new(
+    server: sdk,
+    parent: parent,
+    input: input,
+    output: output
+  )
 runner = parent.async { transport.run }
 ```
 <!-- /example -->

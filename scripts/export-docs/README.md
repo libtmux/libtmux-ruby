@@ -34,5 +34,6 @@ inventory, the package links, the example files and determinism. It builds the
 YARD registry, so `scripts/check` runs it in the packaging suite.
 
 ```console
-$ bundle exec ruby -Itest scripts/export-docs/tests/packaging/docs_export_test.rb
+$ bundle exec ruby -Itest \
+    scripts/export-docs/tests/packaging/docs_export_test.rb
 ```

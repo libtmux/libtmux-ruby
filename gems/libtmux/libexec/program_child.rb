@@ -51,6 +51,7 @@ begin
       exit if IO.select([owner], nil, nil, 0.01)
     end
   end
+
   owner.read(1) # Keep the process generation live until close or owner death.
 rescue Errno::EPIPE, Errno::ECONNRESET, Errno::EIO
   # The owner or terminal disappeared.

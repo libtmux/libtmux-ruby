@@ -13,8 +13,13 @@ require "tmpdir"
 # assertion prints the log and the child inherits the developer's environment.
 class SandboxTest < Minitest::Test
   Sandbox = LibTmuxTest::Sandbox
-  DECOYS = {"TMUX" => "/decoy/server,1,0", "TMUX_PANE" => "%9", "LIBTMUX_SOCKET" => "decoy-name",
-            "LIBTMUX_SOCKET_PATH" => "/decoy/path", "LIBTMUX_SOCKET_NAME" => "decoy-other"}.freeze
+  DECOYS = {
+    "TMUX" => "/decoy/server,1,0",
+    "TMUX_PANE" => "%9",
+    "LIBTMUX_SOCKET" => "decoy-name",
+    "LIBTMUX_SOCKET_PATH" => "/decoy/path",
+    "LIBTMUX_SOCKET_NAME" => "decoy-other"
+  }.freeze
   TESTS = File.expand_path("..", __dir__)
   RECORDER = <<~'STUB'
     File.open(ENV.fetch("FAKE_TMUX_LOG"), "a") do |log|
@@ -34,7 +39,8 @@ class SandboxTest < Minitest::Test
 
   def test_this_process_is_sandboxed
     assert_empty Sandbox.violations(ENV)
-    assert ENV.fetch("TMUX_TMPDIR") == ENV.fetch(Sandbox::MARKER), "TMUX_TMPDIR is not the marked sandbox"
+    assert ENV.fetch("TMUX_TMPDIR") == ENV.fetch(Sandbox::MARKER),
+           "TMUX_TMPDIR is not the marked sandbox"
   end
 
   def test_every_selector_is_named_without_its_value
@@ -47,20 +53,28 @@ class SandboxTest < Minitest::Test
   end
 
   def test_unrelated_variables_and_unset_selectors_stay_quiet
-    env = ENV.to_h.merge("LIBTMUX_TEST_TMUX" => "tmux", "LIBTMUX_RELEASE_DIR" => "pkg", "TMUX_VERSION" => "3.8",
-      "TMUX" => nil, "LIBTMUX_SOCKET" => nil)
+    env =
+      ENV.to_h.merge(
+        "LIBTMUX_TEST_TMUX" => "tmux",
+        "LIBTMUX_RELEASE_DIR" => "pkg",
+        "TMUX_VERSION" => "3.8",
+        "TMUX" => nil,
+        "LIBTMUX_SOCKET" => nil
+      )
     assert_empty Sandbox.violations(env)
   end
 
   def test_tmux_tmpdir_must_be_the_sandbox_of_this_run
     directory = ENV.fetch("TMUX_TMPDIR")
     marked = ->(path) { ENV.to_h.merge("TMUX_TMPDIR" => path, Sandbox::MARKER => path) }
-    [["is unset", ENV.to_h.merge("TMUX_TMPDIR" => nil)],
-     ["is not an absolute path", marked.call("relative/lt-rb-x")],
-     ["is longer than", marked.call(File.join(directory, "x" * Sandbox::MAX_BYTES))],
-     ["is not the sandbox directory of this run", ENV.to_h.merge("TMUX_TMPDIR" => "/tmp")],
-     ["is not the sandbox directory of this run", ENV.to_h.merge(Sandbox::MARKER => nil)],
-     ["missing", marked.call("#{directory}x")]].each do |expected, env|
+    [
+      ["is unset", ENV.to_h.merge("TMUX_TMPDIR" => nil)],
+      ["is not an absolute path", marked.call("relative/lt-rb-x")],
+      ["is longer than", marked.call(File.join(directory, "x" * Sandbox::MAX_BYTES))],
+      ["is not the sandbox directory of this run", ENV.to_h.merge("TMUX_TMPDIR" => "/tmp")],
+      ["is not the sandbox directory of this run", ENV.to_h.merge(Sandbox::MARKER => nil)],
+      ["missing", marked.call("#{directory}x")]
+    ].each do |expected, env|
       found = Sandbox.violations(env)
       assert_equal 1, found.length, expected
       assert_includes found.first, expected
@@ -69,11 +83,13 @@ class SandboxTest < Minitest::Test
 
   def test_tmux_tmpdir_must_be_owner_only
     Dir.mktmpdir(Sandbox::PREFIX, "/tmp") do |directory|
-      env = {"TMUX_TMPDIR" => directory, Sandbox::MARKER => directory}
+      env = { "TMUX_TMPDIR" => directory, Sandbox::MARKER => directory }
       assert_empty Sandbox.violations(env)
       [0o750, 0o705, 0o755].each do |mode|
         File.chmod(mode, directory)
-        assert_equal ["the sandbox directory is open to group or others"], Sandbox.violations(env), mode.to_s(8)
+        assert_equal ["the sandbox directory is open to group or others"],
+                     Sandbox.violations(env),
+                     mode.to_s(8)
       end
     end
   end
@@ -83,7 +99,10 @@ class SandboxTest < Minitest::Test
     directory, created = Sandbox.prepare(env)
     assert created
     assert_empty Sandbox.violations(env)
-    assert_equal({"TMUX_TMPDIR" => directory, Sandbox::MARKER => directory, "LIBTMUX_RELEASE_DIR" => "kept"}, env)
+    assert_equal(
+      { "TMUX_TMPDIR" => directory, Sandbox::MARKER => directory, "LIBTMUX_RELEASE_DIR" => "kept" },
+      env
+    )
     assert_operator directory.bytesize, :<=, Sandbox::MAX_BYTES
     assert_equal 0o700, File.stat(directory).mode & 0o777
     refute directory == ENV.fetch("TMUX_TMPDIR"), "made no directory of its own"
@@ -106,7 +125,8 @@ class SandboxTest < Minitest::Test
     worst_uid = "tmux-4294967295"
     longest_name = "n" * 20
     largest = File.join("/" + "x" * (Sandbox::MAX_BYTES - 1), worst_uid, longest_name)
-    assert largest.bytesize <= 100, "a socket path in the largest sandbox directory is over 100 bytes"
+    assert largest.bytesize <= 100,
+           "a socket path in the largest sandbox directory is over 100 bytes"
     actual = File.join(ENV.fetch("TMUX_TMPDIR"), worst_uid, longest_name)
     assert actual.bytesize <= 100, "a socket path in this run's sandbox is over 100 bytes"
   end
@@ -128,9 +148,11 @@ class SandboxTest < Minitest::Test
   end
 
   def test_a_run_that_cannot_make_its_directory_exits_2_and_says_it_refused
-    code = 'require "tmpdir"; Dir.define_singleton_method(:mktmpdir) { |*| raise Errno::EACCES }; load ARGV.fetch(0)'
+    code =
+      'require "tmpdir"; Dir.define_singleton_method(:mktmpdir) { |*| raise Errno::EACCES }; load ARGV.fetch(0)'
     env = DECOYS.merge("TMUX_TMPDIR" => "/decoy/tmpdir", Sandbox::MARKER => nil)
-    _, error, status = Open3.capture3(env, Gem.ruby, "-e", code, File.join(TESTS, "support", "sandbox.rb"))
+    _, error, status =
+      Open3.capture3(env, Gem.ruby, "-e", code, File.join(TESTS, "support", "sandbox.rb"))
     assert_equal 2, status.exitstatus
     assert_includes error, "libtmux-ruby tests refused to run"
     refute_match(/decoy/, error)
@@ -164,7 +186,10 @@ class SandboxTest < Minitest::Test
 
   def test_release_stops_each_server_wherever_it_sits_and_removes_the_directory
     with_directories do |directory, bin|
-      sockets = [%w[tmux-1000 default], %w[custom.sock], %w[a b c.sock]].map { |path| listen(directory, *path) }
+      sockets =
+        [%w[tmux-1000 default], %w[custom.sock], %w[a b c.sock]].map do |path|
+          listen(directory, *path)
+        end
       log = File.join(bin, "calls")
       kill = fake_tmux(bin, <<~'STUB', LOG: log)
         File.write(LOG, "#{ARGV[2]} #{ARGV[1]}\n", mode: "a")
@@ -173,7 +198,8 @@ class SandboxTest < Minitest::Test
       released = Sandbox.release(directory, tmux: kill, wait: 1)
       assert_equal %w[a/b/c.sock custom.sock tmux-1000/default], released.leaked
       assert_empty released.answering
-      assert_equal sockets.sort.map { |socket| "kill-server #{socket}" }, File.read(log).lines.map(&:chomp).sort
+      assert_equal sockets.sort.map { |socket| "kill-server #{socket}" },
+                   File.read(log).lines.map(&:chomp).sort
       refute File.exist?(directory)
     end
   end
@@ -202,7 +228,8 @@ class SandboxTest < Minitest::Test
       released = Sandbox.release(directory, tmux: one, wait: 0.2)
       assert_equal %w[custom.sock gone.sock], released.leaked
       assert_equal %w[custom.sock], released.answering
-      assert File.exist?(File.join(directory, "custom.sock")), "removed the directory of a live server"
+      assert File.exist?(File.join(directory, "custom.sock")),
+             "removed the directory of a live server"
       message = released.message(directory)
       assert_includes message, "custom.sock"
       assert_includes message, "#{File.basename(directory)} was kept"
@@ -239,7 +266,8 @@ class SandboxTest < Minitest::Test
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       assert_equal %w[custom.sock], released.answering
       assert elapsed < 5, "the stop held the run for as long as the hung client"
-      assert File.exist?(File.join(directory, "custom.sock")), "removed the directory of a live server"
+      assert File.exist?(File.join(directory, "custom.sock")),
+             "removed the directory of a live server"
     end
   end
 
@@ -255,8 +283,10 @@ class SandboxTest < Minitest::Test
   def test_the_overlay_unsets_what_a_saved_environment_may_carry
     overlay = Sandbox.overlay(DECOYS.merge("PATH" => "/bin"))
     DECOYS.each_key { |name| assert overlay.key?(name) && overlay[name].nil?, name }
-    assert ENV.fetch("TMUX_TMPDIR") == overlay.fetch("TMUX_TMPDIR"), "overlay names another TMUX_TMPDIR"
-    assert ENV.fetch(Sandbox::MARKER) == overlay.fetch(Sandbox::MARKER), "overlay names another marker"
+    assert ENV.fetch("TMUX_TMPDIR") == overlay.fetch("TMUX_TMPDIR"),
+           "overlay names another TMUX_TMPDIR"
+    assert ENV.fetch(Sandbox::MARKER) == overlay.fetch(Sandbox::MARKER),
+           "overlay names another marker"
     refute overlay.key?("PATH")
     assert_equal Sandbox::NAMES.sort, Sandbox.overlay({}).select { |_, value| value.nil? }.keys.sort
   end
@@ -281,8 +311,9 @@ class SandboxTest < Minitest::Test
   end
 
   def test_a_run_that_leaves_a_socket_in_the_sandbox_fails_and_stops_that_server
-    code = 'require "socket"; require "fileutils"; socket = File.join(ENV.fetch("TMUX_TMPDIR"), *ARGV); ' \
-      'FileUtils.mkdir_p(File.dirname(socket)); UNIXServer.new(socket); puts ENV.fetch("TMUX_TMPDIR")'
+    code =
+      'require "socket"; require "fileutils"; socket = File.join(ENV.fetch("TMUX_TMPDIR"), *ARGV); ' \
+        'FileUtils.mkdir_p(File.dirname(socket)); UNIXServer.new(socket); puts ENV.fetch("TMUX_TMPDIR")'
     [["tmux-#{Process.uid}", "default"], ["custom.sock"]].each do |path|
       with_recorder("FAKE_TMUX_KILLS" => "1") do |recorder, run|
         output, error, status = run.call(true, code, *path)
@@ -290,15 +321,16 @@ class SandboxTest < Minitest::Test
         assert_equal 1, status.exitstatus, path.join("/")
         assert_includes error, path.join("/")
         refute_includes error, "answers"
-        assert_equal ["ARG -S", "ARG #{sandbox}/#{path.join('/')}", "ARG kill-server"],
-          File.read(recorder).lines.map(&:chomp).grep(/\AARG /)
+        assert_equal ["ARG -S", "ARG #{sandbox}/#{path.join("/")}", "ARG kill-server"],
+                     File.read(recorder).lines.map(&:chomp).grep(/\AARG /)
         refute File.exist?(sandbox)
       end
     end
   end
 
   def test_a_run_whose_server_survives_kill_server_keeps_the_sandbox_and_says_so
-    code = 'require "socket"; UNIXServer.new(File.join(ENV.fetch("TMUX_TMPDIR"), "custom.sock")); puts ENV.fetch("TMUX_TMPDIR")'
+    code =
+      'require "socket"; UNIXServer.new(File.join(ENV.fetch("TMUX_TMPDIR"), "custom.sock")); puts ENV.fetch("TMUX_TMPDIR")'
     with_recorder do |_recorder, run|
       output, error, status = run.call(true, code)
       sandbox = output.chomp
@@ -321,8 +353,15 @@ class SandboxTest < Minitest::Test
         puts "error connecting to /lt-rb-echo-decoy/socket (No such file or directory)"
         exit 1
       STUB
-      output, error, status = Open3.capture3({"LIBTMUX_TEST_TMUX" => printer}, Gem.ruby, "-I#{TESTS}", canary, "-n",
-        "test_a_client_that_names_no_socket_looks_only_in_the_sandbox")
+      output, error, status =
+        Open3.capture3(
+          { "LIBTMUX_TEST_TMUX" => printer },
+          Gem.ruby,
+          "-I#{TESTS}",
+          canary,
+          "-n",
+          "test_a_client_that_names_no_socket_looks_only_in_the_sandbox"
+        )
       refute_predicate status, :success?, "the canary accepted a client that looked elsewhere"
       assert_includes output, "the client looked outside the sandbox"
       refute_includes output + error, "lt-rb-echo-decoy"
@@ -343,10 +382,25 @@ class SandboxTest < Minitest::Test
     bench = File.expand_path("../../scripts/bench", __dir__)
     with_recorder do |recorder, _run, env|
       directory = File.dirname(recorder)
-      arguments = ["run", "--output", File.join(directory, "evidence"), "--panes", "1", "--samples", "2",
-                   "--tmux", File.join(directory, "bin", "tmux")]
-      _, error, status = Open3.capture3(env.merge("TMPDIR" => directory), Gem.ruby, bench, *arguments,
-        chdir: File.expand_path("../..", __dir__))
+      arguments = [
+        "run",
+        "--output",
+        File.join(directory, "evidence"),
+        "--panes",
+        "1",
+        "--samples",
+        "2",
+        "--tmux",
+        File.join(directory, "bin", "tmux")
+      ]
+      _, error, status =
+        Open3.capture3(
+          env.merge("TMPDIR" => directory),
+          Gem.ruby,
+          bench,
+          *arguments,
+          chdir: File.expand_path("../..", __dir__)
+        )
       refute_predicate status, :success?, "the recorder serves no benchmark"
       calls = File.read(recorder)
       assert_includes calls, "ARG -V\n", error
@@ -370,7 +424,14 @@ class SandboxTest < Minitest::Test
         end
       RUBY
       env = DECOYS.merge("TMUX_TMPDIR" => "/decoy/tmpdir", Sandbox::MARKER => nil)
-      _, error, status = Open3.capture3(env, Gem.ruby, File.expand_path("../../scripts/check", __dir__), "unit", probe)
+      _, error, status =
+        Open3.capture3(
+          env,
+          Gem.ruby,
+          File.expand_path("../../scripts/check", __dir__),
+          "unit",
+          probe
+        )
       assert_predicate status, :success?, error
       _, _, status = Open3.capture3(env, Gem.ruby, probe)
       refute_predicate status, :success?
@@ -416,12 +477,19 @@ class SandboxTest < Minitest::Test
       Dir.mkdir(bin)
       LibTmuxTest::StubExecutable.write(File.join(bin, "tmux"), RECORDER)
       log = File.join(directory, "calls")
-      env = DECOYS.merge("TMUX_TMPDIR" => "/decoy/tmpdir", Sandbox::MARKER => nil, "FAKE_TMUX_LOG" => log,
-        "PATH" => "#{bin}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}", "LIBTMUX_TEST_TMUX" => "tmux").merge(extra)
-      run = lambda do |preload, code, *arguments|
-        preloads = preload ? ["-rsupport/sandbox"] : []
-        Open3.capture3(env, Gem.ruby, "-I#{TESTS}", *preloads, "-e", code, *arguments)
-      end
+      env =
+        DECOYS.merge(
+          "TMUX_TMPDIR" => "/decoy/tmpdir",
+          Sandbox::MARKER => nil,
+          "FAKE_TMUX_LOG" => log,
+          "PATH" => "#{bin}#{File::PATH_SEPARATOR}#{ENV.fetch("PATH")}",
+          "LIBTMUX_TEST_TMUX" => "tmux"
+        ).merge(extra)
+      run =
+        lambda do |preload, code, *arguments|
+          preloads = preload ? ["-rsupport/sandbox"] : []
+          Open3.capture3(env, Gem.ruby, "-I#{TESTS}", *preloads, "-e", code, *arguments)
+        end
       yield log, run, env
     end
   end

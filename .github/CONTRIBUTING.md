@@ -186,6 +186,32 @@ The packaging test expects the program to be refused on a tmux that lacks a
 listed capability and to succeed on one that has them all, and the docs export
 gives each page the release it needs in `tmux_releases`.
 
+Format Ruby source at 100 columns and examples at 80, then refresh the copied
+examples and API source links:
+
+```console
+$ mise exec -- bundle exec scripts/format
+```
+
+Run the same read-only format check as CI:
+
+```console
+$ mise exec -- bundle exec scripts/format --check
+```
+
+Standard formats and lints the Ruby files under `scripts/`.
+
+The shared width check reads tracked Markdown and example files. Download the
+[pinned checker][example-width-checker] and run it from the checkout with
+Python 3.11 or newer:
+
+```console
+$ python3 /path/to/check_example_width.py --root .
+```
+
+[example-width-checker]: https://raw.githubusercontent.com/libtmux/.github/bd3bae79572512da032287202d74c8da03b5967b/actions/check-example-width/check_example_width.py
+
+
 Check unstaged changes for whitespace errors:
 
 ```console

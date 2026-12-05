@@ -11,7 +11,7 @@ begin
     puts "history-limit: #{limit.as(:integer)}"
     puts "inherited: #{limit.inherited?}"
     session.hooks.set("after-new-window", command: "display-message created")
-    puts "hook: #{session.hooks.get('after-new-window').as(:string)}"
+    puts "hook: #{session.hooks.get("after-new-window").as(:string)}"
   end
   # docs:end main
 rescue StandardError => error

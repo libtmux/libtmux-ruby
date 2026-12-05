@@ -27,13 +27,14 @@ class TmuxVersionCheckTest < Minitest::Test
       if refused?(fixture)
         error = assert_raises(LibTmux::UnsupportedFeatureError) { open_server(fixture) }
         assert_match(/tmux 3\.3a or newer is required/, error.message)
-        assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+        assert_equal %i[not_sent admission], [error.delivery, error.phase]
       else
         open_server(fixture) do |server|
           assert_equal ["$0"], server.list_sessions.map(&:id)
           report = server.capabilities
           assert_equal daemon_version(fixture), report.version
-          assert_equal RANKING.parse(report.version) >= RANKING.parse("3.8"), report.supports?("layout-json")
+          assert_equal RANKING.parse(report.version) >= RANKING.parse("3.8"),
+                       report.supports?("layout-json")
         end
       end
       assert fixture.tmux("has-session", "-t", "fixture").last.success?
@@ -46,12 +47,17 @@ class TmuxVersionCheckTest < Minitest::Test
   # Only a local run without a lane is skipped.
   def test_the_selected_daemon_is_the_lane_under_test
     expected = ENV["LIBTMUX_VERSION_CHECK_EXPECT"]
-    skip "LIBTMUX_VERSION_CHECK_EXPECT names the lane in CI" if expected.nil? && !ENV["GITHUB_ACTIONS"]
+    if expected.nil? && !ENV["GITHUB_ACTIONS"]
+      skip "LIBTMUX_VERSION_CHECK_EXPECT names the lane in CI"
+    end
     with_fixture do |fixture|
       case expected
-      when "refused" then assert refused?(fixture)
-      when "supported" then refute refused?(fixture)
-      else flunk "LIBTMUX_VERSION_CHECK_EXPECT must be refused or supported, not #{expected.inspect}"
+      when "refused"
+        assert refused?(fixture)
+      when "supported"
+        refute refused?(fixture)
+      else
+        flunk "LIBTMUX_VERSION_CHECK_EXPECT must be refused or supported, not #{expected.inspect}"
       end
     end
   end
@@ -60,8 +66,16 @@ class TmuxVersionCheckTest < Minitest::Test
     with_fixture do |fixture|
       next assert_refused(fixture) if refused?(fixture)
 
-      ["if-shel", "run-shel"].each do |name|
-        assert fixture.tmux("set-option", "-s", "command-alias[77]", "#{name}=display-message -p hijacked").last.success?
+      %w[if-shel run-shel].each do |name|
+        assert fixture
+                 .tmux(
+                   "set-option",
+                   "-s",
+                   "command-alias[77]",
+                   "#{name}=display-message -p hijacked"
+                 )
+                 .last
+                 .success?
         error = assert_raises(LibTmux::Error, name) { open_server(fixture) }
         assert_equal :not_sent, error.delivery
         assert_equal :admission, error.phase
@@ -78,7 +92,9 @@ class TmuxVersionCheckTest < Minitest::Test
       [0, -1, "5", Float::INFINITY].each do |value|
         assert_raises(ArgumentError) { open_server(fixture, version_timeout: value) }
       end
-      open_server(fixture, version_timeout: 10) { |server| assert_equal ["$0"], server.list_sessions.map(&:id) }
+      open_server(fixture, version_timeout: 10) do |server|
+        assert_equal ["$0"], server.list_sessions.map(&:id)
+      end
     end
   end
 
@@ -87,10 +103,14 @@ class TmuxVersionCheckTest < Minitest::Test
       next assert_refused(fixture) if refused?(fixture)
       open_server(fixture) do |server|
         assert_equal ["$0"], server.list_sessions.map(&:id)
-        result = server.run(["set-option", "-g", "@libtmux-version-check", "accepted;", "display-message", "-p", "--", '#{version}'])
+        result =
+          server.run(
+            %w[set-option -g @libtmux-version-check accepted; display-message -p -- #{version}]
+          )
         assert result.success?
         assert_equal daemon_version(fixture), result.stdout.strip
-        assert_equal "accepted", fixture.tmux("show-option", "-gv", "@libtmux-version-check").first.strip
+        assert_equal "accepted",
+                     fixture.tmux("show-option", "-gv", "@libtmux-version-check").first.strip
       end
     end
   end
@@ -99,9 +119,21 @@ class TmuxVersionCheckTest < Minitest::Test
     with_fixture do |fixture|
       next assert_supported(fixture) unless refused?(fixture)
       config = File.join(File.dirname(fixture.socket_path), "refused.json")
-      File.write(config, JSON.generate({session_name: "refused-workspace", windows: [{window_name: "one", panes: [{}]}]}))
+      File.write(
+        config,
+        JSON.generate(
+          { session_name: "refused-workspace", windows: [{ window_name: "one", panes: [{}] }] }
+        )
+      )
       out, err = StringIO.new, StringIO.new
-      status = LibTmux::Workspace::CLI.run(["load", config, "--json", "--socket", fixture.socket_path], out: out, err: err, environment: {})
+      status =
+        LibTmux::Workspace::CLI.run(
+          ["load", config, "--json", "--socket", fixture.socket_path],
+          out: out,
+          err: err,
+          environment: {
+          }
+        )
       refute_equal 0, status
       failure = JSON.parse(out.string).fetch("error")
       assert_equal "tmux_unsupported", failure.fetch("kind")
@@ -111,7 +143,14 @@ class TmuxVersionCheckTest < Minitest::Test
       refute fixture.tmux("has-session", "-t", "=refused-workspace").last.success?
 
       out, err = StringIO.new, StringIO.new
-      status = LibTmux::Workspace::CLI.run(["load", config, "--socket", fixture.socket_path], out: out, err: err, environment: {})
+      status =
+        LibTmux::Workspace::CLI.run(
+          ["load", config, "--socket", fixture.socket_path],
+          out: out,
+          err: err,
+          environment: {
+          }
+        )
       refute_equal 0, status
       assert_match(/tmux 3\.3a or newer is required/, err.string)
       assert_match(REMEDY, err.string)
@@ -122,19 +161,29 @@ class TmuxVersionCheckTest < Minitest::Test
       closed.close
       output, protocol = IO.pipe
       errors = StringIO.new
-      status = LibTmux::MCP::CLI.run(["--socket", fixture.socket_path, "--tmux", CLIENT], input: input, out: protocol, err: errors)
+      status =
+        LibTmux::MCP::CLI.run(
+          ["--socket", fixture.socket_path, "--tmux", CLIENT],
+          input: input,
+          out: protocol,
+          err: errors
+        )
       protocol.close
       assert_equal 1, status
       assert_empty output.read
       assert_match(/MCP refused to start: tmux 3\.3a or newer is required/, errors.string)
-      assert_equal ["fixture"], fixture.tmux("list-sessions", "-F", '#{session_name}').first.lines.map(&:chomp)
+      assert_equal ["fixture"],
+                   fixture.tmux("list-sessions", "-F", '#{session_name}').first.lines.map(&:chomp)
     end
   end
 
   def test_unsupported_daemon_is_refused_by_owned_startup_before_the_daemon_starts
     with_fixture do |fixture|
       next assert_supported(fixture) unless refused?(fixture)
-      error = assert_raises(LibTmux::UnsupportedFeatureError) { LibTmux::Server.start(executable: EXECUTABLE) }
+      error =
+        assert_raises(LibTmux::UnsupportedFeatureError) do
+          LibTmux::Server.start(executable: EXECUTABLE)
+        end
       assert_equal :not_sent, error.delivery
     end
   end
@@ -147,12 +196,31 @@ class TmuxVersionCheckTest < Minitest::Test
       next assert_refused(fixture) if refused?(fixture)
       # Read the release first: display-message fires the hook set below.
       release = RANKING.parse(daemon_version(fixture))
-      assert fixture.tmux("set-hook", "-g", "after-display-message", "set-option -g @hook-display fired ; wait-for -S hook-display").last.success?
-      error_hook = fixture.tmux("set-hook", "-g", "command-error", "set-option -g @hook-error fired ; wait-for -S hook-error").last.success?
-      assert_equal release >= RANKING.parse("3.5"), error_hook, "command-error hooks exist from tmux 3.5"
+      assert fixture
+               .tmux(
+                 "set-hook",
+                 "-g",
+                 "after-display-message",
+                 "set-option -g @hook-display fired ; wait-for -S hook-display"
+               )
+               .last
+               .success?
+      error_hook =
+        fixture
+          .tmux(
+            "set-hook",
+            "-g",
+            "command-error",
+            "set-option -g @hook-error fired ; wait-for -S hook-error"
+          )
+          .last
+          .success?
+      assert_equal release >= RANKING.parse("3.5"),
+                   error_hook,
+                   "command-error hooks exist from tmux 3.5"
       open_server(fixture) do |server|
         assert_equal ["$0"], server.list_sessions.map(&:id)
-        assert server.run(["set-option", "-g", "@hook-probe", "ran"]).success?
+        assert server.run(%w[set-option -g @hook-probe ran]).success?
         assert_equal release.text, server.capabilities.version
       end
       assert_equal "", fixture.tmux("show-option", "-gqv", "@hook-display").first
@@ -175,7 +243,9 @@ class TmuxVersionCheckTest < Minitest::Test
       Dir.mktmpdir("libtmux-ruby-version-check-") do |directory|
         wrapper, claim = %w[selected-tmux claimed-version].map { |name| File.join(directory, name) }
         # Answers a version probe with the claimed release once CLAIM exists.
-        LibTmuxTest::StubExecutable.write(wrapper, <<~'STUB', CLAIM: claim, CLIENT: CLIENT_PATH.call)
+        LibTmuxTest::StubExecutable.write(
+          wrapper,
+          <<~'STUB',
           ARGV.each do |argument|
             name = argument.delete_suffix('#{version}')
             next unless argument.start_with?("libtmux-version-") && name != argument
@@ -186,8 +256,16 @@ class TmuxVersionCheckTest < Minitest::Test
           end
           exec CLIENT, *ARGV
         STUB
-        batch = ["set-option", "-g", "@libtmux-refused", "changed;", "new-session", "-d", "-s", "must-not-exist"]
-        sentinel = -> { [fixture.tmux("show-option", "-gqv", "@libtmux-refused").first, fixture.tmux("has-session", "-t", "=must-not-exist").last.success?] }
+          CLAIM: claim,
+          CLIENT: CLIENT_PATH.call
+        )
+        batch = %w[set-option -g @libtmux-refused changed; new-session -d -s must-not-exist]
+        sentinel = -> do
+          [
+            fixture.tmux("show-option", "-gqv", "@libtmux-refused").first,
+            fixture.tmux("has-session", "-t", "=must-not-exist").last.success?
+          ]
+        end
 
         # The probe reports the true release, so the same batch is dispatched.
         LibTmux::Server.open(socket_path: fixture.socket_path, executable: wrapper) do |server|
@@ -201,10 +279,12 @@ class TmuxVersionCheckTest < Minitest::Test
         File.write(claim, stale)
         LibTmux::Server.open(socket_path: fixture.socket_path, executable: wrapper) do |server|
           error = assert_raises(LibTmux::UnsupportedFeatureError) { server.run(batch) }
-          assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+          assert_equal %i[not_sent admission], [error.delivery, error.phase]
           assert_match(/no longer reports #{Regexp.escape(stale)}/, error.message)
           assert_raises(LibTmux::UnsupportedFeatureError) { server.list_sessions }
-          assert_raises(LibTmux::UnsupportedFeatureError) { server.new_session(name: "must-not-exist", command: ["/bin/cat"]) }
+          assert_raises(LibTmux::UnsupportedFeatureError) do
+            server.new_session(name: "must-not-exist", command: ["/bin/cat"])
+          end
           assert_raises(LibTmux::UnsupportedFeatureError) { server.snapshot }
           assert_raises(LibTmux::UnsupportedFeatureError) { server.capabilities }
           Async do |parent|
@@ -212,16 +292,30 @@ class TmuxVersionCheckTest < Minitest::Test
               assert_raises(LibTmux::UnsupportedFeatureError) { scope.server.run(batch) }
               assert_raises(LibTmux::UnsupportedFeatureError) { scope.server.list_sessions }
               assert_raises(LibTmux::UnsupportedFeatureError) { scope.server.capabilities }
-              app = LibTmux::MCP::Application.new(server: scope.server, endpoint_name: "test", enabled_tools: %w[tmux_snapshot tmux_capabilities])
+              app =
+                LibTmux::MCP::Application.new(
+                  server: scope.server,
+                  endpoint_name: "test",
+                  enabled_tools: %w[tmux_snapshot tmux_capabilities]
+                )
               begin
-                failure = app.call("tmux_snapshot", {"entity" => "pane", "limit" => 1}).structured_content.fetch("error")
-                capability_failure = app.call("tmux_capabilities", {}).structured_content.fetch("error")
-                assert_equal %w[unsupported not_sent], capability_failure.values_at("code", "delivery")
+                failure =
+                  app
+                    .call("tmux_snapshot", { "entity" => "pane", "limit" => 1 })
+                    .structured_content
+                    .fetch("error")
+                capability_failure =
+                  app.call("tmux_capabilities", {}).structured_content.fetch("error")
+                assert_equal %w[unsupported not_sent],
+                             capability_failure.values_at("code", "delivery")
               ensure
                 app.close
               end
               assert_equal %w[unsupported not_sent], failure.values_at("code", "delivery")
-              assert_match(/\Atmux 3\.3a or newer is required.*upgrade tmux and restart the server\z/, failure.fetch("message"))
+              assert_match(
+                /\Atmux 3\.3a or newer is required.*upgrade tmux and restart the server\z/,
+                failure.fetch("message")
+              )
             end
           end.wait
         end
@@ -238,23 +332,37 @@ class TmuxVersionCheckTest < Minitest::Test
       next assert_refused(fixture) if refused?(fixture)
       Dir.mktmpdir("libtmux-ruby-version-check-") do |directory|
         wrapper, calls = %w[selected-tmux calls].map { |name| File.join(directory, name) }
-        LibTmuxTest::StubExecutable.write(wrapper, <<~'STUB', CALLS: calls, CLIENT: CLIENT_PATH.call)
+        LibTmuxTest::StubExecutable.write(
+          wrapper,
+          <<~'STUB',
           File.write(CALLS, "#{ARGV.join(' ')}\n", mode: "a")
           exec CLIENT, *ARGV
         STUB
+          CALLS: calls,
+          CLIENT: CLIENT_PATH.call
+        )
         control = RANKING.parse(daemon_version(fixture)) >= RANKING.parse(RANKING::CONTROL_MINIMUM)
         LibTmux::Server.open(socket_path: fixture.socket_path, executable: wrapper) do |server|
           server.list_sessions
           server.capabilities
           if control
-            server.open_control(session: server.list_sessions.first.ref) { |control_connection| control_connection.exchange("display-message -p control") }
+            server.open_control(session: server.list_sessions.first.ref) do |control_connection|
+              control_connection.exchange("display-message -p control")
+            end
           else
-            assert_raises(LibTmux::UnsupportedFeatureError) { server.open_control(session: server.list_sessions.first.ref) { |_| } }
+            assert_raises(
+              LibTmux::UnsupportedFeatureError
+            ) { server.open_control(session: server.list_sessions.first.ref) { |_| } }
           end
           PTY.open do |_master, slave|
             slave.winsize = [24, 80]
             assert_raises(LibTmux::DeadlineExceeded) do
-              server.attach(session: server.list_sessions.first.ref, terminal: slave, term: "xterm", timeout: 0.3)
+              server.attach(
+                session: server.list_sessions.first.ref,
+                terminal: slave,
+                term: "xterm",
+                timeout: 0.3
+              )
             end
           end
         end
@@ -273,7 +381,8 @@ class TmuxVersionCheckTest < Minitest::Test
     Dir.mktmpdir("libtmux-ruby-version-check-") do |directory|
       socket = File.join(directory, "socket")
       UNIXServer.new(socket).close
-      wrapper, answer, holder = %w[selected-tmux answer holder].map { |name| File.join(directory, name) }
+      wrapper, answer, holder =
+        %w[selected-tmux answer holder].map { |name| File.join(directory, name) }
       # Leaves a descendant that inherits stdout, and answers on stderr.
       LibTmuxTest::StubExecutable.write(wrapper, <<~'STUB', ANSWER: answer, HOLDER: holder)
         File.write(HOLDER, spawn("sleep", "30", in: File::NULL, err: File::NULL).to_s)
@@ -281,17 +390,26 @@ class TmuxVersionCheckTest < Minitest::Test
         exit 1
       STUB
       begin
-        ["usage: run-shell [-b] [-t target-pane] shell-command\n", "server version is too old for client\n"].each do |stderr|
+        [
+          "usage: run-shell [-b] [-t target-pane] shell-command\n",
+          "server version is too old for client\n"
+        ].each do |stderr|
           File.write(answer, stderr)
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          error = assert_raises(LibTmux::UnsupportedFeatureError, stderr) { LibTmux::Server.open(socket_path: socket, executable: wrapper) }
+          error =
+            assert_raises(LibTmux::UnsupportedFeatureError, stderr) do
+              LibTmux::Server.open(socket_path: socket, executable: wrapper)
+            end
           assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2.0
-          assert_equal [:not_sent, :admission], [error.delivery, error.phase]
+          assert_equal %i[not_sent admission], [error.delivery, error.phase]
           assert_match(/older than 3\.2/, error.message)
         end
         File.write(answer, "usage: run-shell [-bC] [-d delay] [-t target-pane] [shell-command]\n")
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        error = assert_raises(LibTmux::CommandError) { LibTmux::Server.open(socket_path: socket, executable: wrapper) }
+        error =
+          assert_raises(LibTmux::CommandError) do
+            LibTmux::Server.open(socket_path: socket, executable: wrapper)
+          end
         assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 2.0
         assert_equal :not_sent, error.delivery
       ensure
@@ -304,8 +422,11 @@ class TmuxVersionCheckTest < Minitest::Test
     with_fixture do |fixture|
       next assert_refused(fixture) if refused?(fixture)
       Dir.mktmpdir("libtmux-ruby-version-check-") do |directory|
-        wrapper, calls, rejected = %w[selected-tmux calls rejected].map { |name| File.join(directory, name) }
-        LibTmuxTest::StubExecutable.write(wrapper, <<~'STUB', CALLS: calls, CLIENT: CLIENT_PATH.call, REJECTED: rejected)
+        wrapper, calls, rejected =
+          %w[selected-tmux calls rejected].map { |name| File.join(directory, name) }
+        LibTmuxTest::StubExecutable.write(
+          wrapper,
+          <<~'STUB',
           File.write(CALLS, "#{ARGV.join(' ')}\n", mode: "a")
           if ARGV.first == "-V" && File.exist?(REJECTED)
             puts "tmux 3.3"
@@ -313,10 +434,17 @@ class TmuxVersionCheckTest < Minitest::Test
           end
           exec CLIENT, *ARGV
         STUB
+          CALLS: calls,
+          CLIENT: CLIENT_PATH.call,
+          REJECTED: rejected
+        )
         LibTmux::Server.start(executable: wrapper) { |server| assert server.owned? }
         File.write(rejected, "changed")
         File.write(calls, "")
-        error = assert_raises(LibTmux::UnsupportedFeatureError) { LibTmux::Server.start(executable: wrapper) }
+        error =
+          assert_raises(LibTmux::UnsupportedFeatureError) do
+            LibTmux::Server.start(executable: wrapper)
+          end
         assert_equal :not_sent, error.delivery
         assert_equal ["-V"], File.readlines(calls, chomp: true)
       end
@@ -334,7 +462,10 @@ class TmuxVersionCheckTest < Minitest::Test
             File.symlink(CLIENT_PATH.call, selected)
           rescue Errno::EILSEQ
             # APFS rejects file names that are not valid UTF-8.
-            raise unless RUBY_PLATFORM.include?("darwin") && !name.dup.force_encoding(Encoding::UTF_8).valid_encoding?
+            unless RUBY_PLATFORM.include?("darwin") &&
+                     !name.dup.force_encoding(Encoding::UTF_8).valid_encoding?
+              raise
+            end
             next
           end
           LibTmux::Server.start(executable: selected) { |server| assert server.owned? }
@@ -350,9 +481,14 @@ class TmuxVersionCheckTest < Minitest::Test
     Dir.mktmpdir("libtmux-ruby-version-check-") do |directory|
       socket = File.join(directory, "socket")
       UNIXServer.new(socket).close
-      error = assert_raises(LibTmux::TargetNotFoundError) { LibTmux::Server.open(socket_path: socket, executable: CLIENT) }
-      assert_equal [:not_sent, :admission], [error.delivery, error.phase]
-      assert_raises(LibTmux::TargetNotFoundError) { LibTmux::Server.open(socket_path: File.join(directory, "missing"), executable: CLIENT) }
+      error =
+        assert_raises(LibTmux::TargetNotFoundError) do
+          LibTmux::Server.open(socket_path: socket, executable: CLIENT)
+        end
+      assert_equal %i[not_sent admission], [error.delivery, error.phase]
+      assert_raises(LibTmux::TargetNotFoundError) do
+        LibTmux::Server.open(socket_path: File.join(directory, "missing"), executable: CLIENT)
+      end
     end
   end
 
@@ -378,9 +514,11 @@ class TmuxVersionCheckTest < Minitest::Test
 
   def assert_sentinels_unchanged(fixture)
     assert_equal "planted", fixture.tmux("show-option", "-gqv", "@sentinel").first.strip
-    assert_equal ["sentinel"], fixture.tmux("list-buffers", "-F", '#{buffer_name}').first.lines.map(&:chomp)
+    assert_equal ["sentinel"],
+                 fixture.tmux("list-buffers", "-F", '#{buffer_name}').first.lines.map(&:chomp)
     assert_equal "planted", fixture.tmux("show-buffer", "-b", "sentinel").first
-    assert_equal ["fixture"], fixture.tmux("list-sessions", "-F", '#{session_name}').first.lines.map(&:chomp)
+    assert_equal ["fixture"],
+                 fixture.tmux("list-sessions", "-F", '#{session_name}').first.lines.map(&:chomp)
   end
 
   def with_fixture

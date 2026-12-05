@@ -22,6 +22,7 @@ requested work.
   [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
 - Documentation, user-facing text, comments, and commit messages:
   [.github/WRITING.md](.github/WRITING.md).
+- Code examples: [Examples](.github/WRITING.md#examples).
 - Support scripts: what may stay, their language, layout and checks:
   [.github/SCRIPTS.md](.github/SCRIPTS.md).
 

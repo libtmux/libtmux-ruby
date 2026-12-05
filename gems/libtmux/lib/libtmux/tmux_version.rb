@@ -18,7 +18,8 @@ module LibTmux
       # X.Y-rcN candidates, and next-X.Y development builds. Anything else,
       # including master and openbsd-*, is not a release number. The candidate
       # number is bounded so that it can never outrank the release it precedes.
-      PATTERN = /\A(?:next-(?<next_major>\d+)\.(?<next_minor>\d+)|(?<major>\d+)\.(?<minor>\d+)(?:(?<patch>[a-z])|(?<candidate>-rc(?<number>\d{1,3})?))?)\z/
+      PATTERN =
+        /\A(?:next-(?<next_major>\d+)\.(?<next_minor>\d+)|(?<major>\d+)\.(?<minor>\d+)(?:(?<patch>[a-z])|(?<candidate>-rc(?<number>\d{1,3})?))?)\z/
       # tmux resolves a command-alias entry by exact name before it resolves a
       # command, so the full names run-shell and if-shell can be hijacked by
       # one alias, as the existing link guards avoid with builtin_spellings.
@@ -28,12 +29,14 @@ module LibTmux
       # sharing it, refuses the server instead of silently disabling the fence.
       FENCE_COMMAND = "if-shel"
       PROBE_COMMAND = "run-shel"
-      ABSENT = /\A(?:no server running(?: on [^\n]+)?|error connecting to [^\n]+ \((?:No such file or directory|Connection refused)\))\n?\z/n
+      ABSENT =
+        /\A(?:no server running(?: on [^\n]+)?|error connecting to [^\n]+ \((?:No such file or directory|Connection refused)\))\n?\z/n
       private_constant :ABSENT
       # What a daemon older than 3.2 answers to the probe. run-shell gained -C
       # in 3.2, so 3.1 reports its usage line; a 3.0 daemon speaks a protocol
       # the client refuses before any command runs.
-      PRE_3_2_ANSWER = /\A(?:usage: run-shell \[-b\] \[-t target-pane\] shell-command|server version is too old for client)\n\z/
+      PRE_3_2_ANSWER =
+        /\A(?:usage: run-shell \[-b\] \[-t target-pane\] shell-command|server version is too old for client)\n\z/
       REMEDY = "upgrade tmux and restart the server, or pin the previous libtmux release"
       # Marks the refusals that mean "this daemon is not the supported one",
       # so a caller that cannot show the full message can still name the floor.
@@ -44,19 +47,20 @@ module LibTmux
       # names: next-X.Y < X.Y-rc < X.Y-rcN < X.Y < X.Ya.
       STABLE = 1 << 20
 
-      Release = Data.define(:text, :key) do
-        include Comparable
+      Release =
+        Data.define(:text, :key) do
+          include Comparable
 
-        # True only for the numbered release itself, not a patch letter,
-        # candidate or development build of it.
-        def exactly?(major, minor)
-          key == [major, minor, 0, STABLE]
-        end
+          # True only for the numbered release itself, not a patch letter,
+          # candidate or development build of it.
+          def exactly?(major, minor)
+            key == [major, minor, 0, STABLE]
+          end
 
-        def <=>(other)
-          key <=> other.key if other.is_a?(Release)
+          def <=>(other)
+            key <=> other.key if other.is_a?(Release)
+          end
         end
-      end
 
       module_function
 
@@ -64,13 +68,14 @@ module LibTmux
         match = value.is_a?(String) && PATTERN.match(value)
         raise unrecognized(value, source) unless match
 
-        key = if match[:next_major]
-          [match[:next_major].to_i, match[:next_minor].to_i, 0, 0]
-        else
-          patch = match[:patch] ? match[:patch].ord - 96 : 0
-          kind = match[:candidate] ? 1 + match[:number].to_i : STABLE
-          [match[:major].to_i, match[:minor].to_i, patch, kind]
-        end
+        key =
+          if match[:next_major]
+            [match[:next_major].to_i, match[:next_minor].to_i, 0, 0]
+          else
+            patch = match[:patch] ? match[:patch].ord - 96 : 0
+            kind = match[:candidate] ? 1 + match[:number].to_i : STABLE
+            [match[:major].to_i, match[:minor].to_i, patch, kind]
+          end
         Release.new(text: value.dup.freeze, key: key.freeze)
       end
 
@@ -78,8 +83,11 @@ module LibTmux
         release = parse(value, source: source)
         if (release <=> parse(minimum)).negative?
           reported = (source == "the daemon") ? "connected version" : "#{source} reports"
-          raise UnsupportedFeatureError.new("tmux #{minimum} or newer is required (#{reported} #{release.text}); #{REMEDY}",
-            phase: :admission, expected: EXPECTED)
+          raise UnsupportedFeatureError.new(
+                  "tmux #{minimum} or newer is required (#{reported} #{release.text}); #{REMEDY}",
+                  phase: :admission,
+                  expected: EXPECTED
+                )
         end
         release
       end
@@ -88,18 +96,31 @@ module LibTmux
       # long report cannot flood the message.
       def unrecognized(value, source)
         shown = value.is_a?(String) ? value.byteslice(0, 64).scrub("?") : value
-        UnsupportedFeatureError.new("tmux version is unrecognized (#{source} reports #{shown.inspect}); " \
-          "tmux #{MINIMUM} or newer is required; #{REMEDY}", phase: :admission, expected: EXPECTED)
+        UnsupportedFeatureError.new(
+          "tmux version is unrecognized (#{source} reports #{shown.inspect}); " \
+            "tmux #{MINIMUM} or newer is required; #{REMEDY}",
+          phase: :admission,
+          expected: EXPECTED
+        )
       end
 
       # Control clients crash tmux servers older than 3.7 while they attach.
       def require_control(release)
-        raise UnsupportedFeatureError.new("control connections need a version-checked server", phase: :admission) unless release
+        unless release
+          raise UnsupportedFeatureError.new(
+                  "control connections need a version-checked server",
+                  phase: :admission
+                )
+        end
 
         return release unless (release <=> parse(CONTROL_MINIMUM)).negative?
 
-        raise UnsupportedFeatureError.new("control connections require tmux #{CONTROL_MINIMUM} or newer " \
-          "(connected version #{release.text})", phase: :admission, delivery: :not_sent)
+        raise UnsupportedFeatureError.new(
+                "control connections require tmux #{CONTROL_MINIMUM} or newer " \
+                  "(connected version #{release.text})",
+                phase: :admission,
+                delivery: :not_sent
+              )
       end
 
       # Reads the daemon behind +prefix+. The block runs the argv and returns a
@@ -111,18 +132,30 @@ module LibTmux
         marker = "libtmux-version-#{SecureRandom.hex(16)}-"
         result = yield(prefix + [PROBE_COMMAND, "-C", marker + '#{version}'])
         stderr = result.stderr.dup.force_encoding(Encoding::UTF_8)
-        if !result.success? && result.stdout.empty? && (match = /\Aunknown command: #{Regexp.escape(marker)}([^\n]+)\n\z/.match(stderr))
+        if !result.success? && result.stdout.empty? &&
+             (match = /\Aunknown command: #{Regexp.escape(marker)}([^\n]+)\n\z/.match(stderr))
           return require_supported(match[1])
         end
         if !result.success? && result.stdout.empty? && PRE_3_2_ANSWER.match?(stderr)
-          raise UnsupportedFeatureError.new("tmux #{MINIMUM} or newer is required (the connected daemon is older than 3.2); #{REMEDY}",
-            phase: :admission, expected: EXPECTED)
+          raise UnsupportedFeatureError.new(
+                  "tmux #{MINIMUM} or newer is required (the connected daemon is older than 3.2); #{REMEDY}",
+                  phase: :admission,
+                  expected: EXPECTED
+                )
         end
         if daemon_loss_delivery(result)
-          raise TargetNotFoundError.new("no tmux server is running at the selected endpoint", phase: :admission)
+          raise TargetNotFoundError.new(
+                  "no tmux server is running at the selected endpoint",
+                  phase: :admission
+                )
         end
 
-        raise CommandError.new("tmux did not report a daemon version", result: result, phase: :admission, delivery: :not_sent)
+        raise CommandError.new(
+                "tmux did not report a daemon version",
+                result: result,
+                phase: :admission,
+                delivery: :not_sent
+              )
       rescue Error => error
         raise not_sent(error), cause: nil
       end
@@ -139,7 +172,12 @@ module LibTmux
       def executable(path)
         result = yield([path, "-V"])
         unless result.success?
-          raise CommandError.new("tmux did not report its version", result: result, phase: :admission, delivery: :not_sent)
+          raise CommandError.new(
+                  "tmux did not report its version",
+                  result: result,
+                  phase: :admission,
+                  delivery: :not_sent
+                )
         end
 
         names = ["tmux", File.basename(path)].uniq.map { |name| Regexp.escape(name.b) }.join("|")
@@ -164,7 +202,11 @@ module LibTmux
         match = /\Aunknown command: #{Regexp.escape(marker.b)}([^\n ]*)\n\z/n.match(stderr)
         values = match && match[1].split(",", -1)
         unless !result.success? && result.stdout.empty? && values && values.length == count
-          raise ProtocolError.new("tmux did not report the requested identity", delivery: :observed, phase: :decode)
+          raise ProtocolError.new(
+                  "tmux did not report the requested identity",
+                  delivery: :observed,
+                  phase: :decode
+                )
         end
 
         values.map(&:freeze)
@@ -177,11 +219,18 @@ module LibTmux
       def parse_daemon_identity(result, marker, phase: :decode)
         version, pid, start_time = parse_identity(result, marker, 3)
         unless pid.match?(/\A[1-9][0-9]{0,9}\z/n) && start_time.match?(/\A-?[0-9]{1,19}\z/n)
-          raise ProtocolError.new("invalid tmux daemon identity metadata", phase: phase, delivery: :observed)
+          raise ProtocolError.new(
+                  "invalid tmux daemon identity metadata",
+                  phase: phase,
+                  delivery: :observed
+                )
         end
 
-        {version: version.dup.force_encoding(Encoding::UTF_8).freeze,
-         pid: Integer(pid, 10), start_time: Integer(start_time, 10)}
+        {
+          version: version.dup.force_encoding(Encoding::UTF_8).freeze,
+          pid: Integer(pid, 10),
+          start_time: Integer(start_time, 10)
+        }
       end
 
       # Leading commands for one dispatch. A daemon that no longer reports
@@ -202,17 +251,32 @@ module LibTmux
       end
 
       def verify_fence(result, marker)
-        return result if !result.success? && result.stdout.empty? && result.stderr.b == "unknown command: #{marker}\n".b
+        if !result.success? && result.stdout.empty? &&
+             result.stderr.b == "unknown command: #{marker}\n".b
+          return result
+        end
 
-        raise UnsupportedFeatureError.new("a tmux command-alias or command shadows #{FENCE_COMMAND} or " \
-          "#{PROBE_COMMAND}; remove it before opening a server", phase: :admission, delivery: :not_sent)
+        raise UnsupportedFeatureError.new(
+                "a tmux command-alias or command shadows #{FENCE_COMMAND} or " \
+                  "#{PROBE_COMMAND}; remove it before opening a server",
+                phase: :admission,
+                delivery: :not_sent
+              )
       end
 
       def check_fence(result, marker, release)
-        return result unless result.stderr.b.each_line.any? { |line| line.chomp == "unknown command: #{marker}".b }
+        unless result.stderr.b.each_line.any? { |line|
+                 line.chomp == "unknown command: #{marker}".b
+               }
+          return result
+        end
 
-        raise UnsupportedFeatureError.new("the tmux daemon no longer reports #{release.text}; reopen the server",
-          phase: :admission, delivery: :not_sent, expected: EXPECTED)
+        raise UnsupportedFeatureError.new(
+                "the tmux daemon no longer reports #{release.text}; reopen the server",
+                phase: :admission,
+                delivery: :not_sent,
+                expected: EXPECTED
+              )
       end
 
       # True for the refusals that name the supported floor: an unsupported,
@@ -230,9 +294,16 @@ module LibTmux
       # A failed probe sent nothing, whatever stage it failed in, so only the
       # delivery is forced; the error keeps its own phase.
       def not_sent(error)
-        details = {delivery: :not_sent, phase: error.phase, pid: error.pid, cleanup_errors: error.cleanup_errors,
-          expected: error.expected}
-        return error.class.new(error.message, result: error.result, **details) if error.is_a?(CommandError)
+        details = {
+          delivery: :not_sent,
+          phase: error.phase,
+          pid: error.pid,
+          cleanup_errors: error.cleanup_errors,
+          expected: error.expected
+        }
+        if error.is_a?(CommandError)
+          return error.class.new(error.message, result: error.result, **details)
+        end
 
         error.class.new(error.message, **details)
       end

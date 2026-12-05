@@ -13,9 +13,7 @@ begin
     pane.send_keys("Enter")
     line = nil
     50.times do
-      line = pane.capture.text.lines(chomp: true).find do |text|
-        text == "café"
-      end
+      line = pane.capture.text.lines(chomp: true).find { |text| text == "café" }
       break if line
       sleep 0.1
     end

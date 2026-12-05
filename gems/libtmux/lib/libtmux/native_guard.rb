@@ -15,25 +15,99 @@ module LibTmux
     # an abbreviation that is ambiguous on any supported release counts as
     # ambiguous.
     module NativeGuard
-      COMMANDS = [
-      "attach-session", "bind-key", "break-pane", "capture-pane", "choose-buffer",
-      "choose-client", "choose-tree", "clear-history", "clear-prompt-history", "clock-mode",
-      "command-prompt", "confirm-before", "copy-mode", "customize-mode", "delete-buffer",
-      "detach-client", "display-menu", "display-message", "display-popup", "display-panes",
-      "find-window", "has-session", "if-shell", "join-pane", "kill-pane", "kill-server",
-      "kill-session", "kill-window", "last-pane", "last-window", "link-window", "list-buffers",
-      "list-clients", "list-commands", "list-keys", "list-panes", "list-sessions",
-      "list-windows", "load-buffer", "lock-client", "lock-server", "lock-session", "move-pane",
-      "move-window", "new-pane", "new-session", "new-window", "next-layout", "next-window",
-      "paste-buffer", "pipe-pane", "previous-layout", "previous-window", "refresh-client",
-      "rename-session", "rename-window", "resize-pane", "resize-window", "respawn-pane",
-      "respawn-window", "rotate-window", "run-shell", "save-buffer", "select-layout",
-      "select-pane", "select-window", "send-keys", "send-prefix", "server-access",
-      "set-buffer", "set-environment", "set-hook", "set-option", "set-window-option",
-      "show-buffer", "show-environment", "show-hooks", "show-messages", "show-options",
-      "show-prompt-history", "show-window-options", "source-file", "split-window",
-      "start-server", "suspend-client", "swap-pane", "swap-window", "switch-client",
-      "switch-mode", "unbind-key", "unlink-window", "wait-for"
+      COMMANDS = %w[
+        attach-session
+        bind-key
+        break-pane
+        capture-pane
+        choose-buffer
+        choose-client
+        choose-tree
+        clear-history
+        clear-prompt-history
+        clock-mode
+        command-prompt
+        confirm-before
+        copy-mode
+        customize-mode
+        delete-buffer
+        detach-client
+        display-menu
+        display-message
+        display-popup
+        display-panes
+        find-window
+        has-session
+        if-shell
+        join-pane
+        kill-pane
+        kill-server
+        kill-session
+        kill-window
+        last-pane
+        last-window
+        link-window
+        list-buffers
+        list-clients
+        list-commands
+        list-keys
+        list-panes
+        list-sessions
+        list-windows
+        load-buffer
+        lock-client
+        lock-server
+        lock-session
+        move-pane
+        move-window
+        new-pane
+        new-session
+        new-window
+        next-layout
+        next-window
+        paste-buffer
+        pipe-pane
+        previous-layout
+        previous-window
+        refresh-client
+        rename-session
+        rename-window
+        resize-pane
+        resize-window
+        respawn-pane
+        respawn-window
+        rotate-window
+        run-shell
+        save-buffer
+        select-layout
+        select-pane
+        select-window
+        send-keys
+        send-prefix
+        server-access
+        set-buffer
+        set-environment
+        set-hook
+        set-option
+        set-window-option
+        show-buffer
+        show-environment
+        show-hooks
+        show-messages
+        show-options
+        show-prompt-history
+        show-window-options
+        source-file
+        split-window
+        start-server
+        suspend-client
+        swap-pane
+        swap-window
+        switch-client
+        switch-mode
+        unbind-key
+        unlink-window
+        wait-for
       ].freeze
       ALIASES = {
         "attach" => "attach-session",
@@ -150,19 +224,28 @@ module LibTmux
           case command
           when "delete-buffer"
             gate = Internal::Capabilities.capability("buffer-delete-named")
-            refuse("exact named-buffer deletion", gate.since, release) if !gate.available?(release) && flags(item, command).key?("b")
+            if !gate.available?(release) && flags(item, command).key?("b")
+              refuse("exact named-buffer deletion", gate.since, release)
+            end
           when "set-buffer"
             given = flags(item, command)
             gate = Internal::Capabilities.capability("buffer-rename")
-            refuse("exact named-buffer rename", gate.since, release) if !gate.available?(release) && given.key?("b") && given.key?("n")
+            if !gate.available?(release) && given.key?("b") && given.key?("n")
+              refuse("exact named-buffer rename", gate.since, release)
+            end
           when "break-pane"
-            if Internal::Capabilities.workaround("break-pane-misnames-windows").applies?(release) && !(repaired_break && flags(item, command).key?("n"))
+            if Internal::Capabilities.workaround("break-pane-misnames-windows").applies?(release) &&
+                 !(repaired_break && flags(item, command).key?("n"))
               refuse_raw_break(release)
             end
           when "split-window"
-            if Internal::Capabilities.workaround("split-window-percent-size").applies?(release) && flags(item, command).key?("p")
-              raise UnsupportedFeatureError.new("split-window -p is broken on tmux #{release.text}; use -l with a percentage",
-                phase: :admission, delivery: :not_sent)
+            if Internal::Capabilities.workaround("split-window-percent-size").applies?(release) &&
+                 flags(item, command).key?("p")
+              raise UnsupportedFeatureError.new(
+                      "split-window -p is broken on tmux #{release.text}; use -l with a percentage",
+                      phase: :admission,
+                      delivery: :not_sent
+                    )
             end
           when "select-layout"
             check_layout(item, command, release)
@@ -179,7 +262,9 @@ module LibTmux
             # tmux-256color terminal for its clipboard, and 3.4 through 3.6
             # stop when that client leaves before its terminal answers.
             gate = Internal::Capabilities.capability("clipboard-query")
-            refuse("refresh-client -l", gate.since, release) if !gate.available?(release) && flags(item, command).key?("l")
+            if !gate.available?(release) && flags(item, command).key?("l")
+              refuse("refresh-client -l", gate.since, release)
+            end
           end
         end
         nil
@@ -211,10 +296,11 @@ module LibTmux
         depth = 0
         chars = line.each_char.to_a
         index = 0
-        finish = lambda do
-          result.last << word if word
-          word = nil
-        end
+        finish =
+          lambda do
+            result.last << word if word
+            word = nil
+          end
         while index < chars.length
           char = chars[index]
           if depth.positive?
@@ -234,7 +320,8 @@ module LibTmux
             end
           else
             case char
-            when /\s/ then finish.call
+            when /\s/
+              finish.call
             when "'", '"'
               word ||= +""
               quote = char
@@ -282,16 +369,18 @@ module LibTmux
           token = rest.shift
           break if token == "--" || !token.start_with?("-") || token == "-"
 
-          token[1..].each_char.with_index(1) do |flag, index|
-            position = spec.index(flag)
-            next unless position
+          token[1..]
+            .each_char
+            .with_index(1) do |flag, index|
+              position = spec.index(flag)
+              next unless position
 
-            if spec[position + 1] == ":"
-              given[flag] = token[(index + 1)..].empty? ? rest.shift : token[(index + 1)..]
-              break
+              if spec[position + 1] == ":"
+                given[flag] = token[(index + 1)..].empty? ? rest.shift : token[(index + 1)..]
+                break
+              end
+              given[flag] = true
             end
-            given[flag] = true
-          end
         end
         given
       end
@@ -305,13 +394,15 @@ module LibTmux
           return rest if !token.start_with?("-") || token == "-"
 
           rest.shift
-          token[1..].each_char.with_index(1) do |flag, index|
-            position = spec.index(flag)
-            next unless position && spec[position + 1] == ":"
+          token[1..]
+            .each_char
+            .with_index(1) do |flag, index|
+              position = spec.index(flag)
+              next unless position && spec[position + 1] == ":"
 
-            rest.shift if token[(index + 1)..].empty?
-            break
-          end
+              rest.shift if token[(index + 1)..].empty?
+              break
+            end
         end
         rest
       end
@@ -322,9 +413,14 @@ module LibTmux
       def check_layout(item, command, release)
         given = flags(item, command)
         json = Internal::Capabilities.capability("layout-json")
-        if !json.available?(release) && operands(item, command).first.to_s.start_with?("{") && given.slice("E", "n", "p").empty?
-          raise UnsupportedFeatureError.new("JSON layouts require tmux #{json.since} or newer " \
-            "(connected version #{release.text})", phase: :admission, delivery: :not_sent)
+        if !json.available?(release) && operands(item, command).first.to_s.start_with?("{") &&
+             given.slice("E", "n", "p").empty?
+          raise UnsupportedFeatureError.new(
+                  "JSON layouts require tmux #{json.since} or newer " \
+                    "(connected version #{release.text})",
+                  phase: :admission,
+                  delivery: :not_sent
+                )
         end
         return if Internal::Capabilities.capability("layout-without-checksum").available?(release)
 
@@ -334,26 +430,42 @@ module LibTmux
         return if layout.nil? || layout.match?(/\A[0-9a-fA-F]{4},[\s\S]+/)
         return if !given.key?("o") && PRESETS.count { |name| name.start_with?(layout) } == 1
 
-        raise UnsupportedFeatureError.new("an invalid layout is refused before dispatch on tmux #{release.text}; " \
-          "use a unique built-in layout name or a serialized layout", phase: :admission, delivery: :not_sent)
+        raise UnsupportedFeatureError.new(
+                "an invalid layout is refused before dispatch on tmux #{release.text}; " \
+                  "use a unique built-in layout name or a serialized layout",
+                phase: :admission,
+                delivery: :not_sent
+              )
       end
 
       def check_name(name, release)
         return unless name.is_a?(String) && name.match?(/[:.]/)
-        return unless Internal::Capabilities.workaround("name-separators-rejected").applies?(release)
+        unless Internal::Capabilities.workaround("name-separators-rejected").applies?(release)
+          return
+        end
 
-        raise UnsupportedFeatureError.new("tmux 3.7 rejects ':' and '.' in session and window names",
-          phase: :admission, delivery: :not_sent)
+        raise UnsupportedFeatureError.new(
+                "tmux 3.7 rejects ':' and '.' in session and window names",
+                phase: :admission,
+                delivery: :not_sent
+              )
       end
 
       def refuse(what, floor, release)
-        raise UnsupportedFeatureError.new("#{what} requires tmux #{floor} or newer (connected version #{release.text})",
-          phase: :admission, delivery: :not_sent)
+        raise UnsupportedFeatureError.new(
+                "#{what} requires tmux #{floor} or newer (connected version #{release.text})",
+                phase: :admission,
+                delivery: :not_sent
+              )
       end
 
       def refuse_raw_break(release)
-        raise UnsupportedFeatureError.new("break-pane is unsafe on tmux #{release.text}; use Pane#break_out, " \
-          "which names the window, or upgrade to 3.7a", phase: :admission, delivery: :not_sent)
+        raise UnsupportedFeatureError.new(
+                "break-pane is unsafe on tmux #{release.text}; use Pane#break_out, " \
+                  "which names the window, or upgrade to 3.7a",
+                phase: :admission,
+                delivery: :not_sent
+              )
       end
     end
   end

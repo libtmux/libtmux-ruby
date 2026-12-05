@@ -27,9 +27,7 @@ module LibTmuxTest
 
     def wait_for_terminal_draw(output, marker)
       display = +"".b
-      Timeout.timeout(5) do
-        display << output.readpartial(4096) until display.include?(marker)
-      end
+      Timeout.timeout(5) { display << output.readpartial(4096) until display.include?(marker) }
     rescue EOFError, Errno::EIO
       flunk "Terminal closed before drawing #{marker.inspect}: #{display.inspect}"
     rescue Timeout::Error

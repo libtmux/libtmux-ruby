@@ -7,15 +7,20 @@ module LibTmuxTest
         snapshot = scope.server.snapshot
         failure = lease = nil
         begin
-          lease = LibTmux::MCP.const_get(:ProcessIdentity).acquire(scope.server,
-            server_pid: snapshot.server_info.fetch(:pid), pane_pid: snapshot.panes.first.pid,
-            budget: scope.server.__send__(:operation_budget, 0.5, nil))
+          lease =
+            LibTmux::MCP.const_get(:ProcessIdentity).acquire(
+              scope.server,
+              server_pid: snapshot.server_info.fetch(:pid),
+              pane_pid: snapshot.panes.first.pid,
+              budget: scope.server.__send__(:operation_budget, 0.5, nil)
+            )
         rescue LibTmux::Error => error
           failure = error
         ensure
           lease&.close
         end
-        assert_nil failure, "Darwin process identity is required: #{failure&.class}: #{failure&.message}"
+        assert_nil failure,
+                   "Darwin process identity is required: #{failure&.class}: #{failure&.message}"
         return true
       end
       failure = nil
@@ -29,7 +34,8 @@ module LibTmuxTest
       ensure
         [namespace, peer, *sockets].compact.each { |io| io.close unless io.closed? }
       end
-      assert_nil failure, "Linux process identity is required: #{failure&.class}: #{failure&.message}"
+      assert_nil failure,
+                 "Linux process identity is required: #{failure&.class}: #{failure&.message}"
       true
     end
   end

@@ -18,7 +18,11 @@ class McpCLITest < Minitest::Test
       assert_same primary, raised
     end
     assert_equal %i[transport enrollments application scope server], events
-    assert_equal ["MCP cleanup failed (LibTmux::TransportError)", "MCP diagnostic failed (IOError)"], primary.mcp_cleanup_errors
+    assert_equal [
+                   "MCP cleanup failed (LibTmux::TransportError)",
+                   "MCP diagnostic failed (IOError)"
+                 ],
+                 primary.mcp_cleanup_errors
     assert primary.mcp_cleanup_errors.frozen?
   end
 
@@ -28,10 +32,19 @@ class McpCLITest < Minitest::Test
     assert_equal 2, LibTmux::MCP::CLI.run(%w[--socket private-path --socket-name other], err: error)
 
     input, output = IO.pipe
-    [[RuntimeError.new("private execution"), 1], [LibTmux::Cancelled.new("private cancellation"), 130]].each do |primary, status|
+    [
+      [RuntimeError.new("private execution"), 1],
+      [LibTmux::Cancelled.new("private cancellation"), 130]
+    ].each do |primary, status|
       events = []
       with_cli_owners(events, primary) do
-        assert_equal status, LibTmux::MCP::CLI.run(%w[--socket private-path], input: input, out: output, err: error)
+        assert_equal status,
+                     LibTmux::MCP::CLI.run(
+                       %w[--socket private-path],
+                       input: input,
+                       out: output,
+                       err: error
+                     )
       end
       assert_equal %i[transport application scope server], events
       details = primary.is_a?(LibTmux::Error) ? primary.cleanup_errors : primary.mcp_cleanup_errors
@@ -48,20 +61,44 @@ class McpCLITest < Minitest::Test
       refute_empty output.string
       assert_empty error.string
     end
-    [%w[--socket private-path --socket-name other],
-      %w[--socket private-path --timeout NaN], %w[--socket private-path --concurrency 0],
+    [
+      %w[--socket private-path --socket-name other],
+      %w[--socket private-path --timeout NaN],
+      %w[--socket private-path --concurrency 0],
       %w[--socket private-path --enable-tool unrecognized],
       %w[--socket private-path --enroll-pane %0=private-setup],
       %w[--socket private-path --enable-tool tmux_run --enroll-pane name=private-setup],
-      %w[--socket private-path --enable-tool tmux_run --enroll-pane %0=private-one --enroll-pane %0=private-two],
-      %w[--socket private-path --enable-tool tmux_run --enroll-pane %0=private-one --enroll-pane %1=private-one],
+      %w[
+        --socket
+        private-path
+        --enable-tool
+        tmux_run
+        --enroll-pane
+        %0=private-one
+        --enroll-pane
+        %0=private-two
+      ],
+      %w[
+        --socket
+        private-path
+        --enable-tool
+        tmux_run
+        --enroll-pane
+        %0=private-one
+        --enroll-pane
+        %1=private-one
+      ],
       %w[--socket private-path --enrollment-timeout 301],
       %w[--socket private-path --keep],
       %w[--socket private-path --start-session],
-      %w[--socket private-path --start-session private:name], %w[--socket private-path --start-session private.name],
-      %w[--socket private-path --start-session -private], ["--socket", "private-path", "--start-session", ""],
-      ["--socket", "private-path", "--start-session", "private name"], ["--socket", "private-path", "--start-session", "p" * 129],
-      %w[--socket private-path --unknown private-value]].each do |arguments|
+      %w[--socket private-path --start-session private:name],
+      %w[--socket private-path --start-session private.name],
+      %w[--socket private-path --start-session -private],
+      ["--socket", "private-path", "--start-session", ""],
+      ["--socket", "private-path", "--start-session", "private name"],
+      ["--socket", "private-path", "--start-session", "p" * 129],
+      %w[--socket private-path --unknown private-value]
+    ].each do |arguments|
       output, error = StringIO.new, StringIO.new
       assert_equal 2, LibTmux::MCP::CLI.run(arguments, out: output, err: error)
       assert_empty output.string
@@ -81,24 +118,45 @@ class McpCLITest < Minitest::Test
     directory = "/private-tmux-tmpdir"
     inside = "/inside/socket,1,0"
     cases = [
-      [%w[--socket /flag/path.sock], {"LIBTMUX_SOCKET_PATH" => "/variable/path.sock", "LIBTMUX_SOCKET" => "variable"}, "/flag/path.sock"],
-      [%w[--socket-name flag], {"LIBTMUX_SOCKET_PATH" => "/variable/path.sock"}, "#{directory}/tmux-#{Process.uid}/flag"],
-      [[], {"LIBTMUX_SOCKET_PATH" => "/variable/path.sock"}, "/variable/path.sock"],
-      [[], {"LIBTMUX_SOCKET" => "variable"}, "#{directory}/tmux-#{Process.uid}/variable"],
-      [[], {"LIBTMUX_SOCKET_PATH" => "/variable/path.sock", "LIBTMUX_SOCKET" => "variable"}, "/variable/path.sock"],
-      [[], {"TMUX" => inside}, "/inside/socket"],
-      [[], {"LIBTMUX_SOCKET" => "variable", "TMUX" => inside}, "#{directory}/tmux-#{Process.uid}/variable"],
+      [
+        %w[--socket /flag/path.sock],
+        { "LIBTMUX_SOCKET_PATH" => "/variable/path.sock", "LIBTMUX_SOCKET" => "variable" },
+        "/flag/path.sock"
+      ],
+      [
+        %w[--socket-name flag],
+        { "LIBTMUX_SOCKET_PATH" => "/variable/path.sock" },
+        "#{directory}/tmux-#{Process.uid}/flag"
+      ],
+      [[], { "LIBTMUX_SOCKET_PATH" => "/variable/path.sock" }, "/variable/path.sock"],
+      [[], { "LIBTMUX_SOCKET" => "variable" }, "#{directory}/tmux-#{Process.uid}/variable"],
+      [
+        [],
+        { "LIBTMUX_SOCKET_PATH" => "/variable/path.sock", "LIBTMUX_SOCKET" => "variable" },
+        "/variable/path.sock"
+      ],
+      [[], { "TMUX" => inside }, "/inside/socket"],
+      [
+        [],
+        { "LIBTMUX_SOCKET" => "variable", "TMUX" => inside },
+        "#{directory}/tmux-#{Process.uid}/variable"
+      ],
       [[], {}, "#{directory}/tmux-#{Process.uid}/default"]
     ]
     cases.each do |arguments, variables, socket|
-      status, endpoint, error = serve_stopped(arguments, variables.merge("TMUX_TMPDIR" => directory))
+      status, endpoint, error =
+        serve_stopped(arguments, variables.merge("TMUX_TMPDIR" => directory))
       assert_equal 1, status, error
       assert_equal socket, endpoint.socket_path, "#{arguments} #{variables.keys}"
     end
   end
 
   def test_a_bad_variable_is_refused_by_name_before_any_server_opens
-    status, endpoint, error = serve_stopped([], {"LIBTMUX_SOCKET" => "private-a/b", "TMUX_TMPDIR" => "/private-tmux-tmpdir"})
+    status, endpoint, error =
+      serve_stopped(
+        [],
+        { "LIBTMUX_SOCKET" => "private-a/b", "TMUX_TMPDIR" => "/private-tmux-tmpdir" }
+      )
     assert_equal 2, status
     assert_nil endpoint
     assert_includes error, "LIBTMUX_SOCKET"
@@ -107,8 +165,11 @@ class McpCLITest < Minitest::Test
 
   def test_a_socket_that_cannot_expand_is_refused_by_name_before_any_server_opens
     user = "libtmux-ruby-no-such-user"
-    private_directory = {"TMUX_TMPDIR" => "/private-tmux-tmpdir"}
-    [[%W[--socket ~#{user}/x], {}, "--socket"], [[], {"LIBTMUX_SOCKET_PATH" => "~#{user}/x"}, "LIBTMUX_SOCKET_PATH"]].each do |arguments, variables, name|
+    private_directory = { "TMUX_TMPDIR" => "/private-tmux-tmpdir" }
+    [
+      [%W[--socket ~#{user}/x], {}, "--socket"],
+      [[], { "LIBTMUX_SOCKET_PATH" => "~#{user}/x" }, "LIBTMUX_SOCKET_PATH"]
+    ].each do |arguments, variables, name|
       status, endpoint, error = serve_stopped(arguments, private_directory.merge(variables))
       assert_equal 2, status, name
       assert_nil endpoint, name
@@ -119,8 +180,11 @@ class McpCLITest < Minitest::Test
 
   def test_a_tmux_executable_that_cannot_expand_is_refused_by_name_before_any_server_opens
     user = "libtmux-ruby-no-such-user"
-    status, endpoint, error = serve_stopped(["--socket", "/flag/path.sock", "--tmux", "~#{user}/tmux"],
-      {"TMUX_TMPDIR" => "/private-tmux-tmpdir"})
+    status, endpoint, error =
+      serve_stopped(
+        ["--socket", "/flag/path.sock", "--tmux", "~#{user}/tmux"],
+        { "TMUX_TMPDIR" => "/private-tmux-tmpdir" }
+      )
     assert_equal 2, status
     assert_nil endpoint
     assert_includes error, "executable cannot be expanded"
@@ -128,14 +192,19 @@ class McpCLITest < Minitest::Test
   end
 
   def test_an_empty_socket_flag_is_still_refused
-    status, endpoint, error = serve_stopped(["--socket", ""], {"TMUX_TMPDIR" => "/private-tmux-tmpdir"})
+    status, endpoint, error =
+      serve_stopped(["--socket", ""], { "TMUX_TMPDIR" => "/private-tmux-tmpdir" })
     assert_equal 2, status
     assert_nil endpoint
     assert_includes error, "Invalid arguments"
   end
 
   def test_both_flags_are_refused_even_when_a_variable_names_a_socket
-    status, endpoint, error = serve_stopped(%w[--socket /flag/path.sock --socket-name flag], {"LIBTMUX_SOCKET" => "variable"})
+    status, endpoint, error =
+      serve_stopped(
+        %w[--socket /flag/path.sock --socket-name flag],
+        { "LIBTMUX_SOCKET" => "variable" }
+      )
     assert_equal 2, status
     assert_nil endpoint
     # The CLI refuses the pair itself, in the words of its flags, before the core can.
@@ -155,7 +224,14 @@ class McpCLITest < Minitest::Test
     end
     input, output = IO.pipe
     error = StringIO.new
-    status = LibTmux::MCP::CLI.run(arguments, input: input, out: output, err: error, environment: environment)
+    status =
+      LibTmux::MCP::CLI.run(
+        arguments,
+        input: input,
+        out: output,
+        err: error,
+        environment: environment
+      )
     [status, chosen.first, error.string]
   ensure
     LibTmux::Server.define_singleton_method(:open, original)
@@ -176,16 +252,24 @@ class McpCLITest < Minitest::Test
     end
     replacements = [
       [LibTmux::Endpoint, :new, ->(**_options) { Object.new }],
-      [LibTmux::Server, :open, lambda do |**_options, &block|
-        block.call(server)
-      ensure
-        events << :server
-      end],
-      [LibTmux::Async, :open, lambda do |**_options, &block|
-        block.call(scope)
-      ensure
-        events << :scope
-      end],
+      [
+        LibTmux::Server,
+        :open,
+        lambda do |**_options, &block|
+          block.call(server)
+        ensure
+          events << :server
+        end
+      ],
+      [
+        LibTmux::Async,
+        :open,
+        lambda do |**_options, &block|
+          block.call(scope)
+        ensure
+          events << :scope
+        end
+      ],
       [LibTmux::MCP::Application, :new, ->(**_options) { app }],
       [LibTmux::MCP::StdioTransport, :new, ->(**_options) { transport }]
     ]

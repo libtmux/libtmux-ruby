@@ -8,17 +8,18 @@ LibTmux::Server.start do |server|
   server.new_session(name: "async", command: ["/bin/cat"])
   Async do |parent|
     LibTmux::Async.open(parent: parent, server: server) do |scope|
-      waiting = parent.async do
-        scope.server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"],
-          timeout: 5)
-      rescue LibTmux::Cancelled => error
-        error
-      end
+      waiting =
+        parent.async do
+          scope.server.run(%w[wait-for -S ready ; wait-for held], timeout: 5)
+        rescue LibTmux::Cancelled => error
+          error
+        end
       scope.server.wait_for("ready", timeout: 5)
       panes = scope.server.list_panes.map(&:ref)
-      captures = scope.map(panes, concurrency: 2) do |ref|
-        scope.server.pane(ref).capture
-      end
+      captures =
+        scope.map(panes, concurrency: 2) do |ref|
+          scope.server.pane(ref).capture
+        end
       raise "A pane capture failed" unless captures.all?(&:success?)
       puts "captures: #{captures.length}"
 

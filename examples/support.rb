@@ -22,18 +22,31 @@ module Example
         ending = @buffer.index("\n")
         return @buffer.slice!(0, ending + 1).chomp if ending
 
-        raise "#{stage} exceeded the frame byte limit" if @buffer.bytesize >= MAX_BYTES
+        if @buffer.bytesize >= MAX_BYTES
+          raise "#{stage} exceeded the frame byte limit"
+        end
 
         elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
         remaining = timeout - elapsed
         unless remaining.positive?
-          raise "#{stage} did not return a complete frame after #{format("%.2f", elapsed)}s#{child_state}"
+          message = "#{stage} did not return a complete frame"
+          raise "#{message} after #{format("%.2f", elapsed)}s#{child_state}"
         end
 
-        case (chunk = @io.read_nonblock([16_384, MAX_BYTES - @buffer.bytesize].min, exception: false))
-        when :wait_readable then @io.wait_readable(remaining)
-        when nil then raise "#{stage} closed before returning a complete frame#{child_state}"
-        else @buffer << chunk
+        case (
+          chunk =
+            @io.read_nonblock(
+              [16_384, MAX_BYTES - @buffer.bytesize].min,
+              exception: false
+            )
+        )
+        when :wait_readable
+          @io.wait_readable(remaining)
+        when nil
+          message = "#{stage} closed before returning a complete frame"
+          raise "#{message}#{child_state}"
+        else
+          @buffer << chunk
         end
       end
     end
@@ -83,7 +96,10 @@ module Example
   end
 
   def self.refuses_control(server, session)
-    error = raises(LibTmux::UnsupportedFeatureError) { server.open_control(session: session.ref) }
+    error =
+      raises(LibTmux::UnsupportedFeatureError) do
+        server.open_control(session: session.ref)
+      end
     check(error.delivery == :not_sent, "control refusal reported a dispatch")
     check(server.list_clients.empty?, "a control client attached")
   end
@@ -92,7 +108,7 @@ module Example
     path = pid = nil
     LibTmux::Server.start(executable: executable) do |server|
       path = server.endpoint.socket_path
-      pid = Integer(server.run(["display-message", "-p", '#{pid}']).text, 10)
+      pid = Integer(server.run(%w[display-message -p #{pid}]).text, 10)
       yield server
     end
     check(!File.exist?(File.dirname(path)), "owned directory survived close")

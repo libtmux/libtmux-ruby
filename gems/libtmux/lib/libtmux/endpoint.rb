@@ -17,7 +17,13 @@ module LibTmux
   class Endpoint
     attr_reader :executable, :socket_path
 
-    def initialize(socket_path: nil, socket_name: nil, executable: "tmux", socket_directory: nil, environment: ENV)
+    def initialize(
+      socket_path: nil,
+      socket_name: nil,
+      executable: "tmux",
+      socket_directory: nil,
+      environment: ENV
+    )
       unless socket_path.nil? || socket_name.nil?
         raise ArgumentError, "choose at most one socket_path or socket_name"
       end
@@ -29,10 +35,11 @@ module LibTmux
       if socket_name
         label = origin || "socket_name"
         validate_string(socket_name, label)
-        if socket_name.include?("/") || [".", ".."].include?(socket_name)
+        if socket_name.include?("/") || %w[. ..].include?(socket_name)
           raise ArgumentError, "#{label} must be a single filename"
         end
-        directory = socket_directory || Internal::SocketChoice.present(environment["TMUX_TMPDIR"]) || "/tmp"
+        directory =
+          socket_directory || Internal::SocketChoice.present(environment["TMUX_TMPDIR"]) || "/tmp"
         validate_string(directory, "socket_directory")
         path_label = socket_directory ? "socket_directory" : "TMUX_TMPDIR"
         socket_path = File.join(directory, "tmux-#{Process.uid}", socket_name)
@@ -73,7 +80,8 @@ module LibTmux
     def expand(path, label, base = nil)
       base ? File.expand_path(path, base) : File.expand_path(path)
     rescue ArgumentError
-      raise ArgumentError, "#{label} cannot be expanded to a path; its leading ~ names no home directory"
+      raise ArgumentError,
+            "#{label} cannot be expanded to a path; its leading ~ names no home directory"
     end
 
     def validate_string(value, name)
@@ -83,13 +91,15 @@ module LibTmux
     end
 
     def resolve_executable(value)
-      candidates = if value.include?(File::SEPARATOR)
-        [expand(value, "executable")]
-      else
-        ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map do |directory|
-          expand(value, "executable", directory.empty? ? Dir.pwd : directory)
+      candidates =
+        if value.include?(File::SEPARATOR)
+          [expand(value, "executable")]
+        else
+          ENV
+            .fetch("PATH", "")
+            .split(File::PATH_SEPARATOR)
+            .map { |directory| expand(value, "executable", directory.empty? ? Dir.pwd : directory) }
         end
-      end
       candidates.find { |path| File.file?(path) && File.executable?(path) } ||
         raise(ArgumentError, "tmux executable is unavailable")
     end
@@ -117,7 +127,7 @@ module LibTmux
       # the socket path before the first comma of one that does not.
       def tmux(environment)
         inside = present(environment["TMUX"])
-        return [nil, "default", nil] if inside.nil? || inside.start_with?(",")
+        return nil, "default", nil if inside.nil? || inside.start_with?(",")
 
         [inside.split(",", 2).first, nil, "TMUX"]
       end
@@ -144,7 +154,10 @@ module LibTmux
             begin
               source = File.realpath(endpoint.socket_path)
               unless File.lstat(source).socket?
-                raise TargetNotFoundError.new("the selected endpoint is not a Unix socket", phase: :bind)
+                raise TargetNotFoundError.new(
+                        "the selected endpoint is not a Unix socket",
+                        phase: :bind
+                      )
               end
               make_route(source)
               @stat = File.lstat(@route)
@@ -164,7 +177,9 @@ module LibTmux
         end
         if error
           begin
-            Thread.handle_interrupt(Exception => :never) { cleanup_after_failure(error) } unless cleanup_attempted
+            unless cleanup_attempted
+              Thread.handle_interrupt(Exception => :never) { cleanup_after_failure(error) }
+            end
           rescue Exception
             # A second deferred cancellation cannot replace the original failure.
           end
@@ -180,7 +195,10 @@ module LibTmux
       def command_prefix
         @mutex.synchronize do
           if @closed || Process.pid != @owner_pid
-            raise ClosedError.new("the server binding is closed or belongs to another process", phase: :admission)
+            raise ClosedError.new(
+                    "the server binding is closed or belongs to another process",
+                    phase: :admission
+                  )
           end
           current = File.lstat(@route)
           unless current.socket? && [current.dev, current.ino] == [@stat.dev, @stat.ino]
@@ -188,7 +206,10 @@ module LibTmux
           end
           @prefix
         rescue Errno::ENOENT
-          raise TargetNotFoundError.new("the retained server route is unavailable", phase: :admission)
+          raise TargetNotFoundError.new(
+                  "the retained server route is unavailable",
+                  phase: :admission
+                )
         end
       end
 
@@ -205,7 +226,7 @@ module LibTmux
       end
 
       def inspect
-        "#<#{self.class} #{@closed ? 'closed' : 'bound'}>"
+        "#<#{self.class} #{@closed ? "closed" : "bound"}>"
       end
 
       private
@@ -223,7 +244,10 @@ module LibTmux
         when Errno::ENOENT, Errno::ECONNREFUSED
           TargetNotFoundError.new("the selected tmux endpoint is unavailable", phase: :bind)
         when SystemCallError
-          UnsupportedFeatureError.new("cannot retain a private route to this Unix socket", phase: :bind)
+          UnsupportedFeatureError.new(
+            "cannot retain a private route to this Unix socket",
+            phase: :bind
+          )
         else
           failure
         end
@@ -238,7 +262,10 @@ module LibTmux
           if @route.bytesize > 103
             remove_route
             next if index < roots.length - 1
-            raise UnsupportedFeatureError.new("the private Unix socket path exceeds the platform limit", phase: :bind)
+            raise UnsupportedFeatureError.new(
+                    "the private Unix socket path exceeds the platform limit",
+                    phase: :bind
+                  )
           end
           begin
             File.link(source, @route)

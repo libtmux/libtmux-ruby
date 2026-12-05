@@ -24,18 +24,24 @@ class Pre32RefusalTest < Minitest::Test
     assert_includes %w[3.0a 3.1c], EXPECT
     assert_equal "tmux #{EXPECT}", capture(DAEMON, "-V").strip
     refute_equal DAEMON, CLIENT
-    release = LibTmux::Internal::TmuxVersion.parse(capture(CLIENT, "-V").strip.delete_prefix("tmux "))
+    release =
+      LibTmux::Internal::TmuxVersion.parse(capture(CLIENT, "-V").strip.delete_prefix("tmux "))
     assert_operator release, :>=, LibTmux::Internal::TmuxVersion.parse("3.3a")
   end
 
   def test_the_old_daemon_is_refused_before_effects_without_waiting_for_its_stdout
     with_daemon do |socket|
       started = monotonic
-      error = assert_raises(LibTmux::UnsupportedFeatureError) { LibTmux::Server.open(socket_path: socket, executable: CLIENT) }
+      error =
+        assert_raises(LibTmux::UnsupportedFeatureError) do
+          LibTmux::Server.open(socket_path: socket, executable: CLIENT)
+        end
       assert_operator monotonic - started, :<, PROMPT_SECONDS
-      assert_equal [:not_sent, :admission], [error.delivery, error.phase]
-      assert_match(/tmux 3\.3a or newer is required \(the connected daemon is older than 3\.2\); upgrade tmux and restart the server/,
-        error.message)
+      assert_equal %i[not_sent admission], [error.delivery, error.phase]
+      assert_match(
+        /tmux 3\.3a or newer is required \(the connected daemon is older than 3\.2\); upgrade tmux and restart the server/,
+        error.message
+      )
       assert_untouched(socket)
     end
   end
@@ -47,7 +53,13 @@ class Pre32RefusalTest < Minitest::Test
       output, protocol = IO.pipe
       errors = StringIO.new
       started = monotonic
-      status = LibTmux::MCP::CLI.run(["--socket", socket, "--tmux", CLIENT], input: input, out: protocol, err: errors)
+      status =
+        LibTmux::MCP::CLI.run(
+          ["--socket", socket, "--tmux", CLIENT],
+          input: input,
+          out: protocol,
+          err: errors
+        )
       elapsed = monotonic - started
       protocol.close
       assert_equal 1, status
@@ -59,7 +71,8 @@ class Pre32RefusalTest < Minitest::Test
   end
 
   def test_owned_startup_refuses_the_old_executable_before_a_daemon_starts
-    error = assert_raises(LibTmux::UnsupportedFeatureError) { LibTmux::Server.start(executable: DAEMON) }
+    error =
+      assert_raises(LibTmux::UnsupportedFeatureError) { LibTmux::Server.start(executable: DAEMON) }
     assert_equal :not_sent, error.delivery
     assert_match(/the executable reports #{Regexp.escape(EXPECT)}/, error.message)
   end
@@ -73,14 +86,34 @@ class Pre32RefusalTest < Minitest::Test
       socket = File.join(directory, "socket")
       config = File.join(directory, "tmux.conf")
       File.write(config, "set-option -g default-shell /bin/sh\n")
-      environment = {"TMUX" => nil, "TMUX_PANE" => nil}
-      streams = {in: File::NULL, out: File.join(directory, "out"), err: File.join(directory, "err")}
+      environment = { "TMUX" => nil, "TMUX_PANE" => nil }
+      streams = {
+        in: File::NULL,
+        out: File.join(directory, "out"),
+        err: File.join(directory, "err")
+      }
       pid = nil
       begin
-        Process.wait(Process.spawn(environment, DAEMON, "-S", socket, "-f", config, "new-session", "-d", "-s", "fixture", "cat", **streams))
+        Process.wait(
+          Process.spawn(
+            environment,
+            DAEMON,
+            "-S",
+            socket,
+            "-f",
+            config,
+            "new-session",
+            "-d",
+            "-s",
+            "fixture",
+            "cat",
+            **streams
+          )
+        )
         wait_for_socket(socket)
         pid = capture(DAEMON, "-S", socket, "display-message", "-p", '#{pid}').to_i
-        assert_equal EXPECT, capture(DAEMON, "-S", socket, "display-message", "-p", '#{version}').strip
+        assert_equal EXPECT,
+                     capture(DAEMON, "-S", socket, "display-message", "-p", '#{version}').strip
         assert_equal "", old(socket, "set-option", "-g", "@sentinel", "planted")
         yield socket
       ensure
@@ -101,7 +134,15 @@ class Pre32RefusalTest < Minitest::Test
   def capture(*command)
     Dir.mktmpdir("libtmux-ruby-capture-") do |directory|
       out = File.join(directory, "out")
-      Process.wait(Process.spawn({"TMUX" => nil, "TMUX_PANE" => nil}, *command, in: File::NULL, out: out, err: File::NULL))
+      Process.wait(
+        Process.spawn(
+          { "TMUX" => nil, "TMUX_PANE" => nil },
+          *command,
+          in: File::NULL,
+          out: out,
+          err: File::NULL
+        )
+      )
       File.read(out)
     end
   end

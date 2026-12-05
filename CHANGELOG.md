@@ -15,6 +15,9 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Format Ruby source and check that published examples fit within
+  80 columns. (#19)
+
 ## 0.1.3 (2026-12-05)
 
 Core and Async can wait for visible pane text with a deadline. On tmux 3.7

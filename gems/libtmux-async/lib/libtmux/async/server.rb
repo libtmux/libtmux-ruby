@@ -5,11 +5,15 @@ module LibTmux
     class Server < LibTmux::Server
       def initialize(scope, source)
         raise ArgumentError, "scope must be a LibTmux::Async::Scope" unless scope.is_a?(Scope)
-        raise ArgumentError, "server must be a bound LibTmux::Server" unless source.is_a?(LibTmux::Server)
+        unless source.is_a?(LibTmux::Server)
+          raise ArgumentError, "server must be a bound LibTmux::Server"
+        end
 
         @scope, @source = scope, source
         @mutex = Mutex.new
-        source.__send__(:with_bound_endpoint) { |endpoint, pin, release| @endpoint, @pin, @release = endpoint, pin, release }
+        source.__send__(:with_bound_endpoint) do |endpoint, pin, release|
+          @endpoint, @pin, @release = endpoint, pin, release
+        end
       end
 
       def run(argv, input: "".b, timeout: 5.0, cancel: nil)
@@ -51,31 +55,56 @@ module LibTmux
       end
 
       def attach(**)
-        raise UnsupportedFeatureError.new("interactive terminal attachment requires the blocking core facade", phase: :admission)
+        raise UnsupportedFeatureError.new(
+                "interactive terminal attachment requires the blocking core facade",
+                phase: :admission
+              )
       end
 
       def self.start(**)
-        raise UnsupportedFeatureError.new("create an owned core server before opening its Async scope", phase: :admission)
+        raise UnsupportedFeatureError.new(
+                "create an owned core server before opening its Async scope",
+                phase: :admission
+              )
       end
 
       def self.open(**)
-        raise UnsupportedFeatureError.new("open the core server, then call LibTmux::Async.open(server:) to get an Async facade", phase: :admission)
+        raise UnsupportedFeatureError.new(
+                "open the core server, then call LibTmux::Async.open(server:) to get an Async facade",
+                phase: :admission
+              )
       end
 
       private_class_method :new
 
       private
 
-      def dispatch(argv, input: "".b, timeout: 5.0, cancel: nil, repaired_break: false, stdout_tail: nil)
+      def dispatch(
+        argv,
+        input: "".b,
+        timeout: 5.0,
+        cancel: nil,
+        repaired_break: false,
+        stdout_tail: nil
+      )
         ensure_owner
         ensure_open
         validate_argv(argv)
-        raise ArgumentError, "raw commands cannot override endpoint flags" if argv.first.start_with?("-")
+        if argv.first.start_with?("-")
+          raise ArgumentError, "raw commands cannot override endpoint flags"
+        end
 
         Internal::NativeGuard.check(argv, @release, repaired_break: repaired_break)
         fence, marker = Internal::TmuxVersion.fence(@release)
-        result = @scope.__send__(:execute, @pin.command_prefix + fence + argv,
-          input: input, timeout: timeout, cancel: cancel, stdout_tail: stdout_tail)
+        result =
+          @scope.__send__(
+            :execute,
+            @pin.command_prefix + fence + argv,
+            input: input,
+            timeout: timeout,
+            cancel: cancel,
+            stdout_tail: stdout_tail
+          )
         Internal::TmuxVersion.check_fence(result, marker, @release)
       end
 

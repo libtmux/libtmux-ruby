@@ -32,7 +32,8 @@ module LibTmux
   class Server
     # Checks a TERM value before opening a server or attaching a client.
     def self.valid_terminal_type?(value)
-      value.is_a?(String) && value.ascii_only? && /\A[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}\z/.match?(value)
+      value.is_a?(String) && value.ascii_only? &&
+        /\A[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}\z/.match?(value)
     end
 
     # Resolves the literal selector at dispatch; it is not a client reference.
@@ -55,17 +56,18 @@ module LibTmux
       unless terminal.is_a?(IO) && !terminal.closed? && terminal.tty?
         raise ArgumentError, "terminal must be an open caller-owned TTY"
       end
-      unless Server.valid_terminal_type?(term)
-        raise ArgumentError, "term must name a terminal type"
-      end
+      raise ArgumentError, "term must name a terminal type" unless Server.valid_terminal_type?(term)
       raise ArgumentError, "read_only must be Boolean" unless [true, false].include?(read_only)
       unless timeout.nil? || (timeout.is_a?(Numeric) && timeout.finite? && timeout.positive?)
         raise ArgumentError, "terminal timeout must be positive and finite, or nil"
       end
-      argv = @pin.command_prefix + ["attach-session", "-E", *(read_only ? ["-r"] : []), "-t", session_id]
+      argv =
+        @pin.command_prefix + ["attach-session", "-E", *(read_only ? ["-r"] : []), "-t", session_id]
       perform_request(cancel: cancel) do |view|
-        Internal.const_get(:TerminalExecution, false).new(argv, terminal, term,
-          timeout && timeout - (monotonic - started), view).call
+        Internal
+          .const_get(:TerminalExecution, false)
+          .new(argv, terminal, term, timeout && timeout - (monotonic - started), view)
+          .call
       end
     end
   end
@@ -90,10 +92,21 @@ module LibTmux
               @mode = @tty.console_mode
               @child = OwnedChild.new
               begin
-                @pid = Process.spawn({"TMUX" => nil, "TMUX_PANE" => nil, "TERM" => @term},
-                  *@argv, in: @tty, out: @tty, err: @tty, close_others: true)
+                @pid =
+                  Process.spawn(
+                    { "TMUX" => nil, "TMUX_PANE" => nil, "TERM" => @term },
+                    *@argv,
+                    in: @tty,
+                    out: @tty,
+                    err: @tty,
+                    close_others: true
+                  )
               rescue SystemCallError, IOError => error
-                raise TransportError.new("terminal client could not start (#{error.class})", **details(:spawn)), cause: nil
+                raise TransportError.new(
+                        "terminal client could not start (#{error.class})",
+                        **details(:spawn)
+                      ),
+                      cause: nil
               ensure
                 @child.spawned(@pid)
               end
@@ -105,7 +118,12 @@ module LibTmux
               if failure.is_a?(Error)
                 failure.__send__(:attach_cleanup_errors, errors)
               elsif !failure && !errors.empty?
-                failure = TransportError.new("terminal cleanup failed", **details(:retire), cleanup_errors: errors)
+                failure =
+                  TransportError.new(
+                    "terminal cleanup failed",
+                    **details(:retire),
+                    cleanup_errors: errors
+                  )
               end
             end
           end
@@ -129,12 +147,22 @@ module LibTmux
           if @child.complete?
             raise @child.retirement_error if @child.retirement_error
 
-            return TerminalResult.__send__(:new, status: @child.status, pid: @pid, elapsed_seconds: clock - @started)
+            return(
+              TerminalResult.__send__(
+                :new,
+                status: @child.status,
+                pid: @pid,
+                elapsed_seconds: clock - @started
+              )
+            )
           end
           check_cancel unless @retire_deadline
           deadline = @retire_deadline || @deadline
           if deadline && clock >= deadline
-            raise DeadlineExceeded.new("terminal client exceeded its deadline", **details(:terminal))
+            raise DeadlineExceeded.new(
+                    "terminal client exceeded its deadline",
+                    **details(:terminal)
+                  )
           end
           readers = [@child.reader]
           readers << @cancel.reader unless @retire_deadline
@@ -143,7 +171,11 @@ module LibTmux
           end
         end
       rescue SystemCallError, IOError => error
-        raise TransportError.new("terminal process observation failed (#{error.class})", **details(:terminal)), cause: nil
+        raise TransportError.new(
+                "terminal process observation failed (#{error.class})",
+                **details(:terminal)
+              ),
+              cause: nil
       end
 
       def retire
@@ -180,7 +212,9 @@ module LibTmux
       end
 
       def check_cancel
-        raise Cancelled.new("terminal attachment cancelled", **details(:terminal)) if @cancel.cancelled?
+        if @cancel.cancelled?
+          raise Cancelled.new("terminal attachment cancelled", **details(:terminal))
+        end
       end
 
       def check_deadline
@@ -190,7 +224,7 @@ module LibTmux
       end
 
       def details(phase)
-        {phase: phase, pid: @pid, delivery: @pid ? :possibly_sent : :not_sent}
+        { phase: phase, pid: @pid, delivery: @pid ? :possibly_sent : :not_sent }
       end
 
       def clock

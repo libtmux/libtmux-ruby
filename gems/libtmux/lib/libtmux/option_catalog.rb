@@ -36,10 +36,19 @@ module LibTmux
       private_class_method :new
     end
 
-    data = JSON.parse(File.binread(File.expand_path("../../schema/option-catalog.json", __dir__)), freeze: true)
+    data =
+      JSON.parse(
+        File.binread(File.expand_path("../../schema/option-catalog.json", __dir__)),
+        freeze: true
+      )
     TMUX_VERSION = data.fetch("tmux_version")
-    OPTIONS = data.fetch("options").to_h { |name, definition| [name, Option.__send__(:new, name, definition)] }.freeze
-    HOOKS = data.fetch("hooks").to_h { |name, scopes| [name, Hook.__send__(:new, name, scopes)] }.freeze
+    OPTIONS =
+      data
+        .fetch("options")
+        .to_h { |name, definition| [name, Option.__send__(:new, name, definition)] }
+        .freeze
+    HOOKS =
+      data.fetch("hooks").to_h { |name, scopes| [name, Hook.__send__(:new, name, scopes)] }.freeze
     private_constant :TMUX_VERSION, :OPTIONS, :HOOKS
 
     # The source release for both catalogs, independent of any connected daemon.

@@ -67,7 +67,9 @@ class TextWaitTest < Minitest::Test
   end
 
   def test_matches_text_across_wrapped_screen_rows
-    with_pane(program: "STDOUT.sync = true; puts #{("x" * 77 + READY).inspect}; STDIN.read") do |_server, _session, pane|
+    with_pane(
+      program: "STDOUT.sync = true; puts #{("x" * 77 + READY).inspect}; STDIN.read"
+    ) do |_server, _session, pane|
       refute_includes pane.capture.text, READY
       result = pane.wait_for_text(READY, timeout: 0.8)
       assert result.matched_at_entry
@@ -79,11 +81,15 @@ class TextWaitTest < Minitest::Test
     with_pane do |server, session, pane|
       options = server.options(scope: :session)
       options.set("@wait-reads", 0)
-      session.hooks.set("after-capture-pane", command: %q[set-option -gF @wait-reads '#{e|+:#{@wait-reads},1}'])
+      session.hooks.set(
+        "after-capture-pane",
+        command: %q[set-option -gF @wait-reads '#{e|+:#{@wait-reads},1}']
+      )
 
-      error = assert_raises(LibTmux::DeadlineExceeded) do
-        pane.wait_for_text(REPLY, interval: 3, timeout: 0.18)
-      end
+      error =
+        assert_raises(LibTmux::DeadlineExceeded) do
+          pane.wait_for_text(REPLY, interval: 3, timeout: 0.18)
+        end
       assert_includes error.text, READY
       assert_equal "1", options.get("@wait-reads").raw
     end
@@ -94,15 +100,15 @@ class TextWaitTest < Minitest::Test
       real_clock = server.method(:monotonic)
       advance = 0
       server.define_singleton_method(:monotonic) { real_clock.call + advance }
-      match = TracePoint.new(:c_call) do |event|
-        if event.method_id == :include? && event.path.end_with?("/text_wait.rb")
-          advance = 1
+      match =
+        TracePoint.new(:c_call) do |event|
+          advance = 1 if event.method_id == :include? && event.path.end_with?("/text_wait.rb")
         end
-      end
 
-      error = match.enable do
-        assert_raises(LibTmux::DeadlineExceeded) { pane.wait_for_text(READY, timeout: 0.4) }
-      end
+      error =
+        match.enable do
+          assert_raises(LibTmux::DeadlineExceeded) { pane.wait_for_text(READY, timeout: 0.4) }
+        end
 
       assert_equal 1, advance
       assert_includes error.text, READY
@@ -113,25 +119,27 @@ class TextWaitTest < Minitest::Test
     with_pane do |server, _session, pane|
       token = LibTmux::Cancellation.new
       spawned_during_pause = 0
-      threads = TracePoint.new(:c_call) do |event|
-        if event.self == Thread && [:new, :start].include?(event.method_id) &&
-            caller_locations.any? { |frame| frame.base_label == "text_wait_pause" }
-          spawned_during_pause += 1
+      threads =
+        TracePoint.new(:c_call) do |event|
+          if event.self == Thread && %i[new start].include?(event.method_id) &&
+               caller_locations.any? { |frame| frame.base_label == "text_wait_pause" }
+            spawned_during_pause += 1
+          end
         end
-      end
       original_verbose = $VERBOSE
       original_warnings = Warning[:deprecated]
-      _, stderr = capture_io do
-        $VERBOSE = true
-        Warning[:deprecated] = true
-        threads.enable do
-          Async do |parent|
-            LibTmux::Async.open(parent: parent, server: server) do |scope|
-              check_async_pause(scope, parent, pane, token)
-            end
-          end.wait
+      _, stderr =
+        capture_io do
+          $VERBOSE = true
+          Warning[:deprecated] = true
+          threads.enable do
+            Async do |parent|
+              LibTmux::Async.open(parent: parent, server: server) do |scope|
+                check_async_pause(scope, parent, pane, token)
+              end
+            end.wait
+          end
         end
-      end
       assert_equal 0, spawned_during_pause
       refute_includes stderr, "Async::Task#sleep"
     ensure
@@ -150,7 +158,7 @@ class TextWaitTest < Minitest::Test
   end
 
   def test_removed_pane_and_stopped_server_report_distinct_reasons
-    {pane_gone: :pane, server_gone: :server}.each do |reason, target|
+    { pane_gone: :pane, server_gone: :server }.each do |reason, target|
       with_pane do |server, _session, pane|
         error = wait_for_end(pane) { (target == :pane ? pane : server).kill }
         assert_equal reason, error.reason
@@ -175,10 +183,12 @@ class TextWaitTest < Minitest::Test
     with_pane do |server, _session, pane|
       release = LibTmux::Internal::TmuxVersion.parse(server.tmux_version)
       command_error_hook = release >= LibTmux::Internal::TmuxVersion.parse("3.5")
-      unrelated_marker = "libtmux-identity-#{'0' * 32}-#{pane.id},0"
+      unrelated_marker = "libtmux-identity-#{"0" * 32}-#{pane.id},0"
       if command_error_hook
-        server.hooks(scope: :session).set("command-error",
-          command: "display-message -p #{REPLY.dump} ; run-shell -C #{unrelated_marker}")
+        server.hooks(scope: :session).set(
+          "command-error",
+          command: "display-message -p #{REPLY.dump} ; run-shell -C #{unrelated_marker}"
+        )
       end
 
       ended = wait_for_end(pane) { pane.kill }
@@ -214,14 +224,16 @@ class TextWaitTest < Minitest::Test
       pane.send_text("exit")
       pane.send_keys("Enter")
 
-      error = assert_raises(LibTmux::PaneDied) { pane.wait_for_text(REPLY, interval: 0.03, timeout: 1) }
+      error =
+        assert_raises(LibTmux::PaneDied) { pane.wait_for_text(REPLY, interval: 0.03, timeout: 1) }
       assert_equal :pane_exited, error.reason
       assert_equal pane.capture(join: true).text, error.text
     end
   end
 
   def test_wait_reads_the_visible_screen_when_scrollback_exceeds_the_output_limit
-    program = "STDOUT.write((('x' * 78) + \"\\n\") * 15_000); puts #{READY.inspect}; STDOUT.flush; STDIN.read"
+    program =
+      "STDOUT.write((('x' * 78) + \"\\n\") * 15_000); puts #{READY.inspect}; STDOUT.flush; STDIN.read"
     with_pane(program: program, history_limit: 16_000) do |_server, _session, pane|
       assert_raises(LibTmux::CapacityError) { pane.capture(start: "-", join: true) }
       result = pane.wait_for_text(READY, timeout: 0.8)
@@ -234,13 +246,18 @@ class TextWaitTest < Minitest::Test
       %w[display-message list-panes show-options].each do |command|
         session.hooks.set("after-#{command}", command: "set-option -g @unexpected-#{command} yes")
       end
-      session.hooks.set("after-capture-pane", command: "display-message -p -t #{pane.id} captured-by-hook")
+      session.hooks.set(
+        "after-capture-pane",
+        command: "display-message -p -t #{pane.id} captured-by-hook"
+      )
       result = pane.wait_for_text("captured-by-hook", timeout: 0.8)
       assert_includes result.text, READY
       assert_includes result.text, "captured-by-hook"
 
       # Remove the guards before querying their side effects.
-      %w[display-message list-panes show-options].each { |command| session.hooks.unset("after-#{command}") }
+      %w[display-message list-panes show-options].each do |command|
+        session.hooks.unset("after-#{command}")
+      end
       options = server.options(scope: :session).list
       refute options.any? { |value| value.name.start_with?("@unexpected-") }
     end
@@ -266,25 +283,28 @@ class TextWaitTest < Minitest::Test
   def check_async_pause(scope, parent, pane, token)
     async_pane = scope.server.pane(pane.ref)
     paused = Async::Notification.new
-    pause = TracePoint.new(:call) do |event|
-      paused.signal if event.self.equal?(async_pane) && event.method_id == :text_wait_pause
-    end
+    pause =
+      TracePoint.new(:call) do |event|
+        paused.signal if event.self.equal?(async_pane) && event.method_id == :text_wait_pause
+      end
     worker = nil
     pause.enable do
-      worker = parent.async do
-        async_pane.wait_for_text(REPLY, interval: 4, timeout: 2, cancel: token)
-      rescue LibTmux::Cancelled => error
-        error
-      end
+      worker =
+        parent.async do
+          async_pane.wait_for_text(REPLY, interval: 4, timeout: 2, cancel: token)
+        rescue LibTmux::Cancelled => error
+          error
+        end
       parent.with_timeout(0.8) { paused.wait }
     end
     ticks = 0
-    ticker = parent.async do
-      3.times do
-        sleep(0.01)
-        ticks += 1
+    ticker =
+      parent.async do
+        3.times do
+          sleep(0.01)
+          ticks += 1
+        end
       end
-    end
     parent.with_timeout(0.8) { ticker.wait }
     assert_equal 3, ticks
     assert worker.running?
@@ -292,9 +312,10 @@ class TextWaitTest < Minitest::Test
     error = parent.with_timeout(0.8) { worker.wait }
     assert_kind_of LibTmux::Cancelled, error
     assert_includes error.text, READY
-    timed_out = assert_raises(LibTmux::DeadlineExceeded) do
-      async_pane.wait_for_text(REPLY, interval: 0.03, timeout: 0.3)
-    end
+    timed_out =
+      assert_raises(LibTmux::DeadlineExceeded) do
+        async_pane.wait_for_text(REPLY, interval: 0.03, timeout: 0.3)
+      end
     assert_includes timed_out.text, READY
     assert_empty scope.server.list_clients
   end
@@ -303,12 +324,20 @@ class TextWaitTest < Minitest::Test
     LibTmuxTest::TmuxFixture.open do |fixture|
       LibTmux::Server.open(socket_path: fixture.socket_path) do |server|
         server.options(scope: :session).set("history-limit", history_limit) if history_limit
-        created = server.new_session(name: "text-wait", command: [Gem.ruby, "-e", program],
-          width: 80, height: 12, receipt: true)
+        created =
+          server.new_session(
+            name: "text-wait",
+            command: [Gem.ruby, "-e", program],
+            width: 80,
+            height: 12,
+            receipt: true
+          )
         assert_respond_to created.pane, :wait_for_text
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.8
         until created.pane.capture(join: true).text.include?(READY)
-          flunk "fixture did not draw #{READY.inspect}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+          if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+            flunk "fixture did not draw #{READY.inspect}"
+          end
           sleep 0.01
         end
         yield server, created.entity, created.pane, fixture
@@ -343,11 +372,12 @@ class TextWaitTest < Minitest::Test
     token = LibTmux::Cancellation.new
     paused = Queue.new
     observe_pause(token) { paused << true }
-    wait = lambda do
-      pane.wait_for_text(REPLY, interval: 0.03, timeout: 0.8, cancel: token)
-    rescue LibTmux::PaneDied => error
-      error
-    end
+    wait =
+      lambda do
+        pane.wait_for_text(REPLY, interval: 0.03, timeout: 0.8, cancel: token)
+      rescue LibTmux::PaneDied => error
+        error
+      end
     with_waiting_thread(wait) do |worker|
       assert paused.pop(timeout: 0.7), "text wait did not complete its first read"
       yield
@@ -360,8 +390,19 @@ class TextWaitTest < Minitest::Test
   def with_stopped_control(fixture, session_id)
     child_input, keep_open = IO.pipe
     output, child_output = IO.pipe
-    pid = Process.spawn(fixture.executable, "-S", fixture.socket_path, "-C", "attach-session", "-t", session_id,
-      in: child_input, out: child_output, err: child_output)
+    pid =
+      Process.spawn(
+        fixture.executable,
+        "-S",
+        fixture.socket_path,
+        "-C",
+        "attach-session",
+        "-t",
+        session_id,
+        in: child_input,
+        out: child_output,
+        err: child_output
+      )
     child_input.close
     child_output.close
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.7
@@ -383,7 +424,9 @@ class TextWaitTest < Minitest::Test
     rescue Errno::ESRCH, Errno::ECHILD
       # The owned control client has already exited.
     ensure
-      [child_input, keep_open, output, child_output].compact.each { |io| io.close unless io.closed? }
+      [child_input, keep_open, output, child_output].compact.each do |io|
+        io.close unless io.closed?
+      end
     end
   end
 end
