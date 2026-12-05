@@ -44,6 +44,9 @@ at one version, so a release has a section in each changelog.
   expanded, and a relative directory resolves against that file's directory.
   `test/fixtures/tmuxp/syntax-support.json` records each tmuxp key and form as
   supported, supported with a difference, or refused with its message. (#103)
+- If the authored script in the MCP enrollment test exits before connecting,
+  the fixture reports `authored script connection` and Ruby stacks after
+  two seconds, so the rest of the integration suite can run. (#170)
 - The unit tests load tmuxp's example catalog, with its license, through
   `LibTmux::Workspace.load`. The files the loader reads show on the docs site as
   workspace presets; each file it refuses fails with the message the test
