@@ -58,7 +58,7 @@ Gem::Specification.new do |spec|
     sig/fields.rbs
     schema/where-v1.json
   ]
-  spec.add_dependency "json", "~> 3.0.2"
+  spec.add_dependency "json", ">= 3.0.2", "< 4"
   spec.add_dependency "tmpdir", "~> 0.3"
   spec.add_dependency "securerandom", "~> 0.4"
   spec.add_dependency "fiddle", "~> 1.1"

@@ -59,8 +59,9 @@ $ mise exec -- bundle install
 
 The root Gemfile.lock records the development dependency set for all four
 gems. Gem specifications declare each artifact's runtime requirements.
-Declared Ruby and dependency ranges remain candidates until their matrix
-cells pass; a successful bundle install establishes dependency resolution.
+The runtime dependency workflow runs `bundle update json mcp psych async digest`
+and the outer suite against that resolution. It exercises the installed gems
+on pull requests, on master, and weekly as dependencies release new versions.
 
 Remove ignored build output, such as `vendor/bundle` and `pkg`, with the
 [justfile](../justfile) recipes. Preview what `just clean` deletes:

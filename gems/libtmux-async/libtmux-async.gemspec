@@ -29,5 +29,5 @@ Gem::Specification.new do |spec|
     sig/libtmux-async.rbs
   ]
   spec.add_dependency "libtmux", "= #{spec.version}"
-  spec.add_dependency "async", "~> 2.46.0"
+  spec.add_dependency "async", ">= 2.46.0", "< 3"
 end

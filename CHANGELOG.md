@@ -26,6 +26,9 @@ at one version, so a release has a section in each changelog.
   contains accented characters. (#185)
 - A failed test prints a command to rerun that case with its original seed
   and selected tmux binary. (#165)
+- The gems accept newer minor releases of their runtime dependencies,
+  including json 3.1 and mcp 1.6. Sibling libtmux gems still use the same
+  exact version. (#184)
 - Each support script with tests lives in its own directory under `scripts/`,
   with a README and its tests, so the commands that named a file there name the
   file in the directory: `scripts/release/release-ci check COMMIT`,

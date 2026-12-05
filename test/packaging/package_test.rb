@@ -19,6 +19,24 @@ class PackageTest < Minitest::Test
     "libtmux-workspace" => "libtmux/workspace"
   }.freeze
 
+  def test_runtime_dependencies_accept_minor_updates_and_preserve_sibling_versions
+    floors = {"json" => "3.0.2", "psych" => "5.5.0", "mcp" => "1.5.1",
+      "async" => "2.46.0", "digest" => "3.2.1"}
+    IMPORTS.each_key do |name|
+      spec = Gem::Specification.load(File.join(ROOT, "gems", name, "#{name}.gemspec"))
+      spec.runtime_dependencies.each do |dependency|
+        if (floor = floors[dependency.name])
+          major, minor = Gem::Version.new(floor).segments
+          assert dependency.match?(dependency.name, floor), dependency.to_s
+          assert dependency.match?(dependency.name, "#{major}.#{minor + 1}.0"), dependency.to_s
+          refute dependency.match?(dependency.name, "#{major + 1}.0.0"), dependency.to_s
+        elsif IMPORTS.key?(dependency.name)
+          assert_equal Gem::Requirement.new("= #{spec.version}"), dependency.requirement
+        end
+      end
+    end
+  end
+
   # Outer: builds and installs artifacts into isolated gem homes.
   def test_installed_imports_use_declared_dependencies_without_starting_resources
     specs = IMPORTS.to_h do |name, _|

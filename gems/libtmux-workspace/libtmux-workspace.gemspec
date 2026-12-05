@@ -33,6 +33,6 @@ Gem::Specification.new do |spec|
     sig/libtmux-workspace.rbs
   ]
   spec.add_dependency "libtmux", "= #{spec.version}"
-  spec.add_dependency "json", "~> 3.0.2"
-  spec.add_dependency "psych", "~> 5.5.0"
+  spec.add_dependency "json", ">= 3.0.2", "< 4"
+  spec.add_dependency "psych", ">= 5.5.0", "< 6"
 end
