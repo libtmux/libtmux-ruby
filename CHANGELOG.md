@@ -74,6 +74,8 @@ at one version, so a release has a section in each changelog.
   API example, which the docs site shows on its page.
 - Timed-out or interrupted release checks clean up their child processes and
   report the original failure without a reader-thread backtrace. (#176)
+- Ruby programs on the recipes page can be copied into an empty directory and
+  run with the installed gems. (#187)
 - The root README shows how to split a pane, send keys, capture the screen and
   resize a pane and its window. `Pane#split`, `Pane#resize` and
   `Window#resize` have an API example, which the docs site shows on each page.
