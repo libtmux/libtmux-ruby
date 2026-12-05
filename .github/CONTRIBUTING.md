@@ -7,8 +7,9 @@ macOS is supported on a best-effort basis, and CI coverage for it is highly
 limited: no job runs there, so a macOS-only regression is not caught before
 merge.
 
-Read [AGENTS.md](../AGENTS.md) for change discipline and [WRITING.md](WRITING.md)
-for prose and commit conventions.
+Read [AGENTS.md](../AGENTS.md) for change discipline,
+[REVIEW.md](../REVIEW.md) for architecture and review rules, and
+[WRITING.md](WRITING.md) for prose and commit conventions.
 
 ## Setup
 
@@ -101,7 +102,25 @@ $ /usr/bin/time -p mise exec -- bundle exec scripts/check outer
 ```
 
 The same runner accepts `integration`, `packaging` and `types` separately.
-It fails when a requested suite has no tests. RBS validation checks the
+It fails when a requested suite has no tests.
+
+For bug fixes and behavioral changes, confirm test bite after the fix passes by
+temporarily reverting production gem sources to `origin/master` (or
+`<pre_fix_head>` when fixing a defect introduced earlier in the same pull
+request) while keeping `test/` at `HEAD`, verifying the regression suite fails
+(substitute `integration` when the new test requires a live daemon), and
+restoring `HEAD`:
+
+```console
+$ git diff --name-only --diff-filter=A origin/master..HEAD \
+    -- gems | \
+    while IFS= read -r path; do rm -f -- "$path"; done && \
+  git restore --source=origin/master --worktree -- gems && \
+  ! mise exec -- bundle exec scripts/check unit && \
+  git restore --source=HEAD --worktree -- gems
+```
+
+RBS validation checks the
 shipped declarations. `scripts/types --check` checks public declaration
 coverage, source links and behavioral mappings.
 Installed consumers check the argument and return types of exercised calls;

@@ -18,6 +18,7 @@ requested work.
 
 ## Which policy applies
 
+- Design, planning, and pull request review decisions: [REVIEW.md](REVIEW.md)
 - Setup, testing, tmux isolation, and pull requests:
   [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
 - Documentation, user-facing text, comments, and commit messages:
