@@ -38,7 +38,8 @@ beside the core under [Packages](#packages).
 
 Drive a small Ruby CLI in a tmux pane. Wait for its prompt with
 [`capture`][pane-capture], type `Ada` with [`send_text`][pane-send_text], and
-press Enter with [`send_keys`][pane-send_keys].
+press Enter with [`send_keys`][pane-send_keys]. This example needs tmux 3.6 or
+newer to read the retained pane's exit status.
 
 <!-- example: api_capture/main -->
 ```ruby

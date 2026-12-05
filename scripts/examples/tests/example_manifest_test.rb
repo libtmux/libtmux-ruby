@@ -89,6 +89,21 @@ class ExampleManifestTest < Minitest::Test
       assert declare.call(["LibTmux::Server#run"], %w[clipboard-query layout-json]).check
       assert_equal "3.8", checker.tmux_release(entry)
 
+      api["minimum_tmux"] = "3.6a"
+      assert declare.call(["LibTmux::Server#run"], nil).check
+      assert_equal "3.6a", checker.tmux_release(entry)
+      assert declare.call(["LibTmux::Server#open_control"], ["control-mode"]).check
+      assert_equal "3.7", checker.tmux_release(entry)
+      api["minimum_tmux"] = "3.10"
+      assert checker.check
+      assert_equal "3.10", checker.tmux_release(entry)
+      [nil, "", 3.6, "tmux 3.6", "3.6.0"].each do |invalid|
+        api["minimum_tmux"] = invalid
+        failure = assert_raises(ExampleManifest::Error) { checker.check }
+        assert_equal "invalid API example minimum tmux release: one", failure.message
+      end
+      api.delete("minimum_tmux")
+
       # The key is optional, but present it is a non-empty list of unique strings.
       [[], ["control-mode", "control-mode"], [nil], "control-mode", [7]].each do |invalid|
         failure = assert_raises(ExampleManifest::Error) { declare.call(["LibTmux::Server#open_control"], invalid).check }
@@ -117,6 +132,8 @@ class ExampleManifestTest < Minitest::Test
       assert_equal ExampleManifest.releases::MINIMUM, legacy.tmux_release(legacy.data.fetch("programs").first)
       failure = assert_raises(ExampleManifest::Error) { write.call(1, {"capabilities" => ["control-mode"]}).check }
       assert_equal "API example capabilities need manifest version 2: one", failure.message
+      failure = assert_raises(ExampleManifest::Error) { write.call(1, {"minimum_tmux" => "3.6"}).check }
+      assert_equal "API example minimum tmux release needs manifest version 2: one", failure.message
       failure = assert_raises(ExampleManifest::Error) { write.call(2, {}).check }
       assert_equal "API example one uses a capability it does not declare: control-mode", failure.message
     end

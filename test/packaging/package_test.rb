@@ -2,7 +2,9 @@
 
 require_relative "../test_helper"
 require_relative "../support/installed_gems"
+require_relative "../support/stub_executable"
 require "fileutils"
+require "json"
 require "open3"
 require "rubygems/package"
 require "tmpdir"
@@ -83,9 +85,40 @@ class PackageTest < Minitest::Test
         assert status.success?, "#{name} import failed: #{output}"
         assert_empty output, "#{name} import wrote output"
         run_installed_shell_helper(environment, directory) if name == "libtmux-mcp"
-        run_installed_examples(name, environment, directory)
+        run_installed_examples(name, environment, directory, ROOT)
         run_installed_type_consumer(name, environment, directory)
       end
+    end
+  end
+
+  def test_installed_example_minimum_does_not_skip_api_refusal_or_other_programs
+    Dir.mktmpdir("libtmux-ruby-package-floor-") do |root|
+      examples = File.join(root, "examples")
+      destination = File.join(root, "run")
+      FileUtils.mkdir_p([examples, destination])
+      programs = [
+        ["future", {"minimum_tmux" => "3.6"}, 'raise "the ineligible example ran"'],
+        ["control", {"capabilities" => ["control-mode"]}, <<~'RUBY'],
+          require "libtmux/errors"
+          File.write("control-ran", "")
+          begin
+            raise LibTmux::UnsupportedFeatureError, "control requires tmux 3.7"
+          rescue LibTmux::UnsupportedFeatureError => error
+            abort "#{error.class}: #{error.message}"
+          end
+        RUBY
+        ["ready", {}, 'File.write("ready-ran", ""); puts "ready"']
+      ].map do |id, requirements, source|
+        File.write(File.join(examples, "#{id}.rb"), source)
+        {"id" => id, "path" => "examples/#{id}.rb", "gem" => "libtmux", "api" => {"output" => "ready\n", **requirements}}
+      end
+      File.write(File.join(examples, "manifest.json"), JSON.generate("version" => 2, "programs" => programs))
+      LibTmuxTest::StubExecutable.write(File.join(root, "tmux"), 'puts "tmux 3.4"')
+      environment = {"PATH" => "#{root}#{File::PATH_SEPARATOR}#{ENV.fetch('PATH')}"}
+      _, warnings = capture_io { run_installed_examples("libtmux", environment, destination, root) }
+      assert_match(/future.*requires tmux 3\.6/, warnings)
+      assert File.file?(File.join(destination, "control-ran")), "must still run the API refusal"
+      assert File.file?(File.join(destination, "ready-ran")), "must still run the following example"
     end
   end
 

@@ -10,6 +10,8 @@ require "open3"
 require "shellwords"
 require "tmpdir"
 
+load File.expand_path("../../scripts/examples/examples", __dir__) unless defined?(ExampleManifest)
+
 # Runs the commands, client configurations and workspace files the READMEs
 # print, as written, against tmux servers that live in a private directory.
 # Commands that install software or set up the checkout are accounted for
@@ -53,6 +55,10 @@ class ReadmeCommandsTest < Minitest::Test
         candidates = name.include?(File::SEPARATOR) ? [name] : ENV.fetch("PATH").split(File::PATH_SEPARATOR).map { |dir| File.join(dir, name) }
         candidates.find { |path| File.file?(path) && File.executable?(path) } or raise "tmux executable is unavailable"
       end
+    end
+
+    def tmux_release
+      @tmux_release ||= ExampleManifest.executable_release(tmux, @env)
     end
 
     Result = Struct.new(:stdout, :stderr, :status)
@@ -251,6 +257,38 @@ class ReadmeCommandsTest < Minitest::Test
     run_markdown(workspace + load + load, "control.md")
   end
 
+  def test_the_runner_omits_one_example_and_checks_the_following_command
+    previous_tmux = ENV["LIBTMUX_TEST_TMUX"]
+    Dir.mktmpdir("libtmux-ruby-readme-floor-") do |directory|
+      commands = File.join(directory, "commands")
+      ENV["LIBTMUX_TEST_TMUX"] = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~'STUB', COMMANDS: commands)
+        File.open(COMMANDS, "a") { |file| file.puts(ARGV.join(" ")) }
+        case ARGV
+        when ["-V"] then puts "tmux 3.4"
+        when ["list-windows", "-t", "work"] then puts "editor"
+        else abort "unexpected tmux command: #{ARGV.inspect}"
+        end
+      STUB
+      markdown = <<~MARKDOWN
+        ```console
+        $ ruby capture.rb
+        ```
+
+        ```console
+        $ tmux list-windows -t work
+        ```
+        ```text
+        editor
+        ```
+      MARKDOWN
+      _, warnings = capture_io { run_markdown(markdown, "README.md") }
+      assert_match(/api_capture.*requires tmux 3\.6/, warnings)
+      assert_includes File.readlines(commands, chomp: true), "list-windows -t work"
+    end
+  ensure
+    ENV["LIBTMUX_TEST_TMUX"] = previous_tmux
+  end
+
   private
 
   # A runner whose tmux ignores kill-server, with one server it cannot stop.
@@ -310,14 +348,10 @@ class ReadmeCommandsTest < Minitest::Test
     elsif words.first == "gem"
       nil # Names and flags are checked by test/unit/readme_blocks_test.rb; installing needs the network.
     elsif words.first(5) == %w[mise exec -- bundle exec] && words[5] == "ruby" && words[6]&.start_with?("examples/")
-      result = sandbox.run(Gem.ruby, "-W:no-experimental", File.join(Blocks::ROOT, words[6]))
-      assert result.status.success?, "#{where}: #{command}\n#{result.stderr}"
-      assert_equal step.output, result.stdout, "#{where}: output differs from the page" if step.output
+      run_ruby_example(sandbox, File.join(Blocks::ROOT, words[6]), step, where)
     elsif words.first == "ruby" && words.length == 2 && (source = ruby_example(words[1]))
       # The page says to save the example above under that name; the example source is that program.
-      result = sandbox.run(Gem.ruby, "-W:no-experimental", source)
-      assert result.status.success?, "#{where}: #{command}\n#{result.stderr}"
-      assert_equal step.output, result.stdout, "#{where}: output differs from the page" if step.output
+      run_ruby_example(sandbox, source, step, where)
     elsif words.first == "mise"
       nil # Checkout setup and builds; test/packaging builds and installs the artifacts.
     elsif %w[claude codex].include?(words.first) && words[1, 2] == %w[mcp add] && words.include?("--")
@@ -335,6 +369,22 @@ class ReadmeCommandsTest < Minitest::Test
     else
       flunk "#{where}: no verifier for the command #{command}"
     end
+  end
+
+  def run_ruby_example(sandbox, source, step, where)
+    manifest = @example_manifest ||= ExampleManifest.new(Blocks::ROOT)
+    path = source.delete_prefix(Blocks::ROOT + File::SEPARATOR)
+    entry = manifest.data.fetch("programs").find { |program| program.fetch("path") == path }
+    if entry&.dig("api", "minimum_tmux")
+      release = sandbox.tmux_release
+      if (minimum = manifest.unmet_example_minimum(entry, release))
+        warn "Omitted Ruby example #{entry.fetch('id')} in #{where} on tmux #{release.text}. It requires tmux #{minimum} or newer."
+        return
+      end
+    end
+    result = sandbox.run(Gem.ruby, "-W:no-experimental", source)
+    assert result.status.success?, "#{where}: #{step.command}\n#{result.stderr}"
+    assert_equal step.output, result.stdout, "#{where}: output differs from the page" if step.output
   end
 
   def ruby_example(name)

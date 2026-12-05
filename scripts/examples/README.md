@@ -11,6 +11,11 @@ check rejects an unlisted program, an unknown gem, duplicate ids or API targets,
 a block that differs from its region, and an API example that omits a capability
 its documented symbols require.
 
+Use `api.minimum_tmux` for an example's own prerequisite. The API page shows
+the highest declared requirement. The installed and README runners report
+examples they omit below their explicit minima. Installed programs that use a
+gated API still exercise the typed refusal below its capability release.
+
 `scripts/check` runs it in the mid and outer loops, and
 [`scripts/docs/docs`](../docs/docs) and
 [`scripts/export-docs/export-docs`](../export-docs/export-docs) load it.
