@@ -1,0 +1,1723 @@
+{
+  "tmux_version": "3.8",
+  "source_revision": "7f2a35ad3321f9ba57a1062ca73b1f3ff26aca53",
+  "source_sha256": {
+    "options-table.c": "cbf3b034785b30aeee3d67032f99e9d9b173a321e11b19be1a11c9e9914fc866",
+    "tmux.h": "88f17595490be65d26c060ba4e39548d6fdd552847ef95889c9b7fa8767c1e7a"
+  },
+  "options": {
+    "activity-action": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "none",
+        "any",
+        "current",
+        "other"
+      ]
+    },
+    "aggressive-resize": {
+      "type": "flag",
+      "scopes": [
+        "window"
+      ]
+    },
+    "allow-passthrough": {
+      "type": "choice",
+      "scopes": [
+        "window",
+        "pane"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "all"
+      ]
+    },
+    "allow-rename": {
+      "type": "flag",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "allow-set-title": {
+      "type": "flag",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "alternate-screen": {
+      "type": "flag",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "assume-paste-time": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "automatic-rename": {
+      "type": "flag",
+      "scopes": [
+        "window"
+      ]
+    },
+    "automatic-rename-format": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "backspace": {
+      "type": "key",
+      "scopes": [
+        "server"
+      ]
+    },
+    "base-index": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "bell-action": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "none",
+        "any",
+        "current",
+        "other"
+      ]
+    },
+    "buffer-limit": {
+      "type": "number",
+      "scopes": [
+        "server"
+      ],
+      "range": [
+        1,
+        2147483647
+      ]
+    },
+    "clear-on-attach": {
+      "type": "flag",
+      "scopes": [
+        "server"
+      ]
+    },
+    "clock-mode-colour": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "clock-mode-style": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "12",
+        "24",
+        "12-with-seconds",
+        "24-with-seconds"
+      ]
+    },
+    "codepoint-widths": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ],
+      "array": true
+    },
+    "command-alias": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ],
+      "array": true
+    },
+    "copy-command": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "copy-mode-current-line-number-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "copy-mode-current-line-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "copy-mode-current-match-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "copy-mode-line-number-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "copy-mode-line-numbers": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "off",
+        "default",
+        "absolute",
+        "relative",
+        "hybrid"
+      ]
+    },
+    "copy-mode-mark-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "copy-mode-match-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "copy-mode-position-format": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "copy-mode-position-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "copy-mode-selection-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "cursor-colour": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "cursor-style": {
+      "type": "choice",
+      "scopes": [
+        "window",
+        "pane"
+      ],
+      "choices": [
+        "default",
+        "blinking-block",
+        "block",
+        "blinking-underline",
+        "underline",
+        "blinking-bar",
+        "bar"
+      ]
+    },
+    "dark-theme-black": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-blue": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-cyan": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-dark-grey": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-green": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-light-grey": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-magenta": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-red": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-white": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "dark-theme-yellow": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "default-client-command": {
+      "type": "command",
+      "scopes": [
+        "server"
+      ]
+    },
+    "default-command": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "default-shell": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "default-size": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "default-terminal": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "destroy-unattached": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "keep-last",
+        "keep-group"
+      ]
+    },
+    "detach-on-destroy": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "no-detached",
+        "previous",
+        "next"
+      ]
+    },
+    "display-panes-active-colour": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "display-panes-border-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "display-panes-colour": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "display-panes-format": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "display-panes-time": {
+      "type": "number",
+      "scopes": [
+        "window"
+      ],
+      "range": [
+        1,
+        2147483647
+      ]
+    },
+    "display-time": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "editor": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "escape-time": {
+      "type": "number",
+      "scopes": [
+        "server"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "exit-empty": {
+      "type": "flag",
+      "scopes": [
+        "server"
+      ]
+    },
+    "exit-unattached": {
+      "type": "flag",
+      "scopes": [
+        "server"
+      ]
+    },
+    "extended-keys": {
+      "type": "choice",
+      "scopes": [
+        "server"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "always"
+      ]
+    },
+    "extended-keys-format": {
+      "type": "choice",
+      "scopes": [
+        "server"
+      ],
+      "choices": [
+        "csi-u",
+        "xterm"
+      ]
+    },
+    "fill-character": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "focus-events": {
+      "type": "flag",
+      "scopes": [
+        "server"
+      ]
+    },
+    "focus-follows-mouse": {
+      "type": "flag",
+      "scopes": [
+        "session"
+      ]
+    },
+    "get-clipboard": {
+      "type": "choice",
+      "scopes": [
+        "server"
+      ],
+      "choices": [
+        "off",
+        "buffer",
+        "request",
+        "both"
+      ]
+    },
+    "history-file": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "history-limit": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "initial-repeat-time": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        2000000
+      ]
+    },
+    "input-buffer-size": {
+      "type": "number",
+      "scopes": [
+        "server"
+      ],
+      "range": [
+        1048576,
+        4294967295
+      ]
+    },
+    "key-table": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "light-theme-black": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-blue": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-cyan": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-dark-grey": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-green": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-light-grey": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-magenta": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-red": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-white": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "light-theme-yellow": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ]
+    },
+    "lock-after-time": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "lock-command": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "main-pane-height": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "main-pane-width": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "menu-border-lines": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "single",
+        "double",
+        "heavy",
+        "simple",
+        "rounded",
+        "padded",
+        "none"
+      ]
+    },
+    "menu-border-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "menu-selected-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "menu-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "message-command-style": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "message-format": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "message-limit": {
+      "type": "number",
+      "scopes": [
+        "server"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "message-line": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    "message-style": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "mode-keys": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "emacs",
+        "vi"
+      ]
+    },
+    "mode-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "monitor-activity": {
+      "type": "flag",
+      "scopes": [
+        "window"
+      ]
+    },
+    "monitor-bell": {
+      "type": "flag",
+      "scopes": [
+        "window"
+      ]
+    },
+    "monitor-silence": {
+      "type": "number",
+      "scopes": [
+        "window"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "mouse": {
+      "type": "flag",
+      "scopes": [
+        "session"
+      ]
+    },
+    "other-pane-height": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "other-pane-width": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "pane-active-border-style": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "pane-base-index": {
+      "type": "number",
+      "scopes": [
+        "window"
+      ],
+      "range": [
+        0,
+        65535
+      ]
+    },
+    "pane-border-format": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "pane-border-indicators": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "off",
+        "colour",
+        "arrows",
+        "both"
+      ]
+    },
+    "pane-border-lines": {
+      "type": "choice",
+      "scopes": [
+        "window",
+        "pane"
+      ],
+      "choices": [
+        "single",
+        "double",
+        "heavy",
+        "simple",
+        "number",
+        "spaces",
+        "none"
+      ]
+    },
+    "pane-border-status": {
+      "type": "choice",
+      "scopes": [
+        "window",
+        "pane"
+      ],
+      "choices": [
+        "off",
+        "top",
+        "bottom",
+        "top-floating",
+        "bottom-floating"
+      ]
+    },
+    "pane-border-style": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "pane-colours": {
+      "type": "colour",
+      "scopes": [
+        "window",
+        "pane"
+      ],
+      "array": true
+    },
+    "pane-scrollbars": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "off",
+        "modal",
+        "on",
+        "auto-hide"
+      ]
+    },
+    "pane-scrollbars-position": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "right",
+        "left"
+      ]
+    },
+    "pane-scrollbars-style": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "pane-scrollbars-timeout": {
+      "type": "number",
+      "scopes": [
+        "window"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "pane-status-current-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "pane-status-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "popup-border-lines": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "single",
+        "double",
+        "heavy",
+        "simple",
+        "rounded",
+        "padded",
+        "none"
+      ]
+    },
+    "popup-border-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "popup-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "prefix": {
+      "type": "key",
+      "scopes": [
+        "session"
+      ]
+    },
+    "prefix-timeout": {
+      "type": "number",
+      "scopes": [
+        "server"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "prefix2": {
+      "type": "key",
+      "scopes": [
+        "session"
+      ]
+    },
+    "prompt-command-cursor-colour": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "prompt-command-cursor-style": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "default",
+        "blinking-block",
+        "block",
+        "blinking-underline",
+        "underline",
+        "blinking-bar",
+        "bar"
+      ]
+    },
+    "prompt-cursor-colour": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "prompt-cursor-style": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "default",
+        "blinking-block",
+        "block",
+        "blinking-underline",
+        "underline",
+        "blinking-bar",
+        "bar"
+      ]
+    },
+    "prompt-history-limit": {
+      "type": "number",
+      "scopes": [
+        "server"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "remain-on-exit": {
+      "type": "choice",
+      "scopes": [
+        "window",
+        "pane"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "failed",
+        "key",
+        "failed-key"
+      ]
+    },
+    "remain-on-exit-format": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "renumber-windows": {
+      "type": "flag",
+      "scopes": [
+        "session"
+      ]
+    },
+    "repeat-time": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        2000000
+      ]
+    },
+    "scroll-on-clear": {
+      "type": "flag",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "session-status-current-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "session-status-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "set-clipboard": {
+      "type": "choice",
+      "scopes": [
+        "server"
+      ],
+      "choices": [
+        "off",
+        "external",
+        "on"
+      ]
+    },
+    "set-titles": {
+      "type": "flag",
+      "scopes": [
+        "session"
+      ]
+    },
+    "set-titles-string": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "silence-action": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "none",
+        "any",
+        "current",
+        "other"
+      ]
+    },
+    "status": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    "status-bg": {
+      "type": "colour",
+      "scopes": [
+        "session"
+      ]
+    },
+    "status-fg": {
+      "type": "colour",
+      "scopes": [
+        "session"
+      ]
+    },
+    "status-format": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ],
+      "array": true
+    },
+    "status-interval": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        2147483647
+      ]
+    },
+    "status-justify": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "left",
+        "centre",
+        "right",
+        "absolute-centre"
+      ]
+    },
+    "status-keys": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "emacs",
+        "vi"
+      ]
+    },
+    "status-left": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "status-left-length": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        32767
+      ]
+    },
+    "status-left-style": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "status-position": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "top",
+        "bottom"
+      ]
+    },
+    "status-right": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "status-right-length": {
+      "type": "number",
+      "scopes": [
+        "session"
+      ],
+      "range": [
+        0,
+        32767
+      ]
+    },
+    "status-right-style": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "status-style": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "switch-mode-match-style": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "synchronize-panes": {
+      "type": "flag",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "terminal-features": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ],
+      "array": true
+    },
+    "terminal-overrides": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ],
+      "array": true
+    },
+    "theme": {
+      "type": "choice",
+      "scopes": [
+        "server"
+      ],
+      "choices": [
+        "detect",
+        "terminal",
+        "light",
+        "dark"
+      ]
+    },
+    "tiled-layout-max-columns": {
+      "type": "number",
+      "scopes": [
+        "window"
+      ],
+      "range": [
+        0,
+        65535
+      ]
+    },
+    "tree-mode-border-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "tree-mode-preview-format": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "tree-mode-preview-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "tree-mode-selection-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "update-environment": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ],
+      "array": true
+    },
+    "user-keys": {
+      "type": "string",
+      "scopes": [
+        "server"
+      ],
+      "array": true
+    },
+    "variation-selector-always-wide": {
+      "type": "flag",
+      "scopes": [
+        "server"
+      ]
+    },
+    "visual-activity": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "both"
+      ]
+    },
+    "visual-bell": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "both"
+      ]
+    },
+    "visual-silence": {
+      "type": "choice",
+      "scopes": [
+        "session"
+      ],
+      "choices": [
+        "off",
+        "on",
+        "both"
+      ]
+    },
+    "window-active-style": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "window-pane-current-status-format": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-pane-status-format": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-size": {
+      "type": "choice",
+      "scopes": [
+        "window"
+      ],
+      "choices": [
+        "largest",
+        "smallest",
+        "manual",
+        "latest"
+      ]
+    },
+    "window-status-activity-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-status-bell-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-status-current-format": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-status-current-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-status-format": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-status-last-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-status-separator": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-status-style": {
+      "type": "string",
+      "scopes": [
+        "window"
+      ]
+    },
+    "window-style": {
+      "type": "string",
+      "scopes": [
+        "window",
+        "pane"
+      ]
+    },
+    "word-separators": {
+      "type": "string",
+      "scopes": [
+        "session"
+      ]
+    },
+    "wrap-search": {
+      "type": "flag",
+      "scopes": [
+        "window"
+      ]
+    },
+    "xterm-keys": {
+      "type": "flag",
+      "scopes": [
+        "window"
+      ]
+    }
+  },
+  "hooks": {
+    "after-bind-key": [
+      "session"
+    ],
+    "after-capture-pane": [
+      "session"
+    ],
+    "after-copy-mode": [
+      "session"
+    ],
+    "after-display-message": [
+      "session"
+    ],
+    "after-display-panes": [
+      "session"
+    ],
+    "after-kill-pane": [
+      "session"
+    ],
+    "after-list-buffers": [
+      "session"
+    ],
+    "after-list-clients": [
+      "session"
+    ],
+    "after-list-keys": [
+      "session"
+    ],
+    "after-list-panes": [
+      "session"
+    ],
+    "after-list-sessions": [
+      "session"
+    ],
+    "after-list-windows": [
+      "session"
+    ],
+    "after-load-buffer": [
+      "session"
+    ],
+    "after-lock-server": [
+      "session"
+    ],
+    "after-new-session": [
+      "session"
+    ],
+    "after-new-window": [
+      "session"
+    ],
+    "after-paste-buffer": [
+      "session"
+    ],
+    "after-pipe-pane": [
+      "session"
+    ],
+    "after-refresh-client": [
+      "session"
+    ],
+    "after-rename-session": [
+      "session"
+    ],
+    "after-rename-window": [
+      "session"
+    ],
+    "after-resize-pane": [
+      "session"
+    ],
+    "after-resize-window": [
+      "session"
+    ],
+    "after-save-buffer": [
+      "session"
+    ],
+    "after-select-layout": [
+      "session"
+    ],
+    "after-select-pane": [
+      "session"
+    ],
+    "after-select-window": [
+      "session"
+    ],
+    "after-send-keys": [
+      "session"
+    ],
+    "after-set-buffer": [
+      "session"
+    ],
+    "after-set-environment": [
+      "session"
+    ],
+    "after-set-hook": [
+      "session"
+    ],
+    "after-set-option": [
+      "session"
+    ],
+    "after-show-environment": [
+      "session"
+    ],
+    "after-show-messages": [
+      "session"
+    ],
+    "after-show-options": [
+      "session"
+    ],
+    "after-split-window": [
+      "session"
+    ],
+    "after-swap-window": [
+      "session"
+    ],
+    "after-unbind-key": [
+      "session"
+    ],
+    "alert-activity": [
+      "session"
+    ],
+    "alert-bell": [
+      "session"
+    ],
+    "alert-silence": [
+      "session"
+    ],
+    "client-active": [
+      "session"
+    ],
+    "client-attached": [
+      "session"
+    ],
+    "client-closed": [
+      "session"
+    ],
+    "client-created": [
+      "session"
+    ],
+    "client-dark-theme": [
+      "session"
+    ],
+    "client-detached": [
+      "session"
+    ],
+    "client-focus-in": [
+      "session"
+    ],
+    "client-focus-out": [
+      "session"
+    ],
+    "client-light-theme": [
+      "session"
+    ],
+    "client-resized": [
+      "session"
+    ],
+    "client-session-changed": [
+      "session"
+    ],
+    "command-error": [
+      "session"
+    ],
+    "marked-pane-changed": [
+      "session"
+    ],
+    "pane-activity": [
+      "window",
+      "pane"
+    ],
+    "pane-bell": [
+      "window",
+      "pane"
+    ],
+    "pane-command-finished": [
+      "window",
+      "pane"
+    ],
+    "pane-command-started": [
+      "window",
+      "pane"
+    ],
+    "pane-created": [
+      "window",
+      "pane"
+    ],
+    "pane-died": [
+      "window",
+      "pane"
+    ],
+    "pane-exited": [
+      "window",
+      "pane"
+    ],
+    "pane-focus-in": [
+      "window",
+      "pane"
+    ],
+    "pane-focus-out": [
+      "window",
+      "pane"
+    ],
+    "pane-mode-changed": [
+      "window",
+      "pane"
+    ],
+    "pane-mode-entered": [
+      "window",
+      "pane"
+    ],
+    "pane-mode-exited": [
+      "window",
+      "pane"
+    ],
+    "pane-moved": [
+      "window",
+      "pane"
+    ],
+    "pane-prompt-closed": [
+      "window",
+      "pane"
+    ],
+    "pane-prompt-opened": [
+      "window",
+      "pane"
+    ],
+    "pane-resized": [
+      "window",
+      "pane"
+    ],
+    "pane-set-clipboard": [
+      "window",
+      "pane"
+    ],
+    "pane-shell-prompt": [
+      "window",
+      "pane"
+    ],
+    "pane-title-changed": [
+      "window",
+      "pane"
+    ],
+    "session-added-to-group": [
+      "session"
+    ],
+    "session-closed": [
+      "session"
+    ],
+    "session-created": [
+      "session"
+    ],
+    "session-removed-from-group": [
+      "session"
+    ],
+    "session-renamed": [
+      "session"
+    ],
+    "session-window-changed": [
+      "session"
+    ],
+    "window-closed": [
+      "window"
+    ],
+    "window-created": [
+      "window"
+    ],
+    "window-layout-changed": [
+      "window"
+    ],
+    "window-linked": [
+      "session"
+    ],
+    "window-pane-changed": [
+      "window"
+    ],
+    "window-renamed": [
+      "window"
+    ],
+    "window-resized": [
+      "window"
+    ],
+    "window-unlinked": [
+      "session"
+    ],
+    "window-unzoomed": [
+      "window"
+    ],
+    "window-zoomed": [
+      "window"
+    ]
+  }
+}

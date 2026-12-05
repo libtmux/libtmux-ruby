@@ -143,6 +143,10 @@ availability is separate.
 The full support matrix, benchmarks and implementation type coverage remain
 separate required gates; one local outer pass does not establish them.
 
+The [option catalog generator](../scripts/option-catalog/README.md) reads a
+pinned local tmux source release. Its `--check` compares the shipped option
+and hook metadata with that source.
+
 README commands are tested too. The unit suite lints the READMEs in
 `test/unit/readme_blocks_test.rb`: one command per console block, `gem install`
 names, flags against each executable's `--help`, linked MCP tool names, gem
