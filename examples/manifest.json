@@ -132,8 +132,8 @@
           "LibTmux::Server.start",
           "LibTmux::Server#new_session"
         ],
-        "description": "Start a private server and create a session. Request a creation receipt to read the session, window, and pane IDs returned by that creation command.",
-        "output": "session: $0\nwindow: @0\npane: %0\n"
+        "description": "Create a session on a private server. Keep the session reference, read the name tmux stored, and print the initial window and pane IDs from the creation receipt.",
+        "output": "session: $0\nname: work\nwindow: @0\npane: %0\n"
       }
     },
     {

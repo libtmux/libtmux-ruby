@@ -161,6 +161,29 @@ class OperationsTest < Minitest::Test
     end
   end
 
+  def test_read_punctuated_user_options_written_by_tmux
+    with_server do |server, fixture|
+      session = server.list_sessions.first
+      %w[@inventory.phase @inventory:phase].each do |name|
+        assert fixture.tmux("set-option", "-t", session.id, "--", name, "native").last.success?
+        assert_equal "native", session.options.get(name).raw
+      end
+    end
+  end
+
+  def test_write_punctuated_user_options_read_by_tmux
+    with_server do |server, fixture|
+      session = server.list_sessions.first
+      %w[@inventory.phase @inventory:phase].each do |name|
+        assert session.options.set(name, "typed").success?
+        output, error, status = fixture.tmux("show-options", "-v", "-t", session.id, "--", name)
+        assert status.success?, error
+        assert_equal "typed\n", output
+        assert session.options.unset(name).success?
+      end
+    end
+  end
+
   def test_buffer_bytes_capture_flags_and_copy_commands
     with_server do |server, _fixture|
       pane = server.list_panes.fetch(0)

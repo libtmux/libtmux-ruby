@@ -13,6 +13,9 @@ in the [main changelog](../../CHANGELOG.md).
 
 - `CommandError` includes the command and the first printable line of tmux's
   error. The exception still carries the full native result. (#173)
+- Typed option reads and writes accept dotted or colon-separated user keys on
+  tmux 3.7. The session guide shows how to read the name stored by the daemon.
+  (#181)
 - Option reads preserve literal asterisks and spaces in user option names
   while reporting whether the value is inherited. (#182)
 - `Server#write_buffer` raises `UnsupportedFeatureError` for an empty payload

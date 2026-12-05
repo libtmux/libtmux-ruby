@@ -371,6 +371,20 @@ positive cell count or percentage string; split direction is required.
 that explicit window context. Receipts are available for session/window
 creation. Errors can leave dispatched entities without an observed receipt.
 
+`Server#new_session` passes the requested name to tmux. The daemon release
+determines how `.` and `:` affect the stored session name.
+
+| Daemon | Creating `item.v2`, then `item:v2` |
+| --- | --- |
+| 3.3a through 3.6b | The first becomes `item_v2`. The second raises `CommandError` for the duplicate name. |
+| Exact 3.7 | Both raise `UnsupportedFeatureError` before dispatch. |
+| 3.7a through 3.8 | The daemon stores both names as supplied. |
+
+Use a name such as `item-v2` across releases. Read `session.snapshot.name`
+to report what tmux stored. Keep `session.ref` to target the same session
+by ID, including after a rename. With `receipt: true`, the session handle
+is `receipt.entity`.
+
 ## Live acquisition
 
 `list_sessions`, `list_windows`, `list_panes` and `list_window_links` perform
@@ -580,8 +594,8 @@ User option names retain literal asterisks in listings and named lookups.
 Use `inherited?` to tell whether tmux found a value in a parent scope.
 
 tmux escapes option values, including octal bytes and line breaks. A bulk
-listing preserves spaces in native user option names. Named option methods
-reject whitespace in names. tmux leaves newlines in names unescaped, so bulk
+listing preserves spaces in native user option names. Named option methods accept `.` and `:` in user
+keys and reject whitespace in names. tmux leaves newlines in names unescaped, so bulk
 listings cannot reliably represent those names. Duplicate user option
 records and malformed records raise `ProtocolError`.
 
