@@ -15,6 +15,10 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Own tmux servers, sessions, windows and panes in Ruby blocks. The
+  lifecycle APIs distinguish created and borrowed resources, bound
+  discovery and retain an owner for retry when cleanup fails. (#27)
+
 ## 0.1.3 (2026-12-05)
 
 Core and Async can wait for visible pane text with a deadline. On tmux 3.7
