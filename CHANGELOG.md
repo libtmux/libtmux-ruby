@@ -15,6 +15,9 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.3 (unreleased)
 
+- Use libtmux-workspace attach with an explicit socket and session ID to
+  return to an existing session. Load and attach check the terminal before
+  opening an interactive client. (#163)
 - The interactive Ruby quick start waits for a prompt, then checks the
   greeting and exit status of the program running in tmux. (#159)
 - Each support script with tests lives in its own directory under `scripts/`,
