@@ -166,12 +166,12 @@ LibTmux::Server.start do |server|
   pane = created.pane
   side = pane.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
 
-  pane.send_text("echo ready")
+  pane.send_text("echo café")
   pane.send_keys("Enter")
   line = nil
   50.times do
-    line = pane.capture.stdout.lines(chomp: true).find do |text|
-      text == "ready"
+    line = pane.capture.text.lines(chomp: true).find do |text|
+      text == "café"
     end
     break if line
     sleep 0.1
@@ -185,7 +185,7 @@ end
 ```
 <!-- /example -->
 
-It prints `captured: ready` and `side pane: 20 columns`.
+It prints `captured: café` and `side pane: 20 columns`.
 [`Entity#kill`][entity-kill] removes a pane, window or session, and
 [`Server#kill`][server-kill] stops a daemon. More:
 [pane input and capture](docs/reference/behavior.md#pane-input-and-capture).
