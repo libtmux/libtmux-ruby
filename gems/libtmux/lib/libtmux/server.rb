@@ -566,7 +566,13 @@ module LibTmux
     def execute_typed(arguments, repaired_break: false, **options)
       arguments = encode_arguments(arguments)
       result = repaired_break ? dispatch(arguments, repaired_break: true, **options) : run(arguments, **options)
-      raise CommandError.new(result: result, phase: :command) unless result.success?
+      unless result.success?
+        message = "tmux #{arguments.first} failed"
+        line = result.stderr.byteslice(0, 240).partition(/[\r\n]/).first
+        reason = line.force_encoding(Encoding::UTF_8).scrub("?").gsub(/[[:cntrl:]\p{Cf}\p{Zl}\p{Zp}]/, "?")
+        message += ": #{reason}" unless reason.empty?
+        raise CommandError.new(message, result: result, phase: :command)
+      end
 
       result
     end
