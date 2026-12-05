@@ -18,6 +18,8 @@ in the [main changelog](../../CHANGELOG.md).
   (#181)
 - Option reads preserve literal asterisks and spaces in user option names
   while reporting whether the value is inherited. (#182)
+- OptionCatalog exposes the built-in option and hook definitions from tmux
+  3.8, including option types, ranges, choices and scopes. (#191)
 - `Server#write_buffer` raises `UnsupportedFeatureError` for an empty payload
   before sending it to tmux. Nonempty writes keep their existing behavior.
   (#172)
