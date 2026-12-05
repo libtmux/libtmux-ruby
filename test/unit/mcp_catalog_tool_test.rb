@@ -85,13 +85,62 @@ class MCPCatalogToolTest < Minitest::Test
 
       assert_raises(ArgumentError) { application.tools.first.to_h }
       response = application.call("tmux_capabilities").structured_content
-      assert_equal "invalid_input", response.fetch("error").fetch("code")
+      assert_equal "transport_error", response.fetch("error").fetch("code")
+      assert_equal "not_sent", response.fetch("error").fetch("delivery")
       assert_equal 0, dispatches
     ensure
       application&.close
     end.wait
   ensure
     catalog&.define_singleton_method(:output, original) if original
+  end
+
+  def test_snapshot_reports_schema_constraints_to_mcp_without_echoing_arguments
+    server = LibTmux::Async::Server.allocate
+    server.define_singleton_method(:snapshot) { |**| flunk "invalid arguments reached tmux" }
+    Async do
+      application = LibTmux::MCP::Application.new(server: server, endpoint_name: "catalog")
+      sdk = application.sdk_server
+      sdk.handle({jsonrpc: "2.0", id: 1, method: "initialize", params: {
+        protocolVersion: "2025-11-25", capabilities: {}, clientInfo: {name: "test", version: "1"}
+      }})
+      listing = sdk.handle({jsonrpc: "2.0", id: 2, method: "tools/list"})
+      snapshot = listing.fetch(:result).fetch(:tools).find { |tool| tool.fetch(:name) == "tmux_snapshot" }
+      assert_includes snapshot.fetch(:description), "cursor alone"
+      cases = [
+        [{}, /entity or cursor/i],
+        [{entity: "pans"}, %r{/entity.*session, window, pane, window_link, client}],
+        [{entity: "pane", limit: 500}, %r{/limit.*at most 200}],
+        [{entity: "pane", cursor: "a" * 32 + ":1"}, /cursor alone/i],
+        [{entity: "pane", "PRIVATE_ARGUMENT" * 100 => "PRIVATE_VALUE"}, /unexpected property/i]
+      ]
+      cases.each_with_index do |(arguments, expected), index|
+        reply = sdk.handle({jsonrpc: "2.0", id: index + 3, method: "tools/call",
+          params: {name: "tmux_snapshot", arguments: arguments}})
+        error = JSON.parse(JSON.generate(reply)).dig("result", "structuredContent", "error")
+        assert_equal "invalid_input", error.fetch("code")
+        assert_equal "not_sent", error.fetch("delivery")
+        assert_match expected, error.fetch("message")
+        assert_operator error.fetch("message").bytesize, :<=, 256
+        refute_match(/PRIVATE_|pans/, error.fetch("message"))
+      end
+    ensure
+      application&.close
+    end.wait
+  end
+
+  def test_internal_argument_error_during_snapshot_is_a_transport_error
+    server = LibTmux::Async::Server.allocate
+    server.define_singleton_method(:snapshot) { |**| raise ArgumentError, "PRIVATE OPERATION DETAILS" }
+    Async do
+      application = LibTmux::MCP::Application.new(server: server, endpoint_name: "catalog")
+      error = application.call("tmux_snapshot", {entity: "pane"}).structured_content.fetch("error")
+      assert_equal "transport_error", error.fetch("code")
+      assert_equal "possibly_sent", error.fetch("delivery")
+      refute_includes error.fetch("message"), "PRIVATE OPERATION DETAILS"
+    ensure
+      application&.close
+    end.wait
   end
 
   def test_tools_list_states_the_capability_of_every_tool

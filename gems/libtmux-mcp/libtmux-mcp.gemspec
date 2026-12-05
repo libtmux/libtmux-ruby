@@ -44,5 +44,6 @@ Gem::Specification.new do |spec|
   spec.add_dependency "libtmux-async", "= #{spec.version}"
   spec.add_dependency "mcp", "~> 1.5.1"
   spec.add_dependency "digest", "~> 3.2.1"
+  spec.add_dependency "json_schemer", ">= 2.4", "< 3"
   spec.add_dependency "optparse", ">= 0.4", "< 1"
 end
