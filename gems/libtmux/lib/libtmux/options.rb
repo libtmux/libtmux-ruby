@@ -48,6 +48,14 @@ module LibTmux
 
   # Explicit acquisition and mutation at one option scope.
   class Options
+    # tmux prints the user option name as-is and its value as one args_escape token.
+    USER_OPTION_RECORD = /
+      \A(@[^\n]*)[ ]
+      ("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:[^\s"'\\]|\\[^\s])+)
+      \n\z
+    /nx
+    private_constant :USER_OPTION_RECORD
+
     def initialize(server, ref: nil, scope: nil)
       @server, @ref, @scope = server, ref, scope
       freeze
@@ -55,22 +63,39 @@ module LibTmux
     private_class_method :new
 
     def list(name: nil, inherited: false, timeout: 5.0, cancel: nil)
-      if inherited && is_a?(Hooks)
+      hooks = is_a?(Hooks)
+      if inherited && hooks
         raise UnsupportedFeatureError.new("inherited hook acquisition is not implemented", phase: :admission)
       end
-      command = is_a?(Hooks) ? "show-hooks" : "show-options"
+      command = hooks ? "show-hooks" : "show-options"
       args = [command, *scope_flags]
-      args << "-A" if inherited && !is_a?(Hooks)
+      args << "-A" if inherited
       args.concat(["--", option_name(name)]) if name
       result = @server.__send__(:execute_typed, args, timeout: timeout, cancel: cancel)
+      user_keys = {}
       result.stdout.lines.map do |line|
-        match = /\A([^\s\[\]*]+)(?:\[(\d+)\])?(\*)?(?: (.*))?\n\z/n.match(line)
+        user_option = !hooks && line.start_with?("@")
+        pattern = user_option ? USER_OPTION_RECORD : /\A(@[^\s\[\]]*|[^\s\[\]*]+)(?:\[(\d+)\])?(\*)?(?: (.*))?\n\z/n
+        match = pattern.match(line)
         raise ProtocolError.new("malformed escaped option record", phase: :decode, delivery: :observed) unless match
 
-        value = match[4]
-        raw = is_a?(Hooks) ? (value || "".b) : decode_escaped(value || "".b)
-        OptionValue.__send__(:new, name: match[1], index: match[2] && Integer(match[2], 10), raw: raw,
-          inherited: !match[3].nil?, array: !match[2].nil? || value.nil?, present: !value.nil?)
+        if user_option
+          key, value = match.captures
+          index = nil
+          # Only named reads print inherited user options and append '*'.
+          parent = inherited && name ? key == "#{name.b}*" : false
+          key = name.b if parent
+          if user_keys[key]
+            raise ProtocolError.new("duplicate user option record", phase: :decode, delivery: :observed)
+          end
+          user_keys[key] = true
+        else
+          key, index, parent_marker, value = match.captures
+          parent = !parent_marker.nil?
+        end
+        raw = hooks ? (value || "".b) : decode_escaped(value || "".b)
+        OptionValue.__send__(:new, name: key, index: index && Integer(index, 10), raw: raw,
+          inherited: parent, array: !index.nil? || value.nil?, present: !value.nil?)
       end.freeze
     end
 

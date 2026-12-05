@@ -549,11 +549,17 @@ Set accepts strings, integers and booleans, with booleans encoded as on/off.
 Append defaults false. Hook text is authored tmux command syntax, and `run`
 executes it. Inherited hook acquisition is unsupported. Array indexes,
 inheritance and presence are retained in `OptionValue`, not flattened away.
+User option names retain literal asterisks in listings and named lookups.
+Use `inherited?` to tell whether tmux found a value in a parent scope.
 
-The stable tmux option listing uses its escaped representation, including
-octal bytes, and does not split raw values on line breaks. Option names that
-contain whitespace are rejected. Indexed `get` acquires the array and selects
-locally, so a missing index raises `NoMatchError` while a present empty value
+tmux escapes option values, including octal bytes and line breaks. A bulk
+listing preserves spaces in native user option names. Named option methods
+reject whitespace in names. tmux leaves newlines in names unescaped, so bulk
+listings cannot reliably represent those names. Duplicate user option
+records and malformed records raise `ProtocolError`.
+
+Indexed `get` acquires the array and selects locally, so a missing index
+raises `NoMatchError` while a present empty value
 remains present. Append follows tmux's lowest-free-index rule, and indexed
 hooks execute in index order. Empty arrays remain distinct from empty String
 values.
