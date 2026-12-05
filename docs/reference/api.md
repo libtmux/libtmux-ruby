@@ -1022,8 +1022,8 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L20) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
-| [.run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L9) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
+| [#run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L21) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
+| [.run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L10) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
 
 ## LibTmux::Workspace::ConfigError
 

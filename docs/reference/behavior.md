@@ -953,11 +953,11 @@ its raw message. Explicit exports retain caller data; inspection is redacted.
 
 ## Workspace CLI
 
-`CLI.run` implements validate, plan and explicit load. Ordinary validate/plan
-remain inert except configuration reads; `plan --live` explicitly acquires a
+`CLI.run` implements validate, plan, load and standalone attach. Offline
+validation and planning read configuration. `plan --live` acquires a
 snapshot to add preconditions. Load borrows the server that `--socket` names,
 or with no flag the one `Endpoint.new` picks from the `environment:` argument;
-`--attach` opens the caller terminal for the explicit core attach operation.
+`--attach` borrows the terminal on stdin and stdout for the core attach operation.
 `load --switch CLIENT` switches that explicit current native selector only
 after apply succeeds. It preserves session environment and does not infer a
 client from the caller's pane or terminal. It is mutually exclusive with
@@ -966,14 +966,22 @@ switch failure returns status three with the creation ledger and keeps the
 created session. Library `Plan#apply` does not attach or switch clients.
 
 Without a filename, discovery requires exactly one `.tmuxp.yaml`,
-`.tmuxp.yml` or `.tmuxp.json` in the current directory. `--attach` runs an owned
-terminal client on the CLI's `/dev/tty` until you detach, and requires a valid
-`TERM`. A missing client, or a failure to open or attach the terminal, keeps
-the created session and the apply ledger and returns status three.
+`.tmuxp.yml` or `.tmuxp.json` in the current directory. `load --attach` runs an
+owned terminal client until you detach. It requires a valid `TERM` and the
+same terminal on stdin and stdout, with at least one stream open for reading
+and writing. A terminal failure keeps the session and apply ledger and
+returns status three.
 
-The CLI supports human or JSON output and returns exit status: zero for
-success, two for usage/configuration errors, three for partial/uncertain
-effects, one for failures before effects including preflight conflicts, and 130
+`attach --socket PATH SESSION_ID` resolves an exact numeric tmux session ID
+such as `$1` on the specified server. It reads no configuration, applies no
+plan, and borrows the caller's terminal until detach. Stdin and stdout must
+refer to the same terminal, with at least one opened for reading and writing.
+Missing or invalid arguments return status two. A missing session or a
+terminal or connection failure returns status one.
+
+The CLI returns zero for success, two for usage or configuration errors, three
+for partial or uncertain effects, one for failures before effects including
+preflight conflicts, and 130
 for interruption. Authored shell commands are authorized by load without a
 second trust prompt. Output streams, the directory and the environment
 (`TERM` and the socket variables) can be supplied to the library entry point.

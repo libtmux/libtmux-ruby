@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/controlling_terminal"
 require_relative "../support/installed_gems"
 require_relative "../support/tmux_fixture"
 require "json"
@@ -9,6 +10,7 @@ require "rubygems/package"
 require "tmpdir"
 
 class InstalledWorkspaceCLITest < Minitest::Test
+  include LibTmuxTest::ControllingTerminal
   include LibTmuxTest::InstalledGems
   ROOT = File.expand_path("../..", __dir__)
 
@@ -58,6 +60,9 @@ class InstalledWorkspaceCLITest < Minitest::Test
         assert_equal 3, value.fetch("created_refs").length
         assert_equal ["fixture", "installed"], fixture.tmux("list-sessions", "-F", '#{session_name}').first.lines.map(&:chomp).sort
         assert_empty fixture.tmux("list-clients").first
+
+        native_id = value.fetch("created_refs").fetch("session").fetch("id")
+        check_installed_attachment(fixture, config, [Gem.ruby, executable], environment, directory, native_id)
       end
       source = <<~'RUBY'
         require "libtmux/workspace/cli"
@@ -70,5 +75,48 @@ class InstalledWorkspaceCLITest < Minitest::Test
       assert status.success?, output
       assert_empty output
     end
+  end
+
+  private
+
+  def check_installed_attachment(fixture, config, command, environment, directory, native_id)
+    assert fixture.tmux("set-option", "-g", "assume-paste-time", "0").last.success?
+    marker = "workspace first draw"
+    assert fixture.tmux("set-option", "-g", "status-left", marker).last.success?
+    assert fixture.tmux("set-option", "-g", "status-left-length", "30").last.success?
+    socket = fixture.socket_path
+    native = [fixture.executable, "-S", socket, "attach-session", "-t", native_id]
+    with_controlling_terminal(native) do |output, input, pid|
+      wait_for_terminal_draw(output, marker)
+      assert_equal native_id, fixture.tmux("list-clients", "-F", '#{session_id}').first.chomp
+      input.write("\x02d")
+      assert_equal 0, read_terminal_exit(output, pid).last
+    end
+
+    File.write(config, JSON.generate({session_name: "installed-attach", windows: [{window_name: "one", panes: [{}]}]}))
+    load = [*command, "load", "--attach", "--json", "--socket", socket]
+    id = with_controlling_terminal(load, environment: environment, chdir: directory) do |output, input, pid|
+      wait_for_terminal_draw(output, marker)
+      drawn_id = fixture.tmux("list-clients", "-F", '#{session_id}').first.chomp
+      assert_equal "installed-attach", fixture.tmux("list-clients", "-F", '#{session_name}').first.chomp
+      input.write("\x02d")
+      display, status = read_terminal_exit(output, pid)
+      assert_equal 0, status, display
+      ledger = JSON.parse(display.lines.last)
+      assert_equal true, ledger.fetch("success")
+      assert_equal drawn_id, ledger.fetch("created_refs").fetch("session").fetch("id")
+      drawn_id
+    end
+
+    attach = [*command, "attach", "--socket", socket, id]
+    with_controlling_terminal(attach, environment: environment, chdir: directory) do |output, input, pid|
+      wait_for_terminal_draw(output, marker)
+      assert_equal id, fixture.tmux("list-clients", "-F", '#{session_id}').first.chomp
+      input.write("\x02d")
+      assert_equal 0, read_terminal_exit(output, pid).last
+    end
+    assert_equal ["fixture", "installed", "installed-attach"],
+      fixture.tmux("list-sessions", "-F", '#{session_name}').first.lines.map(&:chomp).sort
+    assert_empty fixture.tmux("list-clients").first
   end
 end
