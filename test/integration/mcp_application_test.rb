@@ -19,6 +19,13 @@ class McpApplicationTest < Minitest::Test
             assert_equal "test", capabilities.fetch("data").fetch("endpoint")
             assert_equal %w[tmux_capabilities tmux_snapshot], capabilities.fetch("data").fetch("enabled_tools")
             assert_equal LibTmux::FilterExpr.json_schema, capabilities.fetch("data").fetch("criteria_schema")
+            report = scope.server.capabilities
+            optional = capabilities.fetch("data").fetch("optional_features")
+            assert_equal report.features.map(&:id), optional.map { |feature| feature.fetch("id") }
+            optional.each do |feature|
+              assert_equal report.supports?(feature.fetch("id")), feature.fetch("available")
+            end
+            assert_equal report.to_h.fetch("workarounds"), capabilities.fetch("data").fetch("workarounds")
             assert app.tools.first.call.structured_content.fetch("ok")
             first = app.call("tmux_snapshot", {"entity" => "pane", "limit" => 1}).structured_content
             assert first.fetch("ok")
