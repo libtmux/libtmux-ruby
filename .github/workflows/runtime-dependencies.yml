@@ -1,0 +1,31 @@
+name: Runtime dependency updates
+on:
+  pull_request:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '19 6 * * 1'
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      LIBTMUX_VERSION_CHECK_EXPECT: supported
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        with:
+          ruby-version: '4.0.7'
+      - uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
+        with:
+          update: 'true'
+          args: install --yes tmux zsh
+      - name: Resolve the newest compatible runtime dependencies
+        run: bundle update json mcp psych async digest
+      - name: Exercise the resolved gems and their installed consumers
+        run: bundle exec scripts/check outer

@@ -2,27 +2,27 @@ PATH
   remote: gems/libtmux-async
   specs:
     libtmux-async (0.1.2)
-      async (~> 2.46.0)
+      async (>= 2.46.0, < 3)
       libtmux (= 0.1.2)
 
 PATH
   remote: gems/libtmux-mcp
   specs:
     libtmux-mcp (0.1.2)
-      digest (~> 3.2.1)
+      digest (>= 3.2.1, < 4)
       json_schemer (>= 2.4, < 3)
       libtmux (= 0.1.2)
       libtmux-async (= 0.1.2)
-      mcp (~> 1.5.1)
+      mcp (>= 1.5.1, < 2)
       optparse (>= 0.4, < 1)
 
 PATH
   remote: gems/libtmux-workspace
   specs:
     libtmux-workspace (0.1.2)
-      json (~> 3.0.2)
+      json (>= 3.0.2, < 4)
       libtmux (= 0.1.2)
-      psych (~> 5.5.0)
+      psych (>= 5.5.0, < 6)
 
 PATH
   remote: gems/libtmux
@@ -30,7 +30,7 @@ PATH
     libtmux (0.1.2)
       fiddle (~> 1.1)
       io-console (~> 0.8)
-      json (~> 3.0.2)
+      json (>= 3.0.2, < 4)
       securerandom (~> 0.4)
       tmpdir (~> 0.3)
 
