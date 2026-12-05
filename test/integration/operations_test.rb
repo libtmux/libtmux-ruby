@@ -74,6 +74,31 @@ class OperationsTest < Minitest::Test
     end
   end
 
+  def test_zero_byte_write_preserves_an_existing_buffer
+    with_server do |server, _fixture|
+      server.write_buffer(name: "score", data: "old score")
+
+      error = assert_raises(LibTmux::UnsupportedFeatureError) do
+        server.write_buffer(name: "score", data: "".b)
+      end
+      assert_equal :admission, error.phase
+      assert_equal :not_sent, error.delivery
+      assert_equal "old score", server.read_buffer("score").stdout
+
+      assert server.write_buffer(name: "score", data: "new score").success?
+      assert_equal "new score", server.read_buffer("score").stdout
+    end
+  end
+
+  def test_zero_byte_write_does_not_create_a_buffer
+    with_server do |server, _fixture|
+      assert_raises(LibTmux::UnsupportedFeatureError) do
+        server.write_buffer(name: "missing", data: "")
+      end
+      assert_empty server.list_buffers
+    end
+  end
+
   def test_manipulations_keep_entity_ids_and_link_context_explicit
     with_server do |server, _fixture|
       session = server.list_sessions.fetch(0)
