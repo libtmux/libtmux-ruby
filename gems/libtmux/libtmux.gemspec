@@ -35,6 +35,7 @@ Gem::Specification.new do |spec|
     lib/libtmux/server.rb
     lib/libtmux/operations.rb
     lib/libtmux/options.rb
+    lib/libtmux/option_catalog.rb
     lib/libtmux/catalog.rb
     lib/libtmux/snapshot.rb
     lib/libtmux/capture.rb
@@ -53,6 +54,7 @@ Gem::Specification.new do |spec|
     sig/libtmux.rbs
     sig/criteria.rbs
     sig/operations.rbs
+    sig/option_catalog.rbs
     sig/snapshot.rbs
     sig/control.rbs
     sig/group.rbs
@@ -61,6 +63,7 @@ Gem::Specification.new do |spec|
     sig/program.rbs
     sig/fields.rbs
     schema/where-v1.json
+    schema/option-catalog.json
   ]
   spec.add_dependency "json", ">= 3.0.2", "< 4"
   spec.add_dependency "tmpdir", "~> 0.3"

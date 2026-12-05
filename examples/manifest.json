@@ -258,6 +258,20 @@
       }
     },
     {
+      "id": "api_option_catalog",
+      "path": "examples/api/option_catalog.rb",
+      "gem": "libtmux",
+      "api": {
+        "symbols": [
+          "LibTmux::OptionCatalog.tmux_version",
+          "LibTmux::OptionCatalog.options",
+          "LibTmux::OptionCatalog.hooks"
+        ],
+        "description": "Look up an option's type, scope and allowed values and a hook's scopes using the catalog shipped with the gem.",
+        "output": "tmux source: 3.8\nhistory-limit: number, session, 0..2147483647\nstatus-position: top, bottom\npane-created: window, pane\n"
+      }
+    },
+    {
       "id": "api_cancellation",
       "path": "examples/api/cancellation.rb",
       "gem": "libtmux",
@@ -615,6 +629,12 @@
     {
       "id": "api_text_wait/main",
       "source": "examples/api/text_wait.rb",
+      "region": "main",
+      "language": "ruby"
+    },
+    {
+      "id": "api_option_catalog/main",
+      "source": "examples/api/option_catalog.rb",
       "region": "main",
       "language": "ruby"
     },

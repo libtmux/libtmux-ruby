@@ -510,11 +510,11 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#get](../../gems/libtmux/lib/libtmux/options.rb#L192) | `::LibTmux::OptionValue` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#list](../../gems/libtmux/lib/libtmux/options.rb#L65) | `::Array[::LibTmux::OptionValue]` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#run](../../gems/libtmux/lib/libtmux/options.rb#L202) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#set](../../gems/libtmux/lib/libtmux/options.rb#L196) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#unset](../../gems/libtmux/lib/libtmux/options.rb#L131) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#get](../../gems/libtmux/lib/libtmux/options.rb#L194) | `::LibTmux::OptionValue` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#list](../../gems/libtmux/lib/libtmux/options.rb#L66) | `::Array[::LibTmux::OptionValue]` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#run](../../gems/libtmux/lib/libtmux/options.rb#L204) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#set](../../gems/libtmux/lib/libtmux/options.rb#L198) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#unset](../../gems/libtmux/lib/libtmux/options.rb#L132) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
 
 ## LibTmux::IncompleteSnapshotError
 
@@ -618,6 +618,32 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [.new](../../gems/libtmux/lib/libtmux/errors.rb#L7) | `::LibTmux::NoMatchError` | [Errors](behavior.md#errors) |
 
+## LibTmux::OptionCatalog
+
+| Method | Declared return | Contract |
+| --- | --- | --- |
+| [.hooks](../../gems/libtmux/lib/libtmux/option_catalog.rb#L52) | `::Hash[::String, ::LibTmux::OptionCatalog::Hook]` | [Option catalog](behavior.md#option-catalog) |
+| [.options](../../gems/libtmux/lib/libtmux/option_catalog.rb#L49) | `::Hash[::String, ::LibTmux::OptionCatalog::Option]` | [Option catalog](behavior.md#option-catalog) |
+| [.tmux_version](../../gems/libtmux/lib/libtmux/option_catalog.rb#L46) | `::String` | [Option catalog](behavior.md#option-catalog) |
+
+## LibTmux::OptionCatalog::Hook
+
+| Method | Declared return | Contract |
+| --- | --- | --- |
+| [#name](../../gems/libtmux/lib/libtmux/option_catalog.rb#L29) | `::String` | [Option catalog](behavior.md#option-catalog) |
+| [#scopes](../../gems/libtmux/lib/libtmux/option_catalog.rb#L29) | `::Array[::LibTmux::OptionCatalog::scope]` | [Option catalog](behavior.md#option-catalog) |
+
+## LibTmux::OptionCatalog::Option
+
+| Method | Declared return | Contract |
+| --- | --- | --- |
+| [#array?](../../gems/libtmux/lib/libtmux/option_catalog.rb#L24) | `bool` | [Option catalog](behavior.md#option-catalog) |
+| [#choices](../../gems/libtmux/lib/libtmux/option_catalog.rb#L10) | `::Array[::String]` | [Option catalog](behavior.md#option-catalog) |
+| [#name](../../gems/libtmux/lib/libtmux/option_catalog.rb#L10) | `::String` | [Option catalog](behavior.md#option-catalog) |
+| [#range](../../gems/libtmux/lib/libtmux/option_catalog.rb#L10) | `::Range[::Integer]?` | [Option catalog](behavior.md#option-catalog) |
+| [#scopes](../../gems/libtmux/lib/libtmux/option_catalog.rb#L10) | `::Array[::LibTmux::OptionCatalog::scope]` | [Option catalog](behavior.md#option-catalog) |
+| [#type](../../gems/libtmux/lib/libtmux/option_catalog.rb#L10) | `::LibTmux::OptionCatalog::option_type` | [Option catalog](behavior.md#option-catalog) |
+
 ## LibTmux::OptionValue
 
 | Method | Declared return | Contract |
@@ -634,10 +660,10 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#get](../../gems/libtmux/lib/libtmux/options.rb#L102) | `::LibTmux::OptionValue` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#list](../../gems/libtmux/lib/libtmux/options.rb#L65) | `::Array[::LibTmux::OptionValue]` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#set](../../gems/libtmux/lib/libtmux/options.rb#L120) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
-| [#unset](../../gems/libtmux/lib/libtmux/options.rb#L131) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#get](../../gems/libtmux/lib/libtmux/options.rb#L103) | `::LibTmux::OptionValue` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#list](../../gems/libtmux/lib/libtmux/options.rb#L66) | `::Array[::LibTmux::OptionValue]` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#set](../../gems/libtmux/lib/libtmux/options.rb#L121) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
+| [#unset](../../gems/libtmux/lib/libtmux/options.rb#L132) | `::LibTmux::CommandResult` | [Options and hooks](behavior.md#options-and-hooks) |
 
 ## LibTmux::OutcomeUnknown
 

@@ -631,6 +631,37 @@ remains present. Append follows tmux's lowest-free-index rule, and indexed
 hooks execute in index order. Empty arrays remain distinct from empty String
 values.
 
+## Option catalog
+
+`LibTmux::OptionCatalog.options` and `.hooks` return frozen hashes keyed by
+canonical tmux name. Each hash is sorted by name. Look up a name with `[]`
+to get its definition or `nil`. The catalog describes built-in definitions
+from `OptionCatalog.tmux_version`, currently tmux 3.8, and works without a daemon.
+Use `Options` and `Hooks` to read or change values on a connected daemon,
+which checks names and values against its own release.
+
+An option's `type` corresponds to its tmux table type. `scopes` lists every
+scope declared in the table. `range` gives inclusive numeric limits or `nil`.
+`choices` gives the choice values in tmux order and is empty for other types.
+`array?` reports the upstream array flag. A hook gives its name and scopes.
+
+<!-- example: api_option_catalog/main -->
+```ruby
+require "libtmux"
+
+catalog = LibTmux::OptionCatalog
+history = catalog.options.fetch("history-limit")
+position = catalog.options.fetch("status-position")
+created = catalog.hooks.fetch("pane-created")
+
+puts "tmux source: #{catalog.tmux_version}"
+puts "history-limit: #{history.type}, #{history.scopes.join(', ')}, " \
+  "#{history.range}"
+puts "status-position: #{position.choices.join(', ')}"
+puts "pane-created: #{created.scopes.join(', ')}"
+```
+<!-- /example -->
+
 ## Option values
 
 Option-value accessors are local. `raw` preserves bytes, and `as` explicitly

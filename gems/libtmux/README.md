@@ -649,6 +649,8 @@ hook: display-message created
 
 The contracts are in [Options and hooks][behavior-options] and
 [Option values][behavior-option-values].
+Look up built-in types, choices and hook scopes in the
+[option catalog][behavior-option-catalog].
 
 ## Watch tmux change
 
@@ -953,6 +955,7 @@ MIT. See [LICENSE](LICENSE).
 [behavior-live-handles]: ../../docs/reference/behavior.md#live-handles
 [behavior-option-values]: ../../docs/reference/behavior.md#option-values
 [behavior-options]: ../../docs/reference/behavior.md#options-and-hooks
+[behavior-option-catalog]: ../../docs/reference/behavior.md#option-catalog
 [behavior-records]: ../../docs/reference/behavior.md#captured-records
 [behavior-signature]: ../../docs/reference/behavior.md#signature-proof
 [behavior-window-links]: ../../docs/reference/behavior.md#window-links

@@ -19,3 +19,7 @@ require "libtmux/owned"
 require "libtmux/terminal"
 require "libtmux/text_wait"
 require "libtmux/program"
+
+module LibTmux
+  autoload :OptionCatalog, "libtmux/option_catalog"
+end

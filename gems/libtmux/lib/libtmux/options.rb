@@ -46,7 +46,8 @@ module LibTmux
     end
   end
 
-  # Explicit acquisition and mutation at one option scope.
+  # Explicit acquisition and mutation at one option scope. For built-in
+  # option types, scopes and allowed values, see {OptionCatalog.options}.
   class Options
     # tmux prints the user option name as-is and its value as one args_escape token.
     USER_OPTION_RECORD = /
@@ -187,7 +188,8 @@ module LibTmux
     end
   end
 
-  # Hook values are executable tmux command strings, never literal data.
+  # Hook values are executable tmux command strings. See {OptionCatalog.hooks}
+  # for the built-in names and their scopes.
   class Hooks < Options
     def get(name, index: nil, inherited: false, timeout: 5.0, cancel: nil)
       super

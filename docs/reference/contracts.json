@@ -538,6 +538,23 @@
       ]
     },
     {
+      "id": "option-catalog",
+      "title": "Option catalog",
+      "methods": [
+        "LibTmux::OptionCatalog.hooks",
+        "LibTmux::OptionCatalog.options",
+        "LibTmux::OptionCatalog.tmux_version",
+        "LibTmux::OptionCatalog::Hook#name",
+        "LibTmux::OptionCatalog::Hook#scopes",
+        "LibTmux::OptionCatalog::Option#array?",
+        "LibTmux::OptionCatalog::Option#choices",
+        "LibTmux::OptionCatalog::Option#name",
+        "LibTmux::OptionCatalog::Option#range",
+        "LibTmux::OptionCatalog::Option#scopes",
+        "LibTmux::OptionCatalog::Option#type"
+      ]
+    },
+    {
       "id": "option-values",
       "title": "Option values",
       "methods": [

@@ -184,6 +184,28 @@ class OperationsTest < Minitest::Test
     end
   end
 
+  def test_catalog_lists_the_options_and_hooks_declared_by_its_tmux_release
+    with_server do |server, fixture|
+      catalog = LibTmux::OptionCatalog
+      option = catalog.options.fetch("status-position")
+      assert_includes option.choices, server.options(scope: :session).get(option.name).raw
+      hook = catalog.hooks.fetch("after-new-window")
+      session = server.list_sessions.fetch(0)
+      session.hooks.set(hook.name, command: "display-message catalog", index: 4)
+      assert_equal [4], session.hooks.list(name: hook.name).map(&:index)
+
+      # Only the source release has exactly the catalog's set of built-in names.
+      next unless server.tmux_version == catalog.tmux_version
+
+      [[:server, "-s"], [:session, "-g"], [:window, "-gw"], [:pane, "-Ap"]].each do |scope, flags|
+        assert_catalog_scope(fixture, "show-options", flags, scope, catalog.options)
+      end
+      [[:session, "-g"], [:window, "-gw"]].each do |scope, flags|
+        assert_catalog_scope(fixture, "show-hooks", flags, scope, catalog.hooks)
+      end
+    end
+  end
+
   def test_buffer_bytes_capture_flags_and_copy_commands
     with_server do |server, _fixture|
       pane = server.list_panes.fetch(0)
@@ -459,6 +481,13 @@ class OperationsTest < Minitest::Test
   end
 
   private
+
+  def assert_catalog_scope(fixture, command, flags, scope, entries)
+    output, error, status = fixture.tmux(command, flags, "-F", '#{option_name}')
+    assert status.success?, error
+    expected = entries.values.select { |entry| entry.scopes.include?(scope) }.map(&:name)
+    assert_equal expected, output.lines(chomp: true).uniq.sort, "#{command} #{flags}"
+  end
 
   # tmux 3.8 dumps layouts as JSON and marks the active or last pane in them.
   def without_focus(layout)

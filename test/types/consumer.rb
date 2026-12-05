@@ -122,6 +122,14 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
     consumer.call("::LibTmux::Options", options, :set, "@types", true, expected: "::LibTmux::CommandResult")
     option = consumer.call("::LibTmux::Options", options, :get, "@types", expected: "::LibTmux::OptionValue")
     consumer.call("::LibTmux::OptionValue", option, :as, :boolean, expected: "bool")
+    catalog = LibTmux::OptionCatalog
+    consumer.call("singleton(::LibTmux::OptionCatalog)", catalog, :tmux_version, expected: "String")
+    definitions = consumer.call("singleton(::LibTmux::OptionCatalog)", catalog, :options,
+      expected: "Hash[String, ::LibTmux::OptionCatalog::Option]")
+    consumer.call("::LibTmux::OptionCatalog::Option", definitions.fetch("history-limit"), :range, expected: "Range[Integer]")
+    hooks = consumer.call("singleton(::LibTmux::OptionCatalog)", catalog, :hooks,
+      expected: "Hash[String, ::LibTmux::OptionCatalog::Hook]")
+    consumer.call("::LibTmux::OptionCatalog::Hook", hooks.fetch("pane-created"), :scopes, expected: "Array[Symbol]")
     result = consumer.call("::LibTmux::Pane", pane, :capture, expected: "::LibTmux::CommandResult")
     consumer.call("::LibTmux::CommandResult", result, :stdout, expected: "String")
     consumer.call("::LibTmux::CommandResult", result, :success?, expected: "bool")
