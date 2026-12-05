@@ -94,7 +94,7 @@ class ChangelogTest < Minitest::Test
   def test_a_gemspec_that_stops_shipping_the_changelog_is_reported
     with_copy do |root|
       path = File.join(root, "gems/libtmux-workspace/libtmux-workspace.gemspec")
-      File.write(path, File.read(path).sub("LICENSE README.md CHANGELOG.md", "LICENSE README.md"))
+      File.open(path, "a") { |file| file.puts '.tap { |spec| spec.files -= ["CHANGELOG.md"] }' }
       assert_equal ["libtmux-workspace: gemspec does not ship CHANGELOG.md"], shortfalls(root)
     end
   end
