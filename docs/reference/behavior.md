@@ -996,6 +996,9 @@ refer to the same terminal, with at least one opened for reading and writing.
 Missing or invalid arguments return status two. A missing session or a
 terminal or connection failure returns status one.
 
+The tmuxp forms `load first.yaml second.yaml --append` and `shell --yes`
+return status two. Load one file at a time.
+
 The CLI returns zero for success, two for usage or configuration errors, three
 for partial or uncertain effects, one for failures before effects including
 preflight conflicts, and 130

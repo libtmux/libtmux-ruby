@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/tmuxp_catalog"
 require "libtmux/workspace/cli"
 require "stringio"
 require "tmpdir"
@@ -62,6 +63,37 @@ class WorkspaceCLITest < Minitest::Test
       assert_equal 0, status
       assert_includes output, "validate|plan|load"
       assert_empty error
+    end
+  end
+
+  def test_tmuxp_compatibility_records_cli_refusals
+    record = LibTmuxTest::TmuxpCatalog.syntax.fetch("cli_entries", [])
+    assert_equal %w[load-append shell-yes], record.map { |entry| entry.fetch("id") }
+
+    Dir.mktmpdir("libtmux-ruby-cli-") do |directory|
+      record.each do |entry|
+        status, output, error = run_cli([*entry.fetch("arguments"), "--json"], directory)
+        assert_equal entry.fetch("exit_status"), status, entry.fetch("id")
+        assert_equal entry.fetch("error_kind"), JSON.parse(output).dig("error", "kind")
+        assert_empty error
+      end
+    end
+  end
+
+  def test_explicit_tmuxp_blank_workspace_validates_and_plans
+    entry = LibTmuxTest::TmuxpCatalog.syntax.fetch("entries").find { |form| form.fetch("id") == "pane-blank-mapping" }
+    Dir.mktmpdir("libtmux-ruby-cli-") do |directory|
+      file = File.join(directory, "blank.yaml")
+      File.write(file, entry.fetch("probe").join("\n") + "\n")
+      status, output, = run_cli(["validate", "--json", file], directory)
+      assert_equal 0, status
+      assert JSON.parse(output).fetch("valid")
+      status, output, = run_cli(["plan", "--json", file], directory)
+      assert_equal 0, status
+      plan = JSON.parse(output)
+      assert_equal "offline_create", plan.fetch("mode")
+      assert_equal %w[session window:0 pane:0:0], plan.fetch("steps").first.fetch("produces")
+      refute_includes plan.fetch("steps").map { |step| step.fetch("operation") }, "send_command"
     end
   end
 
