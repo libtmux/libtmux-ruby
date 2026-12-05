@@ -21,17 +21,22 @@ Example.run("mcp_protocol") do |server|
       send_request = lambda do |id, method, params = {}|
         client_input.write(JSON.generate({jsonrpc: "2.0", id: id, method: method, params: params}) + "\n")
       end
-      receive = -> { JSON.parse(parent.with_timeout(0.5) { client_output.gets }) }
+      reader = Example::FrameReader.new(client_output)
+      receive = lambda do |stage, timeout: Example::MCP_RESPONSE_TIMEOUT|
+        JSON.parse(reader.read("in-process MCP #{stage}", timeout: timeout))
+      end
       envelope = {"io.modelcontextprotocol/protocolVersion" => "2026-07-28",
         "io.modelcontextprotocol/clientCapabilities" => {}}
       send_request.call(1, "server/discover")
-      Example.check(receive.call.dig("result", "supportedVersions") == ["2026-07-28"], "protocol discovery failed")
+      discovery = receive.call("server/discover", timeout: Example::MCP_STARTUP_TIMEOUT)
+      Example.check(discovery.dig("result", "supportedVersions") == ["2026-07-28"], "protocol discovery failed")
       send_request.call(2, "tools/call", {name: "tmux_capabilities", arguments: {}, _meta: envelope})
-      capabilities = receive.call.dig("result", "structuredContent", "data")
+      capabilities = receive.call("tmux_capabilities").dig("result", "structuredContent", "data")
       authored_profile = capabilities.fetch("authored_run").fetch("availability")
       Example.check(capabilities.fetch("endpoint") == "example", "endpoint alias differs")
       send_request.call(3, "tools/call", {name: "tmux_snapshot", arguments: {entity: "pane"}, _meta: envelope})
-      Example.check(receive.call.dig("result", "structuredContent", "data", "items").length == 1, "protocol read failed")
+      snapshot = receive.call("tmux_snapshot").dig("result", "structuredContent", "data")
+      Example.check(snapshot.fetch("items").length == 1, "protocol read failed")
       Example.check(application.call("tmux_close", {}).structured_content.dig("error", "code") == "policy_denied", "default policy permits mutation")
       cancellations = Queue.new
       sdk.define_custom_method(method_name: "example/wait") do |_, server_context:|
@@ -45,7 +50,7 @@ Example.run("mcp_protocol") do |server|
       scope.server.wait_for("protocol-ready", timeout: 0.5)
       client_input.write(JSON.generate({jsonrpc: "2.0", method: "notifications/cancelled", params: {requestId: 4}}) + "\n")
       send_request.call(5, "tools/call", {name: "tmux_capabilities", arguments: {}, _meta: envelope})
-      Example.check(receive.call.fetch("id") == 5, "cancelled request blocked protocol reader")
+      Example.check(receive.call("tmux_capabilities after cancellation").fetch("id") == 5, "cancelled request blocked protocol reader")
       failure = parent.with_timeout(0.5) { cancellations.pop }
       Example.check(failure.delivery == :possibly_sent, "cancellation claimed no dispatch")
       Example.raises(Errno::ECHILD) { Process.waitpid(failure.pid, Process::WNOHANG) }
@@ -84,9 +89,11 @@ Example.run("mcp_protocol") do |server|
     shell = server.new_session(name: "enrolled-example", cwd: directory,
       command: ["/usr/bin/env", "ZDOTDIR=#{directory}", "/bin/zsh", "-d", "-i"])
     shell_pane = shell.list_panes.first
-    Example.check(IO.select([listener], nil, nil, 0.5), "example shell did not connect")
+    Example.check(listener.wait_readable(Example::MCP_STARTUP_TIMEOUT), "example shell did not connect")
     channel = listener.accept
-    Example.check(IO.select([channel], nil, nil, 0.5) && channel.gets == "initializing\n", "shell setup did not initialize")
+    shell_reader = Example::FrameReader.new(channel)
+    message = shell_reader.read("shell setup initialization", timeout: Example::MCP_STARTUP_TIMEOUT)
+    Example.check(message == "initializing", "shell setup did not initialize")
     enrollment_arguments = ["--enroll-pane", "#{shell_pane.id}=#{setup}"]
   end
   # docs:begin cli
@@ -94,15 +101,16 @@ Example.run("mcp_protocol") do |server|
   Open3.popen3(Gem.ruby, "-W:no-experimental", executable, "--socket", server.endpoint.socket_path,
     "--tmux", Example.executable, "--endpoint", "installed", "--enable-tool", "tmux_create", "--enable-tool", "tmux_send",
     "--enable-tool", "tmux_close", "--enable-tool", "tmux_run", *enrollment_arguments) do |input, output, errors, process|
-    request = lambda do |id, method, params = {}|
+    reader = Example::FrameReader.new(output, child: process)
+    request = lambda do |id, method, params = {}, timeout: Example::MCP_RESPONSE_TIMEOUT|
       input.write(JSON.generate({jsonrpc: "2.0", id: id, method: method, params: params}) + "\n")
-      Example.check(IO.select([output], nil, nil, id == 1 ? 1.0 : 0.5), "installed MCP did not return a frame")
-      response = JSON.parse(output.gets)
-      Example.check(response.fetch("id") == id, "MCP response identity changed")
+      stage = "installed MCP #{method} (request #{id})"
+      response = JSON.parse(reader.read(stage, timeout: timeout))
+      Example.check(response.fetch("id") == id, "#{stage} returned a different request ID")
       response.fetch("result")
     end
     request.call(1, "initialize", {protocolVersion: "2025-11-25", capabilities: {},
-      clientInfo: {name: "recipe", version: "1"}})
+      clientInfo: {name: "recipe", version: "1"}}, timeout: Example::MCP_STARTUP_TIMEOUT)
     input.write(JSON.generate({jsonrpc: "2.0", method: "notifications/initialized"}) + "\n")
     names = request.call(2, "tools/list").fetch("tools").map { |tool| tool.fetch("name") }
     Example.check(names.sort == %w[tmux_capabilities tmux_close tmux_create tmux_run tmux_send tmux_snapshot], "tool policy differs")
@@ -118,7 +126,8 @@ Example.run("mcp_protocol") do |server|
     if channel
       Example.check(File.stat(setup).mode & 0o777 == 0o600, "enrollment setup permissions differ")
       channel.puts(setup)
-      Example.check(IO.select([channel], nil, nil, 0.5) && channel.gets == "ready\n", "shell enrollment was not acknowledged")
+      message = shell_reader.read("shell enrollment acknowledgement", timeout: Example::MCP_RESPONSE_TIMEOUT)
+      Example.check(message == "ready", "shell enrollment was not acknowledged")
       target = pane.merge("id" => shell_pane.id)
     end
     script = 'printf "%s:%s" "$EXAMPLE_CONTEXT" "$TMUX_PANE"; printf "\\000\\377" >&2; exit 9'
@@ -137,9 +146,11 @@ Example.run("mcp_protocol") do |server|
     closed = request.call(6, "tools/call", {name: "tmux_close", arguments: {target: data.fetch("entity")}})
     Example.check(closed.fetch("structuredContent").fetch("ok"), "protocol close failed")
     input.close
-    Example.check(process.join(0.5), "MCP EOF did not retire its process")
-    Example.check(process.value.success? && errors.read.empty?, "MCP executable failed")
+    Example.check(process.join(Example::MCP_SHUTDOWN_TIMEOUT), "installed MCP did not exit after EOF")
+    Example.check(process.value.success? && errors.read_nonblock(1, exception: false).nil?, "MCP executable failed")
     Example.check(!File.exist?(setup), "enrollment setup survived EOF")
+  ensure
+    Example.reap_protocol_child(input, process)
   end
   # docs:end cli
   shell&.kill
