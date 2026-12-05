@@ -58,7 +58,8 @@ class MCPCursorIdentityTest < Minitest::Test
       assert_equal "ready\n", sink.gets
       connection.puts("write-and-exit")
       assert_equal "", connection.read
-      status = scope.server.run(["display-message", "-p", "-t", pane.id, '#{pane_dead}|#{pane_dead_status}|#{pane_dead_signal}']).text
+      # The control stream can close before tmux records the exit.
+      status = fixture.wait_for_pane_exit_status(scope.server, pane.id)
       assert_equal "0|0|\n", status, "the leader is reaped while its output pipe still has queued bytes"
       klass = LibTmux::MCP.const_get(:ProcessIdentity)
       original = klass.method(:acquire)
