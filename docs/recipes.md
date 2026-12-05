@@ -225,21 +225,26 @@ stderr and the exit status. It then closes stdin and checks that the enrollment
 file is gone and the borrowed daemon survives. Without native process
 identity, it checks the refusal instead.
 
+The example gives initialization, later replies and EOF shutdown their own
+deadlines. A missed reply names the request stage and whether the executable
+is still running.
+
 <!-- example: mcp_protocol/cli -->
 ```ruby
 executable = Gem.bin_path("libtmux-mcp", "libtmux-mcp")
 Open3.popen3(Gem.ruby, "-W:no-experimental", executable, "--socket", server.endpoint.socket_path,
   "--tmux", Example.executable, "--endpoint", "installed", "--enable-tool", "tmux_create", "--enable-tool", "tmux_send",
   "--enable-tool", "tmux_close", "--enable-tool", "tmux_run", *enrollment_arguments) do |input, output, errors, process|
-  request = lambda do |id, method, params = {}|
+  reader = Example::FrameReader.new(output, child: process)
+  request = lambda do |id, method, params = {}, timeout: Example::MCP_RESPONSE_TIMEOUT|
     input.write(JSON.generate({jsonrpc: "2.0", id: id, method: method, params: params}) + "\n")
-    Example.check(IO.select([output], nil, nil, id == 1 ? 1.0 : 0.5), "installed MCP did not return a frame")
-    response = JSON.parse(output.gets)
-    Example.check(response.fetch("id") == id, "MCP response identity changed")
+    stage = "installed MCP #{method} (request #{id})"
+    response = JSON.parse(reader.read(stage, timeout: timeout))
+    Example.check(response.fetch("id") == id, "#{stage} returned a different request ID")
     response.fetch("result")
   end
   request.call(1, "initialize", {protocolVersion: "2025-11-25", capabilities: {},
-    clientInfo: {name: "recipe", version: "1"}})
+    clientInfo: {name: "recipe", version: "1"}}, timeout: Example::MCP_STARTUP_TIMEOUT)
   input.write(JSON.generate({jsonrpc: "2.0", method: "notifications/initialized"}) + "\n")
   names = request.call(2, "tools/list").fetch("tools").map { |tool| tool.fetch("name") }
   Example.check(names.sort == %w[tmux_capabilities tmux_close tmux_create tmux_run tmux_send tmux_snapshot], "tool policy differs")
@@ -255,7 +260,8 @@ Open3.popen3(Gem.ruby, "-W:no-experimental", executable, "--socket", server.endp
   if channel
     Example.check(File.stat(setup).mode & 0o777 == 0o600, "enrollment setup permissions differ")
     channel.puts(setup)
-    Example.check(IO.select([channel], nil, nil, 0.5) && channel.gets == "ready\n", "shell enrollment was not acknowledged")
+    message = shell_reader.read("shell enrollment acknowledgement", timeout: Example::MCP_RESPONSE_TIMEOUT)
+    Example.check(message == "ready", "shell enrollment was not acknowledged")
     target = pane.merge("id" => shell_pane.id)
   end
   script = 'printf "%s:%s" "$EXAMPLE_CONTEXT" "$TMUX_PANE"; printf "\\000\\377" >&2; exit 9'
@@ -274,9 +280,11 @@ Open3.popen3(Gem.ruby, "-W:no-experimental", executable, "--socket", server.endp
   closed = request.call(6, "tools/call", {name: "tmux_close", arguments: {target: data.fetch("entity")}})
   Example.check(closed.fetch("structuredContent").fetch("ok"), "protocol close failed")
   input.close
-  Example.check(process.join(0.5), "MCP EOF did not retire its process")
-  Example.check(process.value.success? && errors.read.empty?, "MCP executable failed")
+  Example.check(process.join(Example::MCP_SHUTDOWN_TIMEOUT), "installed MCP did not exit after EOF")
+  Example.check(process.value.success? && errors.read_nonblock(1, exception: false).nil?, "MCP executable failed")
   Example.check(!File.exist?(setup), "enrollment setup survived EOF")
+ensure
+  Example.reap_protocol_child(input, process)
 end
 ```
 <!-- /example -->

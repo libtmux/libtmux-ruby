@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/stub_executable"
 require_relative "../support/tmux_fixture"
+require_relative "../../examples/support"
 require "libtmux/mcp/cli"
 require "stringio"
 require "socket"
@@ -10,6 +12,36 @@ require "open3"
 require "tmpdir"
 
 class McpCLIIntegrationTest < Minitest::Test
+  # The child sends a valid reply after the old readiness limit.
+  def test_late_initialize_and_next_reply_keep_their_request_ids
+    with_protocol_peer(<<~RUBY) do |input, output, child|
+      STDOUT.sync = true
+      exit unless STDIN.gets
+      sleep 0.8
+      puts '{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25"}}'
+      exit unless STDIN.gets
+      puts '{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}'
+      STDIN.read
+    RUBY
+      send_frame(input, id: 1, method: "initialize")
+      assert_equal 1, frame(output, "initialize").fetch("id")
+      send_frame(input, id: 2, method: "tools/list")
+      assert_equal 2, frame(output, "tools/list").fetch("id")
+      input.close
+      assert child.join(2), "protocol peer did not exit on EOF"
+      assert child.value.success?
+    end
+  end
+
+  def test_silent_initialize_names_the_stage_that_expired
+    with_protocol_peer("STDIN.read") do |input, output, child|
+      send_frame(input, id: 1, method: "initialize")
+      error = assert_raises(Minitest::Assertion) { frame(output, "initialize", timeout: 0.1) }
+      assert_match(/MCP initialize .* after \d+\.\d+s/, error.message)
+      assert child.alive?
+    end
+  end
+
   def test_explicit_enrollment_file_serves_protocol_and_retires_pending_accept_on_eof
     LibTmuxTest::TmuxFixture.open do |fixture|
       LibTmux::Server.open(socket_path: fixture.socket_path, executable: fixture.executable) do |server|
@@ -35,10 +67,7 @@ class McpCLIIntegrationTest < Minitest::Test
         begin
           send_frame(input, id: 1, method: "initialize", params: {protocolVersion: "2025-11-25",
             capabilities: {}, clientInfo: {name: "test", version: "1"}})
-          assert IO.select([output], nil, nil, 0.5), "enrollment CLI did not initialize"
-          line = output.gets
-          refute_nil line, "enrollment CLI closed protocol output: #{errors.string}"
-          initialized = JSON.parse(line)
+          initialized = frame(output, "initialize")
           trace.disable
           assert_equal "2025-11-25", initialized.dig("result", "protocolVersion")
           assert_equal [false], publications, "setup was visible before its complete source command was written"
@@ -87,17 +116,17 @@ class McpCLIIntegrationTest < Minitest::Test
       begin
         send_frame(input, id: 1, method: "initialize", params: {protocolVersion: "2025-11-25",
           capabilities: {}, clientInfo: {name: "test", version: "1"}})
-        assert_equal "2025-11-25", frame(output).dig("result", "protocolVersion")
+        assert_equal "2025-11-25", frame(output, "initialize").dig("result", "protocolVersion")
         send_frame(input, method: "notifications/initialized")
         send_frame(input, id: 2, method: "tools/list")
-        tools = frame(output).fetch("result").fetch("tools")
+        tools = frame(output, "tools/list").fetch("result").fetch("tools")
         assert_equal %w[tmux_capabilities tmux_snapshot], tools.map { |tool| tool.fetch("name") }
         tools.each do |tool|
           assert_equal({"toolset" => "inspect", "processReach" => "none", "tmuxEffects" => ["observe"]},
             tool.dig("_meta", "com.git-pull.libtmux-mcp/capability"), "#{tool.fetch("name")} capability on the wire")
         end
         send_frame(input, id: 3, method: "tools/call", params: {name: "tmux_capabilities", arguments: {}})
-        result = frame(output).dig("result", "structuredContent")
+        result = frame(output, "tmux_capabilities").dig("result", "structuredContent")
         assert result.fetch("ok")
         assert_equal "test", result.fetch("data").fetch("endpoint")
         trace.enable
@@ -132,10 +161,10 @@ class McpCLIIntegrationTest < Minitest::Test
       begin
         send_frame(input, id: 1, method: "initialize", params: {protocolVersion: "2025-11-25",
           capabilities: {}, clientInfo: {name: "test", version: "1"}})
-        assert_equal "2025-11-25", frame(output).dig("result", "protocolVersion")
+        assert_equal "2025-11-25", frame(output, "initialize").dig("result", "protocolVersion")
         send_frame(input, method: "notifications/initialized")
         send_frame(input, id: 2, method: "tools/call", params: {name: "tmux_capabilities", arguments: {}})
-        result = frame(output).dig("result", "structuredContent")
+        result = frame(output, "tmux_capabilities").dig("result", "structuredContent")
         assert result.fetch("ok"), result.inspect
         assert_equal "test", result.fetch("data").fetch("endpoint")
         input.close
@@ -223,9 +252,9 @@ class McpCLIIntegrationTest < Minitest::Test
       LibTmux::Server.open(socket_path: fixture.socket_path, executable: fixture.executable) do |server|
         pane = server.new_session(name: "cli-shell",
           command: ["/usr/bin/env", "ZDOTDIR=#{directory}", "/bin/zsh", "-d", "-i"]).list_panes.first
-        assert IO.select([listener], nil, nil, 0.5), "owned shell did not connect"
+        assert listener.wait_readable(Example::MCP_STARTUP_TIMEOUT), "owned shell did not connect"
         channel = listener.accept
-        assert_equal "initializing", line(channel, label: "owned shell initialization")
+        assert_equal "initializing", line(channel, "owned shell initialization", timeout: Example::MCP_STARTUP_TIMEOUT)
         reader, input = IO.pipe
         output, writer = IO.pipe
         errors = StringIO.new
@@ -239,16 +268,16 @@ class McpCLIIntegrationTest < Minitest::Test
         begin
           send_frame(input, id: 1, method: "initialize", params: {protocolVersion: "2025-11-25",
             capabilities: {}, clientInfo: {name: "test", version: "1"}})
-          assert_equal "2025-11-25", frame(output).dig("result", "protocolVersion")
+          assert_equal "2025-11-25", frame(output, "initialize").dig("result", "protocolVersion")
           send_frame(input, method: "notifications/initialized")
           channel.puts(setup)
-          assert_equal "ready", line(channel, label: "shell enrollment acknowledgement")
+          assert_equal "ready", line(channel, "shell enrollment acknowledgement", timeout: Example::MCP_RESPONSE_TIMEOUT)
           send_frame(input, id: 2, method: "tools/call", params: {name: "tmux_capabilities", arguments: {}})
-          capabilities = frame(output).dig("result", "structuredContent", "data")
+          capabilities = frame(output, "tmux_capabilities").dig("result", "structuredContent", "data")
           target = {generation: capabilities.fetch("server_identity").fetch("generation"), kind: "pane", id: pane.id}
           script = 'printf "%s:%s" "$LIBTMUX_CLI_CONTEXT" "$TMUX_PANE"; printf "\\377" >&2; exit 9'
           send_frame(input, id: 3, method: "tools/call", params: {name: "tmux_run", arguments: {target: target, script: script}})
-          response = frame(output).dig("result", "structuredContent")
+          response = frame(output, "first tmux_run").dig("result", "structuredContent")
           assert response.fetch("ok"), response.inspect
           result = response.fetch("data")
           assert_equal "literal-context:#{pane.id}", result.fetch("stdout").fetch("data")
@@ -257,7 +286,7 @@ class McpCLIIntegrationTest < Minitest::Test
           assert_equal "authorized", result.fetch("authorization").fetch("state")
           send_frame(input, id: 4, method: "tools/call", params: {name: "tmux_run",
             arguments: {target: target, script: "printf ready", stdout_limit: 8, stderr_limit: 0}})
-          repeated = frame(output).dig("result", "structuredContent")
+          repeated = frame(output, "second tmux_run").dig("result", "structuredContent")
           assert repeated.fetch("ok"), repeated.inspect
           assert_equal "ready", repeated.fetch("data").fetch("stdout").fetch("data")
           refute_equal result.fetch("authorization").fetch("run_id"), repeated.fetch("data").fetch("authorization").fetch("run_id")
@@ -310,7 +339,7 @@ class McpCLIIntegrationTest < Minitest::Test
     begin
       send_frame(input, id: 1, method: "initialize", params: {protocolVersion: "2025-11-25",
         capabilities: {}, clientInfo: {name: "test", version: "1"}})
-      assert_equal "2025-11-25", frame(output).dig("result", "protocolVersion")
+      assert_equal "2025-11-25", frame(output, "initialize").dig("result", "protocolVersion")
       send_frame(input, method: "notifications/initialized")
       yield
       input.close
@@ -388,33 +417,30 @@ class McpCLIIntegrationTest < Minitest::Test
 
   private
 
+  def with_protocol_peer(source)
+    Dir.mktmpdir("libtmux-ruby-protocol-") do |directory|
+      executable = LibTmuxTest::StubExecutable.write(File.join(directory, "mcp-peer"), source)
+      Open3.popen2(executable) do |input, output, child|
+        yield input, output, child
+      ensure
+        Example.reap_protocol_child(input, child)
+      end
+    end
+  end
+
   def send_frame(io, **message)
     io.write(JSON.generate({jsonrpc: "2.0", **message}) + "\n")
   end
 
-  def frame(io)
-    JSON.parse(line(io))
+  def frame(io, stage, timeout: (stage == "initialize") ? Example::MCP_STARTUP_TIMEOUT : Example::MCP_RESPONSE_TIMEOUT)
+    JSON.parse(line(io, "MCP #{stage}", timeout: timeout))
   end
 
-  def line(io, label: "CLI frame")
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.5
-    @line_buffers ||= {}
-    bytes = (@line_buffers[io] ||= +"".b)
-    loop do
-      ending = bytes.index("\n")
-      return bytes.slice!(0, ending + 1).chomp if ending
-
-      raise "CLI frame exceeded its limit" if bytes.bytesize > 1 << 20
-
-      part = io.read_nonblock(16_384, exception: false)
-      if part == :wait_readable
-        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        assert remaining.positive? && IO.select([io], nil, nil, remaining), "#{label} did not complete"
-      elsif part
-        bytes << part
-      else
-        flunk "CLI closed before returning a complete frame"
-      end
-    end
+  def line(io, stage, timeout:)
+    @frame_readers ||= {}
+    reader = @frame_readers[io] ||= Example::FrameReader.new(io)
+    reader.read(stage, timeout: timeout)
+  rescue RuntimeError => error
+    flunk error.message
   end
 end
