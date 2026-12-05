@@ -13,6 +13,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 - Workspace load errors identify the pane and failed directory check without
   disclosing the resolved path. (#177)
+- Workspace directories inherit from the containing session and window. A
+  leading tilde expands from the HOME supplied for the workspace. (#179)
 - **Behavior change:** a pane written as `pane` or `blank`, or with a
   `shell_command` that is only `pane` or `blank`, is now a pane with nothing to
   run, as in tmuxp's blank-pane example. It was a pane that typed the word
