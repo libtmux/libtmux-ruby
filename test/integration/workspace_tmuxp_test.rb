@@ -3,10 +3,10 @@
 require_relative "../test_helper"
 require_relative "../support/tmuxp_catalog"
 require "libtmux/workspace"
+require "tmpdir"
 
-# Builds each of tmuxp's example files the loader accepts on a private tmux and
-# compares the session, window and pane tree with the structure written by hand
-# in test/fixtures/tmuxp/expected, read once the build has returned: names,
+# Builds each accepted example on a private tmux and compares it with
+# test/fixtures/tmuxp/expected, read once the build has returned: names,
 # indexes, pane counts, focus, directories, and whether the named layout is the
 # one in effect. Pane contents, command output and anything that needs a command
 # to have run stay out; the commands are only dispatched.
@@ -41,9 +41,9 @@ class WorkspaceTmuxpBuildTest < Minitest::Test
 
   # What the expected structure says tmux should hold, in window index order,
   # with directories made real.
-  def wanted(name)
+  def wanted(name, home: Catalog::HOME_DIRECTORY)
     base = File.realpath(File.dirname(Catalog.path(name)))
-    real = ->(directory) { File.realpath(directory.sub(Catalog::WORKSPACE_DIR, base)) }
+    real = ->(directory) { File.realpath(directory.sub(Catalog::WORKSPACE_DIR, base).sub(Catalog::HOME, home)) }
     tree = Catalog.port_expected(name)
     {"session" => tree.dig("session", "name"),
      "windows" => tree.fetch("windows").sort_by { |window| window.fetch("index") }.map do |window|
@@ -53,24 +53,15 @@ class WorkspaceTmuxpBuildTest < Minitest::Test
      end}
   end
 
-  (Catalog::LOADED - Catalog::UNBUILDABLE).each do |name|
+  Catalog::LOADED.each do |name|
     define_method("test_#{name.delete_suffix('.yaml').tr('-', '_')}_builds_the_tree_tmuxp_documents") do
-      start do |server|
-        workspace = Catalog.workspace(name)
-        assert workspace.plan(snapshot: server.snapshot).apply(server: server).success?
-        @layouts = workspace.to_h.fetch("windows").each_with_index.to_h { |window, index| [server.list_windows.fetch(index).id, window["layout"]] }
-        assert_equal wanted(name), built(server)
-      end
-    end
-  end
-
-  def test_files_that_name_a_home_directory_stop_at_preflight_without_creating_anything
-    Catalog::UNBUILDABLE.each do |name|
-      start do |server|
-        error = assert_raises(LibTmux::Workspace::ApplyError, name) { Catalog.workspace(name).plan(snapshot: server.snapshot).apply(server: server) }
-        assert_equal "LibTmux::Workspace::ConfigError", error.failure_class, name
-        assert_empty error.result.created_refs, name
-        assert_empty server.list_sessions, name
+      Dir.mktmpdir("libtmux-ruby-workspace-home-") do |home|
+        start do |server|
+          workspace = Catalog.workspace(name, home: home)
+          assert workspace.plan(snapshot: server.snapshot).apply(server: server).success?
+          @layouts = workspace.to_h.fetch("windows").each_with_index.to_h { |window, index| [server.list_windows.fetch(index).id, window["layout"]] }
+          assert_equal wanted(name, home: home), built(server)
+        end
       end
     end
   end

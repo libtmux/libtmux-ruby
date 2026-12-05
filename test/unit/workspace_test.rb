@@ -86,8 +86,8 @@ class WorkspaceTest < Minitest::Test
       "shell_command_before" => "pane-before", "shell_command" => "echo ${VALUE}; $(touch ignored)")
     config = parse(source, expand_environment: true, environment: {"PROJECT" => "root", "VALUE" => "literal"}).to_h
     first, second = config.fetch("windows").first.fetch("panes")
-    assert_equal "/pane", first.fetch("start_directory")
-    assert_equal "/workspace/window", second.fetch("start_directory")
+    assert_equal "/workspace/root/pane", first.fetch("start_directory")
+    assert_equal "/workspace/root/window", second.fetch("start_directory")
     assert_equal({"A" => "pane", "B" => "literal"}, first.fetch("environment"))
     assert_equal ["root-before", "window-before", "pane-before"], first.fetch("shell_command_before")
     assert_equal ["echo ${VALUE}; $(touch ignored)"], first.fetch("shell_command")
@@ -97,6 +97,38 @@ class WorkspaceTest < Minitest::Test
       round_trip.plan.steps.select { |step| step.operation == :send_command && step.target == "pane:0:0" }.map { |step| step.arguments.fetch("command") }
     assert_equal "${VALUE}", parse(source).to_h.fetch("environment").fetch("B")
     assert_raises(LibTmux::Workspace::ConfigError) { parse(source, expand_environment: true) }
+  end
+
+  def test_tilde_uses_supplied_home_and_overrides_the_parent_directory
+    source = document.merge("start_directory" => "~")
+    window = source.fetch("windows").first
+    window["start_directory"] = "project"
+    window.fetch("panes").first["start_directory"] = "~/shared"
+    config = parse(source, environment: {"HOME" => "/explicit/home"}).to_h
+
+    assert_equal "/explicit/home", config.fetch("start_directory")
+    assert_equal "/explicit/home/project", config.dig("windows", 0, "start_directory")
+    assert_equal "/explicit/home/shared", config.dig("windows", 0, "panes", 0, "start_directory")
+    assert_equal "/explicit/home/project", config.dig("windows", 0, "panes", 1, "start_directory")
+  end
+
+  def test_tilde_refuses_missing_or_relative_explicit_home
+    source = document.merge("start_directory" => "~/private-path")
+    [{}, {"HOME" => "relative-home"}, {"HOME" => ""}].each do |environment|
+      error = assert_raises(LibTmux::Workspace::ConfigError) { parse(source, environment: environment) }
+      assert_equal "$.start_directory", error.path
+      refute_includes error.message, "private-path"
+      refute_includes error.message, "relative-home"
+    end
+  end
+
+  def test_named_user_tilde_is_refused_without_echoing_the_username
+    source = document.merge("start_directory" => "~private-user/project")
+    error = assert_raises(LibTmux::Workspace::ConfigError) do
+      parse(source, environment: {"HOME" => "/explicit/home"})
+    end
+    assert_equal "$.start_directory", error.path
+    refute_includes error.message, "private-user"
   end
 
   def test_indexes_focus_layout_and_typed_scope_options_are_validated

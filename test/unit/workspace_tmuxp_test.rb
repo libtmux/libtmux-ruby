@@ -43,20 +43,6 @@ class WorkspaceTmuxpTest < Minitest::Test
     end
   end
 
-  # The differences are the loader's, not slips in the files: a file that came
-  # out as tmuxp has it would mean the difference was gone, and its entry stale.
-  def test_every_recorded_difference_still_differs_from_tmuxp
-    Catalog::LOADED.each do |name|
-      refute_equal Catalog.expected(name).merge("source" => nil), Catalog.structure(Catalog.workspace(name), name), name
-    end
-    Catalog::DIFFERENCES.each do |name, differences|
-      differences.each do |difference|
-        refute_equal difference.fetch(:from), difference.fetch(:to), "#{name}: #{difference.fetch(:rule)}"
-        assert_equal difference.fetch(:from), Catalog.expected(name).dig(*difference.fetch(:path), "start_directory")
-      end
-    end
-  end
-
   def test_the_comparison_reports_a_wrong_structure
     loaded = Catalog.structure(Catalog.workspace("3-pane.yaml"), "3-pane.yaml")
     assert_equal Catalog.port_expected("3-pane.yaml"), loaded
@@ -83,7 +69,10 @@ class WorkspaceTmuxpTest < Minitest::Test
       id = entry.fetch("id")
       case entry.fetch("status")
       when "supported"
-        assert parse(entry), id
+        model = parse(entry).to_h
+        if (observed = entry["observed"])
+          assert_equal observed.fetch("value"), model.dig(*observed.fetch("path")), id
+        end
         refute entry.key?("message") || entry.key?("difference"), id
       when "difference"
         model = parse(entry).to_h
@@ -123,7 +112,7 @@ class WorkspaceTmuxpTest < Minitest::Test
       assert_raises(LibTmux::Workspace::ConfigError) { parse(accepted) }
     end
     entry = Catalog.syntax.fetch("entries").find { |candidate| candidate.fetch("id") == "start-directory-tilde" }
-    wrong = entry.merge("observed" => {"path" => ["start_directory"], "value" => "/home/u/x"})
+    wrong = entry.merge("observed" => {"path" => ["start_directory"], "value" => "/workspace/~/x"})
     refute_equal wrong.dig("observed", "value"), parse(wrong).to_h.dig(*wrong.dig("observed", "path"))
   end
 end

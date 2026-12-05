@@ -162,9 +162,9 @@ tmuxp's example workspace files in `test/fixtures/tmuxp` are test inputs. The
 unit test `test/unit/workspace_tmuxp_test.rb` loads each one through
 `LibTmux::Workspace.load`, and records the message of each file the loader
 refuses. For each file it accepts, it compares the loaded model with a
-structure in `test/fixtures/tmuxp/expected`, written by hand from what tmuxp
-documents for that example. No tmuxp or Python runs, and a structure is never
-generated from tmuxp's output. Where this loader means something else, the
+structure in `test/fixtures/tmuxp/expected`, written by hand from the example
+and tmuxp's directory resolution. No tmuxp or Python runs, and a structure
+is never generated from tmuxp's output. Where this loader means something else, the
 test lists the difference with its reason and fails when the loader stops
 differing. `test/integration/workspace_tmuxp_test.rb` builds each accepted file
 on a private tmux and compares the session, window and pane tree with the same

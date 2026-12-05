@@ -880,12 +880,11 @@ status; the installed executable exits with it.
 
 ## Workspace parsing
 
-`Workspace.parse` is inert and requires format and base directory;
+`Workspace.parse` is inert and requires format and base directory.
 `Workspace.load` reads a regular bounded file and infers JSON/YAML from its
-extension unless format is explicit. Relative cwd values normalize against
-that base. The plain declared tmuxp-style subset is version one; optional
-profile/version must appear together. Unknown features, duplicate keys,
-YAML tags/aliases and invalid types are rejected, without Ruby/ERB execution.
+extension unless format is explicit. The tmuxp-style subset is version one.
+The optional profile and version must appear together. Parsing rejects
+unknown features, duplicate keys, YAML tags and aliases, and invalid types.
 
 Defaults bound input/normalized bytes to 1 MiB, depth to 32, nodes to 10000,
 strings to 64 KiB, windows to 128 and panes to 1024. Environment expansion is
@@ -906,9 +905,19 @@ cell count or `1%` through `99%`; neither applies to the initial pane, and
 explicit sizes cannot accompany a final named layout.
 
 Root, window and pane mappings accept `start_directory`, `environment`,
-`shell_command` and `shell_command_before`. Environment maps merge from parent
-to child. Commands inherit unless overridden, and before-commands append in
-parent-to-child order. Command values accept a string or an array of strings.
+`shell_command` and `shell_command_before`. A relative session directory starts
+from the file or parse base directory. A relative window or pane directory
+starts from its parent's resolved directory, including paths beginning with
+`./` or `../`. Each level inherits its base when it omits the directory.
+
+A leading `~` or `~/` in `start_directory` uses the absolute `HOME` value in
+the supplied environment mapping, including when `${NAME}` substitution is
+off. Use `--env HOME=PATH` with the command. Named-user forms raise
+`ConfigError`.
+
+Environment maps merge from parent to child. Commands inherit unless
+overridden, and before-commands append in parent-to-child order. Command
+values accept a string or an array of strings.
 At most one window and one pane per window can declare focus; each defaults to
 the first. Layouts are `even-horizontal`, `even-vertical`, `main-horizontal`,
 `main-vertical` and `tiled`. Unknown fields and unsupported features fail with
@@ -928,11 +937,10 @@ other numeric options accept integers through 2147483647.
 YAML tags, anchors, aliases, duplicate keys, multiple documents and complex
 mapping keys are rejected, and so are duplicate JSON keys. The corresponding
 `max_*` parse and load keywords adjust the positive limits. Configuration files
-must be regular files. With expansion on, only the supplied bounded mapping is
-consulted. Shell text and option values are unchanged, `~` has no special path
-meaning, and a missing variable fails validation. Parsing checks path syntax,
-and apply checks current accessibility; concurrent filesystem changes can still
-trigger tmux's cwd fallback.
+must be regular files. With substitution on, a missing variable fails
+validation. Shell command text and option values retain their authored text.
+Parsing checks path syntax, and apply checks current accessibility.
+Concurrent filesystem changes can still trigger tmux's cwd fallback.
 
 ## Workspace plans
 

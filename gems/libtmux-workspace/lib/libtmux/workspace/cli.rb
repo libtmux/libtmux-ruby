@@ -101,7 +101,7 @@ module LibTmux
           options.on("--attach", "Attach after load using the terminal on stdin and stdout") { @options[:attach] = true }
           options.on("--switch CLIENT", "Switch the explicit current client after successful load") { |value| @options[:switch] = value }
           options.on("--expand-environment", "Expand ${NAME} in paths/environment using explicit --env values") { @options[:expand_environment] = true }
-          options.on("--env NAME=VALUE", "Add an explicit expansion value; shell command text is unchanged") do |value|
+          options.on("--env NAME=VALUE", "Supply a substitution value or HOME for ~ in start_directory") do |value|
             name, contents = value.split("=", 2)
             raise ArgumentError unless contents && /\A[A-Za-z_][A-Za-z0-9_]*\z/.match?(name)
             raise ArgumentError if @options.fetch(:environment).key?(name)
