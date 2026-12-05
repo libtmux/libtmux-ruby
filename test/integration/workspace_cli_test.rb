@@ -92,6 +92,48 @@ class WorkspaceCLIIntegrationTest < Minitest::Test
     end
   end
 
+  def test_directory_availability_is_checked_only_when_loading
+    LibTmuxTest::TmuxFixture.open do |fixture|
+      file = write_config(fixture, "cli")
+      config = JSON.parse(File.read(file))
+      File.write(file, JSON.generate(config.merge("start_directory" => "src")))
+      directory = File.join(File.dirname(file), "src")
+
+      status, validation, = cli(fixture, ["validate", file], socket: false)
+      assert_equal 0, status
+      assert validation.fetch("valid")
+      status, offline, = cli(fixture, ["plan", file], socket: false)
+      assert_equal 0, status
+      assert_equal "offline_create", offline.fetch("mode")
+      assert_equal directory, offline.fetch("steps").first.fetch("arguments").fetch("cwd")
+      status, live, = cli(fixture, ["plan", "--live", file])
+      assert_equal 0, status
+      assert_equal "captured_create", live.fetch("mode")
+
+      before = fixture.tmux("list-sessions", "-F", '#{session_id}').first
+      status, failure, = cli(fixture, ["load", file])
+      assert_equal 1, status
+      assert_equal "not_sent", failure.fetch("error").fetch("delivery")
+      assert_empty failure.fetch("result").fetch("effects")
+      assert_equal before, fixture.tmux("list-sessions", "-F", '#{session_id}').first
+
+      Dir.mkdir(directory)
+      status, result, = cli(fixture, ["load", file])
+      assert_equal 0, status
+      assert result.fetch("success")
+      pane = result.fetch("created_refs").fetch("pane:0:0").fetch("id")
+      cwd, = fixture.tmux("display-message", "-p", "-t", pane, '#{pane_start_path}')
+      assert_equal File.realpath(directory), File.realpath(cwd.chomp)
+
+      existing = fixture.tmux("list-sessions", "-F", '#{session_id}').first
+      status, conflict, = cli(fixture, ["plan", "--live", file])
+      assert_equal 1, status
+      assert_equal "execution", conflict.fetch("error").fetch("kind")
+      assert_match(/ConflictError/, conflict.fetch("error").fetch("message"))
+      assert_equal existing, fixture.tmux("list-sessions", "-F", '#{session_id}').first
+    end
+  end
+
   def test_load_and_live_plan_without_a_socket_flag_use_the_server_the_environment_names
     LibTmuxTest::TmuxFixture.open do |fixture|
       # An unnamed socket would land in the fixture's directory, where no server runs.

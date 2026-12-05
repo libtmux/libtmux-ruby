@@ -32,10 +32,7 @@ Built on [libtmux](https://github.com/libtmux/libtmux-ruby/tree/master/gems/libt
 
 Check a workspace file, see the ordered steps a load would run, and create the
 session on a running tmux server, from the `libtmux-workspace` command or from
-Ruby.
-
-Validation and offline planning need no running daemon, and imports start no
-tmux process.
+Ruby. Importing the Ruby library starts no tmux process.
 
 **Contents** — [Quick start](#quick-start) ·
 [Write the file](#write-the-file) ·
@@ -55,8 +52,7 @@ newer, and tmux 3.3a or newer to load a plan:
 $ gem install libtmux-workspace
 ```
 
-Save this declared subset of tmuxp-style data as `workspace.yaml`. Relative
-directories resolve against the configuration file's directory.
+Save this workspace configuration as `workspace.yaml`:
 
 <!-- example: workspace/config -->
 ```yaml
@@ -73,7 +69,7 @@ windows:
 ```
 <!-- /example -->
 
-Check the file. [`validate`][cli-validate] reads no tmux state:
+Check the file:
 
 ```console
 $ libtmux-workspace validate workspace.yaml
@@ -83,8 +79,7 @@ $ libtmux-workspace validate workspace.yaml
 Workspace configuration is valid.
 ```
 
-Print the ordered operations a load would run. Offline [`plan`][cli-plan] does
-not contact tmux either:
+Print the ordered operations a load would run:
 
 ```console
 $ libtmux-workspace plan workspace.yaml
@@ -104,6 +99,21 @@ offline_create: 11 ordered steps
 10. select_window window:0 (configuration)
 11. unset_session_option session (configuration)
 ```
+
+| Command | What it checks |
+| --- | --- |
+| [`validate`][cli-validate] | Reads and normalizes the configuration, including path syntax. Needs no tmux server. |
+| [`plan`][cli-plan] | Builds the ordered creation steps from the configuration. Needs no tmux server. |
+| [`plan --live`][cli-plan] | Builds the steps against a snapshot of a running server and checks for a session name conflict. |
+| [`load`][cli-load] | Checks the server and requires each planned pane directory to exist and be searchable before creating the session. |
+
+At the workspace root, `start_directory: src` resolves next to the file. If
+`src` is missing, validation and both plans can succeed. Load exits with
+status 1 before creating the session.
+
+Load errors omit filesystem paths. Use [`plan --json`](#script-it) to inspect
+the normalized pane directories in `steps[].arguments.cwd`. Create the missing
+directory or correct `start_directory`, then retry the load.
 
 ## Write the file
 
@@ -141,8 +151,17 @@ The full field, option and limit lists are in
 
 ### [`libtmux-workspace load`][cli-load]: build it on a running server
 
-`load` never starts a server. Set `TMUX_SOCKET` to the socket of a running tmux
-server that has no `work` session, then create the session. It stays detached:
+Set `TMUX_SOCKET` to the socket of a running tmux server that has no `work`
+session. Run [a live plan][cli-plan] to check that server for a name conflict:
+
+```console
+$ libtmux-workspace plan \
+    --live \
+    --socket "$TMUX_SOCKET" \
+    workspace.yaml
+```
+
+The plan begins with `captured_create`. Now create the detached session:
 
 ```console
 $ libtmux-workspace load \
@@ -327,13 +346,13 @@ $ libtmux-workspace plan \
     workspace.yaml
 ```
 
-[`load`][cli-load] and `plan --live` act on an existing server. Without
-`--socket`, they use the socket in `LIBTMUX_SOCKET_PATH`, else the name in
-`LIBTMUX_SOCKET`, else the server `TMUX` names when run inside tmux, else
-tmux's default socket. When both variables are set, the path wins, an empty
-variable counts as unset, and `--socket` ignores both. A command run from a tmux
-pane with none of these set acts on that pane's server. This example loads into
-the server `TMUX_SOCKET` names:
+Without `--socket`, load and live planning use the socket in
+`LIBTMUX_SOCKET_PATH`, else the name in `LIBTMUX_SOCKET`, else the server
+`TMUX` names when run inside tmux, else tmux's default socket.
+
+When both variables are set, the path wins. An empty variable counts as unset,
+and `--socket` ignores both. This example loads into the server
+`TMUX_SOCKET` names:
 
 ```console
 $ libtmux-workspace load \
