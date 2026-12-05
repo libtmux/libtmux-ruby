@@ -30,6 +30,11 @@ module LibTmux
   end
 
   class Server
+    # Checks a TERM value before opening a server or attaching a client.
+    def self.valid_terminal_type?(value)
+      value.is_a?(String) && value.ascii_only? && /\A[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}\z/.match?(value)
+    end
+
     # Resolves the literal selector at dispatch; it is not a client reference.
     def switch_client(client:, session:, timeout: 5.0, cancel: nil)
       budget = operation_budget(timeout, cancel)
@@ -50,7 +55,7 @@ module LibTmux
       unless terminal.is_a?(IO) && !terminal.closed? && terminal.tty?
         raise ArgumentError, "terminal must be an open caller-owned TTY"
       end
-      unless term.is_a?(String) && /\A[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}\z/.match?(term)
+      unless Server.valid_terminal_type?(term)
         raise ArgumentError, "term must name a terminal type"
       end
       raise ArgumentError, "read_only must be Boolean" unless [true, false].include?(read_only)

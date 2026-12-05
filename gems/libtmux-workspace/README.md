@@ -41,6 +41,7 @@ tmux process.
 [Write the file](#write-the-file) ·
 [Create the session](#create-the-session) ·
 [Failed apply](#recover-from-a-failed-apply) ·
+[Rejoin](#attach-to-an-existing-session) ·
 [Attach or switch](#attach-or-switch-to-the-new-session) ·
 [Scripts](#script-it) · [Leaves out](#what-it-leaves-out) ·
 [Support](#support-and-status) · [Documentation](#documentation)
@@ -277,12 +278,23 @@ sessions: borrowed
 The command takes `--compensate`. The contracts are in
 [Workspace results][behavior-workspace-results].
 
+## Attach to an existing session
+
+Run [`libtmux-workspace attach`][workspace-cli] from an interactive terminal with
+`TERM` set. Use `--socket "$TMUX_SOCKET" '$1'`, substituting the session ID
+from the load result. Keep the quotes to preserve the dollar sign.
+
+If `load --attach` returns 3 with `result.success: true` and
+`error.phase: "terminal"`, use `result.created_refs.session.id` with the
+same socket to join the session already created.
+
 ## Attach or switch to the new session
 
 ### [`load --switch`][cli-load]: move a client to the session
 
-- `load --attach` opens the CLI's `/dev/tty` after creation and runs an owned
-  terminal client until you detach. It requires a valid `TERM`.
+- `load --attach` runs a terminal client after creation and waits for you to
+  detach. It requires `TERM` and the same terminal on stdin and stdout, with
+  at least one stream open for reading and writing.
 - `load --switch CLIENT` switches a current tmux client to the created session
   after apply, keeping the session's environment.
 - `CLIENT` is a client name, a full TTY path or a TTY path without `/dev/`.
@@ -335,10 +347,10 @@ $ libtmux-workspace load \
 
 | Option | Effect |
 | --- | --- |
-| `--json` | Write one structured result or error object to stdout |
-| `--socket PATH` | Select the existing server's socket for `load` or `plan --live`; the default follows the socket variables, then `TMUX`, then tmux's default socket |
+| `--json` | Write one structured result or error object to stdout for `validate`, `plan` or `load` |
+| `--socket PATH` | Select the existing server's socket for `load`, `plan --live` or `attach`; required for `attach`, otherwise defaults to the socket variables, then `TMUX`, then tmux's default socket |
 | `--live` | Capture a snapshot before planning |
-| `--timeout SECONDS` | Bound each apply, live capture or switch operation; the default is 5 |
+| `--timeout SECONDS` | Bound each apply, live capture, switch or attach session lookup; the default is 5 |
 | `--compensate` | Run guarded cleanup after an apply failure |
 | `--attach` | Attach this CLI's terminal after a successful `load` |
 | `--switch CLIENT` | Switch an explicit current client to the new session after `load` |
@@ -409,6 +421,7 @@ values by design.
 [behavior-workspace-parsing]: ../../docs/reference/behavior.md#workspace-parsing
 [behavior-workspace-plans]: ../../docs/reference/behavior.md#workspace-plans
 [behavior-workspace-results]: ../../docs/reference/behavior.md#workspace-results
+[workspace-cli]: ../../docs/reference/behavior.md#workspace-cli
 [cli-load]: https://libtmux.org/en/ruby/latest/workspace/cli/load/
 [cli-plan]: https://libtmux.org/en/ruby/latest/workspace/cli/plan/
 [cli-validate]: https://libtmux.org/en/ruby/latest/workspace/cli/validate/

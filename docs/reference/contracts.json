@@ -629,6 +629,7 @@
       "id": "terminal-attachment",
       "title": "Terminal attachment",
       "methods": [
+        "LibTmux::Server.valid_terminal_type?",
         "LibTmux::Server#attach"
       ]
     },

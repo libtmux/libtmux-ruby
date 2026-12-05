@@ -8,6 +8,14 @@ require "libtmux"
 require "libtmux/terminal" if File.exist?(File.expand_path("../../gems/libtmux/lib/libtmux/terminal.rb", __dir__))
 
 class TerminalTest < Minitest::Test
+  def test_terminal_type_can_be_checked_before_attaching
+    assert LibTmux::Server.valid_terminal_type?("screen-256color")
+    assert LibTmux::Server.valid_terminal_type?("x" * 128)
+    [nil, "", "x" * 129, "/dev/tty", "\xff".b].each do |term|
+      refute LibTmux::Server.valid_terminal_type?(term)
+    end
+  end
+
   def test_switch_client_uses_current_literal_selector_and_preserves_session_environment
     LibTmuxTest::TmuxFixture.open do |fixture|
       LibTmux::Server.open(socket_path: fixture.socket_path) do |server|

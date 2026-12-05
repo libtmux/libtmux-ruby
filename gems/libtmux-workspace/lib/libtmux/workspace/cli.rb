@@ -2,6 +2,7 @@
 
 require "libtmux/workspace"
 require "optparse"
+require "fcntl"
 
 module LibTmux
   class Workspace
@@ -22,7 +23,7 @@ module LibTmux
         return version if @arguments == ["--version"]
 
         command = @arguments.shift
-        raise ArgumentError unless %w[validate plan load].include?(command)
+        raise ArgumentError unless %w[validate plan load attach].include?(command)
 
         @arguments.take_while { |argument| argument != "--" }.each_with_index do |argument, index|
           next unless argument == "--switch"
@@ -33,7 +34,10 @@ module LibTmux
         return help if @options[:help]
         return version if @options[:version]
 
+        return attach_existing if command == "attach"
+
         validate_arguments(command)
+        term = attachment_term if @options[:attach]
         file = configuration_file
         workspace = Workspace.load(file, expand_environment: @options.fetch(:expand_environment), environment: @options.fetch(:environment))
         case command
@@ -55,10 +59,11 @@ module LibTmux
                 timeout: @options.fetch(:timeout))
             end
             if @options[:attach]
-              File.open("/dev/tty", "r+") do |terminal|
-                result = server.attach(session: @result.created_refs.fetch("session"), terminal: terminal, term: @environment.fetch("TERM"))
-                raise TransportError.new("attached terminal client failed", phase: :terminal) unless result.success?
-              end
+              terminal = attachment_terminal
+              raise TransportError.new("interactive terminal required", phase: :terminal) unless terminal
+
+              result = server.attach(session: @result.created_refs.fetch("session"), terminal: terminal, term: term)
+              raise TransportError.new("attached terminal client failed", phase: :terminal) unless result.success?
             end
           end
           emit(@result.to_h, "Workspace created; #{@result.completed_steps.length} steps completed. Shell commands were dispatched.")
@@ -83,15 +88,17 @@ module LibTmux
 
       def parser
         @parser ||= OptionParser.new do |options|
-          options.banner = "Usage: libtmux-workspace validate|plan|load [options] [FILE]"
+          options.banner = "Usage: libtmux-workspace validate|plan|load [options] [FILE]\n" \
+            "       libtmux-workspace attach --socket PATH [--timeout SECONDS] SESSION_ID"
           options.on("--json", "Write structured JSON to stdout") { @json = true }
-          options.on("--socket PATH", "Socket of the existing tmux server for load or plan --live",
-            "Default: LIBTMUX_SOCKET_PATH, then LIBTMUX_SOCKET, then the",
+          options.on("--socket PATH", "Existing tmux server socket for load, plan --live or attach",
+            "Required for attach. Otherwise defaults to LIBTMUX_SOCKET_PATH,",
+            "then LIBTMUX_SOCKET, then the",
             "server TMUX names, then tmux's default socket") { |value| @options[:socket] = value }
           options.on("--live", "Acquire a snapshot before planning") { @options[:live] = true }
-          options.on("--timeout SECONDS", Float, "Per-operation apply/capture/switch deadline (default: 5)") { |value| @options[:timeout] = value }
+          options.on("--timeout SECONDS", Float, "Per-operation apply/capture/switch/session lookup deadline (default: 5)") { |value| @options[:timeout] = value }
           options.on("--compensate", "Attempt guarded cleanup of positively created resources on failure") { @options[:compensate] = true }
-          options.on("--attach", "Attach this CLI terminal after successful load") { @options[:attach] = true }
+          options.on("--attach", "Attach after load using the terminal on stdin and stdout") { @options[:attach] = true }
           options.on("--switch CLIENT", "Switch the explicit current client after successful load") { |value| @options[:switch] = value }
           options.on("--expand-environment", "Expand ${NAME} in paths/environment using explicit --env values") { @options[:expand_environment] = true }
           options.on("--env NAME=VALUE", "Add an explicit expansion value; shell command text is unchanged") do |value|
@@ -126,13 +133,61 @@ module LibTmux
         end
         raise ArgumentError if command != "load" && (@options[:attach] || @options[:switch] || @options[:compensate])
         raise ArgumentError if @options[:live] && command != "plan"
-        live = command == "load" || @options[:live]
+        live = %w[load attach].include?(command) || @options[:live]
         raise ArgumentError if @options.key?(:socket) && @options[:socket].empty?
         raise ArgumentError if !live && @options[:socket]
-        if @options[:attach]
-          term = @environment["TERM"]
-          raise ArgumentError unless term.is_a?(String) && /\A[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}\z/.match?(term)
+      end
+
+      def attach_existing
+        if @json || @options.values_at(:live, :attach, :switch, :compensate, :expand_environment).any? ||
+            !@options.fetch(:environment).empty?
+          @argument_message = "Attach accepts --socket and --timeout; use --help for usage."
+          raise ArgumentError
         end
+        id = @arguments.first
+        unless @arguments.length == 1 && /\A\$(?:0|[1-9][0-9]*)\z/.match?(id)
+          @argument_message = "Provide one numeric session ID, for example '$1'."
+          raise ArgumentError
+        end
+
+        unless @options[:socket] && !@options[:socket].empty?
+          @argument_message = "Provide --socket PATH for the server that owns the session ID."
+          raise ArgumentError
+        end
+        validate_arguments("attach")
+        terminal = attachment_terminal
+        return attachment_error("Attach requires an interactive terminal on stdin and stdout.") unless terminal
+        term = attachment_term
+
+        with_server do |server|
+          session = server.list_sessions(timeout: @options.fetch(:timeout)).find { |candidate| candidate.id == id }
+          return attachment_error("The session ID was not found on the selected tmux server.") unless session
+
+          result = server.attach(session: session.ref, terminal: terminal, term: term)
+          return attachment_error("The tmux terminal client failed to attach.") unless result.success?
+        end
+        0
+      end
+
+      def attachment_term
+        term = @environment["TERM"]
+        return term if LibTmux::Server.valid_terminal_type?(term)
+
+        @argument_message = "Set TERM to the terminal type before attaching."
+        raise ArgumentError
+      end
+
+      def attachment_terminal
+        input = $stdin
+        return unless input.tty? && @out.is_a?(IO) && @out.tty? && input.stat.rdev == @out.stat.rdev
+
+        # tmux needs the actual terminal device on both streams.
+        [input, @out].find { |stream| (stream.fcntl(Fcntl::F_GETFL) & Fcntl::O_ACCMODE) == Fcntl::O_RDWR }
+      end
+
+      def attachment_error(message)
+        @err.puts(message)
+        1
       end
 
       def configuration_file

@@ -100,7 +100,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#snapshot](../../gems/libtmux/lib/libtmux/server.rb#L378) | `::LibTmux::Snapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
 | [#source_file](../../gems/libtmux/lib/libtmux/operations.rb#L42) | `::LibTmux::CommandResult` | [Source files](behavior.md#source-files) |
 | [#supports_control?](../../gems/libtmux/lib/libtmux/server.rb#L231) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L34) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
+| [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L39) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
 | [#tmux_version](../../gems/libtmux/lib/libtmux/server.rb#L226) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#unset_environment](../../gems/libtmux/lib/libtmux/operations.rb#L96) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
 | [#wait_for](../../gems/libtmux/lib/libtmux/operations.rb#L47) | `::LibTmux::CommandResult` | [Wait channels](behavior.md#wait-channels) |
@@ -110,6 +110,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [.new](../../gems/libtmux-async/lib/libtmux/async/server.rb#L6) | `::LibTmux::Async::Server` | [Async scope](behavior.md#async-scope) |
 | [.open](../../gems/libtmux/lib/libtmux/server.rb#L150) | `T` / `::LibTmux::Server` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [.start](../../gems/libtmux-async/lib/libtmux/async/server.rb#L56) | `bot` | [Async unsupported operations](behavior.md#async-unsupported-operations) |
+| [.valid_terminal_type?](../../gems/libtmux/lib/libtmux/terminal.rb#L34) | `bool` | [Terminal attachment](behavior.md#terminal-attachment) |
 
 ## LibTmux::Cancellation
 
@@ -673,7 +674,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#attach](../../gems/libtmux/lib/libtmux/terminal.rb#L47) | `::LibTmux::TerminalResult` | [Terminal attachment](behavior.md#terminal-attachment) |
+| [#attach](../../gems/libtmux/lib/libtmux/terminal.rb#L52) | `::LibTmux::TerminalResult` | [Terminal attachment](behavior.md#terminal-attachment) |
 | [#close](../../gems/libtmux/lib/libtmux/server.rb#L240) | `nil` | [Closing bindings](behavior.md#closing-bindings) |
 | [#delete_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L69) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
 | [#diagnostics](../../gems/libtmux/lib/libtmux/server.rb#L279) | `{ admitted_requests: ::Integer, reserved_process_slots: ::Integer, control_connections: ::Integer, closed: bool, limits: { max_requests: ::Integer, max_controls: ::Integer, close_timeout: ::Numeric } }` | [Diagnostics](behavior.md#diagnostics) |
@@ -703,7 +704,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#snapshot](../../gems/libtmux/lib/libtmux/server.rb#L378) | `::LibTmux::Snapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
 | [#source_file](../../gems/libtmux/lib/libtmux/operations.rb#L42) | `::LibTmux::CommandResult` | [Source files](behavior.md#source-files) |
 | [#supports_control?](../../gems/libtmux/lib/libtmux/server.rb#L231) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
-| [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L34) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
+| [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L39) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
 | [#tmux_version](../../gems/libtmux/lib/libtmux/server.rb#L226) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#unset_environment](../../gems/libtmux/lib/libtmux/operations.rb#L96) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
 | [#wait_for](../../gems/libtmux/lib/libtmux/operations.rb#L47) | `::LibTmux::CommandResult` | [Wait channels](behavior.md#wait-channels) |
@@ -713,6 +714,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [.new](../../gems/libtmux/lib/libtmux/server.rb#L182) | `::LibTmux::Server` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [.open](../../gems/libtmux/lib/libtmux/server.rb#L150) | `T` / `::LibTmux::Server` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [.start](../../gems/libtmux/lib/libtmux/owned.rb#L12) | `::LibTmux::Server` / `T` | [Owned daemons](behavior.md#owned-daemons) |
+| [.valid_terminal_type?](../../gems/libtmux/lib/libtmux/terminal.rb#L34) | `bool` | [Terminal attachment](behavior.md#terminal-attachment) |
 
 ## LibTmux::Session
 
@@ -1020,8 +1022,8 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L20) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
-| [.run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L9) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
+| [#run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L21) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
+| [.run](../../gems/libtmux-workspace/lib/libtmux/workspace/cli.rb#L10) | `::Integer` | [Workspace CLI](behavior.md#workspace-cli) |
 
 ## LibTmux::Workspace::ConfigError
 
