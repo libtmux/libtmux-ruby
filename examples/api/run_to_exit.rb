@@ -7,7 +7,7 @@ LibTmux::Server.start do |server|
   server.options(scope: :window).set("remain-on-exit", true)
   hooks = server.hooks(scope: :session)
   hooks.set("pane-died", command: "wait-for -S build-finished")
-  worker = [RbConfig.ruby, "-e", 'warn "Missing résumé"; exit 7']
+  worker = [RbConfig.ruby, "-e", "warn ARGV.fetch(0); exit 7", "Missing résumé"]
   pane = server.new_session(
     name: "build", command: worker, receipt: true
   ).pane
