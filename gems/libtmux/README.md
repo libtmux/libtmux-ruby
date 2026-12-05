@@ -322,31 +322,58 @@ The full contract is in [Creation][behavior-creation].
 `send_text` types literal text, and [`send_keys`][pane-send_keys] sends tmux key
 names such as `Enter`. [`Pane#capture`][pane-capture] reads the screen.
 
-To wait for output, poll the pane until the line appears. A
-[control connection][server-open_control] reports it as an event instead, but
-needs tmux 3.7 or newer:
+Poll the pane until the CLI prompts, then send a reply. A
+[control connection][server-open_control] can report output as an event on
+tmux 3.7 or newer:
 
 <!-- example: api_capture/main -->
 ```ruby
 require "libtmux"
+require "rbconfig"
+
+def wait_until(message)
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+  loop do
+    remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    raise message unless remaining.positive?
+    result = yield remaining
+    return result if result
+
+    sleep [0.02, remaining].min
+  end
+end
+
+command = [RbConfig.ruby, "-e", <<~'RUBY']
+  $stdout.sync = true
+  puts "What is your name?"
+  name = STDIN.gets or exit 1
+  puts "Hello, #{name.chomp}!"
+RUBY
 
 LibTmux::Server.start do |server|
-  created = server.new_session(
-    name: "capture", command: ["/bin/sh"],
-    environment: {"ENV" => "/dev/null"}, receipt: true
-  )
-  pane = created.pane
-  pane.send_text("printf '\\nlibtmux capture ready\\n'")
-  pane.send_keys("Enter")
-  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
-  captured = pane.capture.stdout.lines(chomp: true)
-  until captured.include?("libtmux capture ready")
-    raise "Output did not arrive within five seconds" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-    sleep 0.05
-    captured = pane.capture.stdout.lines(chomp: true)
+  server.options(scope: :window).set("remain-on-exit", true)
+  pane = server.new_session(
+    name: "greeting", command: command, receipt: true
+  ).pane
+
+  wait_until("CLI did not prompt for a name") do |remaining|
+    lines = pane.capture(timeout: remaining).text.lines(chomp: true)
+    lines.include?("What is your name?")
   end
-  raise "Expected output is absent from the pane" unless captured.include?("libtmux capture ready")
-  puts "libtmux capture ready"
+  pane.send_text("Ada")
+  pane.send_keys("Enter")
+
+  status = wait_until("CLI did not report an exit status") do |remaining|
+    state = pane.snapshot(timeout: remaining)
+    state.dead_status if state.dead?
+  end
+  raise "CLI exited with status #{status}" unless status == 0
+
+  greeting = pane.capture(start: "-").text.lines(chomp: true).find do |line|
+    line == "Hello, Ada!"
+  end
+  raise "CLI did not greet Ada" unless greeting
+  puts greeting
 end
 ```
 <!-- /example -->
@@ -354,10 +381,10 @@ end
 It prints:
 
 ```text
-libtmux capture ready
+Hello, Ada!
 ```
 
-- Sending input does not show that the shell finished the command.
+- `remain-on-exit` keeps the screen and exit status available after the CLI exits.
 - `capture` returns the visible screen. `start:` and `finish:` choose a range,
   and `join:` joins wrapped lines.
 - `escapes:`, `escape_bytes:`, `preserve_trailing:` and `trim_trailing:` change

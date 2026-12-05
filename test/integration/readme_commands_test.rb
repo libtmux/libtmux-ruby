@@ -313,9 +313,9 @@ class ReadmeCommandsTest < Minitest::Test
       result = sandbox.run(Gem.ruby, "-W:no-experimental", File.join(Blocks::ROOT, words[6]))
       assert result.status.success?, "#{where}: #{command}\n#{result.stderr}"
       assert_equal step.output, result.stdout, "#{where}: output differs from the page" if step.output
-    elsif words.first == "ruby" && words.length == 2 && File.file?(File.join(Blocks::ROOT, "examples", words[1]))
+    elsif words.first == "ruby" && words.length == 2 && (source = ruby_example(words[1]))
       # The page says to save the example above under that name; the example source is that program.
-      result = sandbox.run(Gem.ruby, "-W:no-experimental", File.join(Blocks::ROOT, "examples", words[1]))
+      result = sandbox.run(Gem.ruby, "-W:no-experimental", source)
       assert result.status.success?, "#{where}: #{command}\n#{result.stderr}"
       assert_equal step.output, result.stdout, "#{where}: output differs from the page" if step.output
     elsif words.first == "mise"
@@ -335,6 +335,10 @@ class ReadmeCommandsTest < Minitest::Test
     else
       flunk "#{where}: no verifier for the command #{command}"
     end
+  end
+
+  def ruby_example(name)
+    %w[examples examples/api].map { |dir| File.join(Blocks::ROOT, dir, name) }.find { |path| File.file?(path) }
   end
 
   def inspect_output(command, words, result, where)

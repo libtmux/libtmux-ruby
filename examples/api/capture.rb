@@ -1,29 +1,51 @@
 # frozen_string_literal: true
 
-begin
-  # docs:begin main
-  require "libtmux"
+# docs:begin main
+require "libtmux"
+require "rbconfig"
 
-  LibTmux::Server.start do |server|
-    created = server.new_session(
-      name: "capture", command: ["/bin/sh"],
-      environment: {"ENV" => "/dev/null"}, receipt: true
-    )
-    pane = created.pane
-    pane.send_text("printf '\\nlibtmux capture ready\\n'")
-    pane.send_keys("Enter")
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
-    captured = pane.capture.stdout.lines(chomp: true)
-    until captured.include?("libtmux capture ready")
-      raise "Output did not arrive within five seconds" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-      sleep 0.05
-      captured = pane.capture.stdout.lines(chomp: true)
-    end
-    raise "Expected output is absent from the pane" unless captured.include?("libtmux capture ready")
-    puts "libtmux capture ready"
+def wait_until(message)
+  deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+  loop do
+    remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    raise message unless remaining.positive?
+    result = yield remaining
+    return result if result
+
+    sleep [0.02, remaining].min
   end
-  # docs:end main
-rescue StandardError => error
-  warn "#{error.class}: #{error.message}"
-  exit 1
 end
+
+command = [RbConfig.ruby, "-e", <<~'RUBY']
+  $stdout.sync = true
+  puts "What is your name?"
+  name = STDIN.gets or exit 1
+  puts "Hello, #{name.chomp}!"
+RUBY
+
+LibTmux::Server.start do |server|
+  server.options(scope: :window).set("remain-on-exit", true)
+  pane = server.new_session(
+    name: "greeting", command: command, receipt: true
+  ).pane
+
+  wait_until("CLI did not prompt for a name") do |remaining|
+    lines = pane.capture(timeout: remaining).text.lines(chomp: true)
+    lines.include?("What is your name?")
+  end
+  pane.send_text("Ada")
+  pane.send_keys("Enter")
+
+  status = wait_until("CLI did not report an exit status") do |remaining|
+    state = pane.snapshot(timeout: remaining)
+    state.dead_status if state.dead?
+  end
+  raise "CLI exited with status #{status}" unless status == 0
+
+  greeting = pane.capture(start: "-").text.lines(chomp: true).find do |line|
+    line == "Hello, Ada!"
+  end
+  raise "CLI did not greet Ada" unless greeting
+  puts greeting
+end
+# docs:end main
