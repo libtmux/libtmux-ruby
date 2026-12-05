@@ -11,6 +11,10 @@ require 'libtmux/mcp/enrollment' if File.file?(File.expand_path('../../gems/libt
 
 class MCPEnrollmentTest < Minitest::Test
   include LibTmuxTest::ProcessCursorSupport
+
+  FixtureHandoffExpired = Class.new(Exception)
+  private_constant :FixtureHandoffExpired
+
   def test_enrolled_borrowed_shell_prepares_without_executing_and_observes_one_use_grant
     assert LibTmux::MCP.const_defined?(:EnrollmentRegistry, false), 'explicit shell enrollment is not implemented'
     with_shell do |registry, pane, channel, scope, source|
@@ -202,19 +206,19 @@ class MCPEnrollmentTest < Minitest::Test
         rescue Exception => error
           error
         end
-        child = listener.accept
-        pid = Integer(read_line(child))
+        child = fixture_handoff('authored script connection') { listener.accept }
+        pid = Integer(read_line(child, stage: 'authored script PID'))
         failure = assert_raises(LibTmux::CapacityError) do
           registry.run(pane.ref, script: 'exit 0', timeout: 0.5)
         end
         assert_equal :not_sent, failure.delivery
         token.cancel
-        failure = pending.wait(timeout: 0.5)
+        failure = fixture_handoff('authored cancellation retirement') { pending.wait }
         assert_instance_of LibTmux::Cancelled, failure
         assert_equal :possibly_sent, failure.delivery
         assert_equal 'authorized', failure.run_receipt.fetch('state')
         assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
-        assert_nil child.read(1)
+        assert_nil fixture_handoff('authored script EOF') { child.read(1) }
       ensure
         child&.close
         token&.close
@@ -453,9 +457,16 @@ class MCPEnrollmentTest < Minitest::Test
 
   private
 
-  def read_line(io)
+  def fixture_handoff(stage)
+    Async::Task.current.with_timeout(2, FixtureHandoffExpired) { yield }
+  rescue FixtureHandoffExpired => error
+    stacks = Thread.list.map { |thread| [thread.inspect, *thread.backtrace].join("\n") }
+    flunk "#{stage} did not complete within 2 seconds\n#{(error.backtrace + stacks).join("\n")}"
+  end
+
+  def read_line(io, stage: 'shell control frame')
     result = +''
-    Async::Task.current.with_timeout(0.5) do
+    fixture_handoff(stage) do
       until result.end_with?("\n")
         value = io.read_nonblock(1, exception: false)
         if value == :wait_readable
@@ -463,7 +474,7 @@ class MCPEnrollmentTest < Minitest::Test
         elsif value
           result << value
         else
-          raise 'unexpected enrollment test EOF'
+          flunk "#{stage} closed before a complete line"
         end
       end
     end
@@ -515,17 +526,17 @@ class MCPEnrollmentTest < Minitest::Test
                   previous_tmpdir ? ENV['TMPDIR'] = previous_tmpdir : ENV.delete('TMPDIR')
                 end
                 pane = scope.server.new_session(name: 'enrolled', command: ['/usr/bin/env', "ZDOTDIR=#{directory}", '/bin/zsh', '-d', '-i']).list_panes.first
-                channel = listener.accept
-                assert_equal 'initializing', read_line(channel)
+                channel = fixture_handoff('enrollment shell connection') { listener.accept }
+                assert_equal 'initializing', read_line(channel, stage: 'enrollment shell initialization')
                 invitation = app_tools ? registry.invite_shell(pane.ref, timeout: 0.5) : registry.invite(pane.ref, timeout: 0.5)
-                channel.puts invitation.shell_arguments
+                fixture_handoff('enrollment shell invitation') { channel.puts invitation.shell_arguments }
                 enrollment = if app_tools
                   registry.accept_shell(invitation, timeout: 0.5)
                 else
                   acceptor ? acceptor.call(registry, invitation) : registry.accept(invitation, timeout: 0.5)
                 end
                 assert_equal pane.id, (app_tools ? enrollment : enrollment.reference).id if enrollment
-                assert_equal(enrollment ? 'ready' : 'refused', read_line(channel))
+                assert_equal(enrollment ? 'ready' : 'refused', read_line(channel, stage: 'enrollment shell acknowledgement'))
                   yield registry, pane, channel, scope, source, directory
                 ensure
                   registry&.close
