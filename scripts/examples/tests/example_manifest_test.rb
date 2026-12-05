@@ -7,6 +7,12 @@ require "json"
 require "open3"
 
 class ExampleManifestTest < Minitest::Test
+  def test_check_reads_the_example_files_as_utf8_in_the_c_locale
+    program = File.expand_path("../examples", __dir__)
+    output, status = Open3.capture2e({"LC_ALL" => "C"}, Gem.ruby, program, "--check")
+    assert status.success?, output
+  end
+
   def test_api_examples_require_unique_targets_description_and_expected_output
     path = File.expand_path("../examples", __dir__)
     load path unless defined?(ExampleManifest)

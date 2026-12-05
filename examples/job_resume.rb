@@ -25,7 +25,7 @@ class InventoryJob
         return 23
       end
       totals = Hash.new(0)
-      JSON.parse(File.read(source)).each { |name, quantity| totals[name] += quantity }
+      JSON.parse(File.read(source, encoding: "UTF-8")).each { |name, quantity| totals[name] += quantity }
       totals.sort.to_h
     else
       raise ArgumentError, "Unknown inventory worker"
@@ -87,7 +87,7 @@ class InventoryJob
   end
 
   def read_checkpoints
-    data = JSON.parse(File.read(@checkpoint))
+    data = JSON.parse(File.read(@checkpoint, encoding: "UTF-8"))
     return data["stages"] if data.is_a?(Hash) && data["version"] == VERSION && data["stages"].is_a?(Hash)
 
     {}

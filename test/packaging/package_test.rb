@@ -64,6 +64,7 @@ class PackageTest < Minitest::Test
         external.each { |spec| copy_dependency(spec, home) }
         environment = {
           "GEM_HOME" => home, "GEM_PATH" => home, "RUBYLIB" => nil,
+          "LC_ALL" => "C",
           "RUBYOPT" => nil, "BUNDLE_GEMFILE" => nil, "BUNDLE_BIN_PATH" => nil,
           "BUNDLE_LOCKFILE" => nil, "BUNDLER_SETUP" => nil,
           "TMUX" => nil, "TMUX_PANE" => nil
@@ -193,16 +194,16 @@ class PackageTest < Minitest::Test
       assert_equal 23, status.exitstatus, output + error
       assert_includes output, "normalize completed"
       assert_includes error, "summarize exited with status 23"
-      assert_includes error, "injected failure in summarize (résumé)"
+      assert_includes error.b, "injected failure in summarize (résumé)".b
       assert File.file?(normalized)
       refute File.exist?(summary)
-      assert_equal ["normalize"], JSON.parse(File.read(checkpoint)).fetch("stages").keys
+      assert_equal ["normalize"], JSON.parse(File.read(checkpoint, encoding: "UTF-8")).fetch("stages").keys
 
       output, error, status = invoke.call
       assert status.success?, error
       assert_includes output, "normalize cached"
       assert_includes output, "summarize completed"
-      assert_equal({"Apple" => 3, "Pear" => 4}, JSON.parse(File.read(summary)))
+      assert_equal({"Apple" => 3, "Pear" => 4}, JSON.parse(File.read(summary, encoding: "UTF-8")))
 
       output, error, status = invoke.call("LIBTMUX_TEST_TMUX" => File.join(directory, "never-start-tmux"))
       assert status.success?, error
@@ -214,20 +215,20 @@ class PackageTest < Minitest::Test
       assert status.success?, error
       assert_includes output, "normalize completed"
       assert_includes output, "summarize completed"
-      assert_equal({"Apple" => 8, "Pêra" => 1}, JSON.parse(File.read(summary)))
+      assert_equal({"Apple" => 8, "Pêra" => 1}, JSON.parse(File.read(summary, encoding: "UTF-8")))
 
       File.write(normalized, "corrupt artifact")
       output, error, status = invoke.call
       assert status.success?, error
       assert_includes output, "normalize completed"
-      assert_equal [["Apple", 8], ["Pêra", 1]], JSON.parse(File.read(normalized))
+      assert_equal [["Apple", 8], ["Pêra", 1]], JSON.parse(File.read(normalized, encoding: "UTF-8"))
 
       File.write(checkpoint, "corrupt checkpoint")
       output, error, status = invoke.call
       assert status.success?, error
       assert_includes output, "normalize completed"
       assert_includes output, "summarize completed"
-      assert_equal({"Apple" => 8, "Pêra" => 1}, JSON.parse(File.read(summary)))
+      assert_equal({"Apple" => 8, "Pêra" => 1}, JSON.parse(File.read(summary, encoding: "UTF-8")))
     end
   end
 

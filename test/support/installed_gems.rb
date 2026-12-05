@@ -96,7 +96,8 @@ module LibTmuxTest
           next
         end
         assert status.success?, "installed example #{entry.fetch('id')} failed: #{output}"
-        assert_equal entry["output"] || entry.dig("api", "output") || "PASS #{entry.fetch('id')}\n", output
+        expected = entry["output"] || entry.dig("api", "output") || "PASS #{entry.fetch('id')}\n"
+        assert_equal expected.b, output.b
       end
     end
 
@@ -105,7 +106,7 @@ module LibTmuxTest
       manifest = ExampleManifest.new(root).data
       sources = manifest.fetch("snippets").to_h { |entry| [entry.fetch("id"), entry.fetch("source")] }
       programs = manifest.fetch("programs").to_h { |entry| [entry.fetch("path"), entry] }
-      blocks = File.read(File.join(root, "docs/recipes.md")).scan(/^<!-- example: (\S+) -->\n```ruby\n(.*?)^```\n<!-- \/example -->/m)
+      blocks = File.read(File.join(root, "docs/recipes.md"), encoding: "UTF-8").scan(/^<!-- example: (\S+) -->\n```ruby\n(.*?)^```\n<!-- \/example -->/m)
       refute_empty blocks
       blocks.each do |id, source|
         entry = programs.fetch(sources.fetch(id))
@@ -113,11 +114,11 @@ module LibTmuxTest
 
         Dir.mktmpdir("libtmux-ruby-recipe-") do |directory|
           file = File.join(directory, "recipe.rb")
-          File.write(file, source)
+          File.binwrite(file, source)
           output, status = Open3.capture2e(environment, Gem.ruby, *ruby_options, "-W:no-experimental", file, chdir: directory)
           assert status.success?, "copied recipe #{id} failed: #{output}"
           expected = entry["output"] || entry.dig("api", "output")
-          assert_equal expected, output, id if expected
+          assert_equal expected.b, output.b, id if expected
         end
       end
     end
