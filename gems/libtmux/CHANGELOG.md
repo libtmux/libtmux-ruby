@@ -16,6 +16,8 @@ in the [main changelog](../../CHANGELOG.md).
 - `Server#write_buffer` raises `UnsupportedFeatureError` for an empty payload
   before sending it to tmux. Nonempty writes keep their existing behavior.
   (#172)
+- `Server#list_windows` and `Server#list_panes` return empty collections when
+  their bound daemon is running without sessions. (#174)
 
 ## 0.1.2 (2026-11-04)
 

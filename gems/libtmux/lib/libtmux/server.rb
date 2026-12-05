@@ -653,10 +653,17 @@ module LibTmux
     end
 
     def list_entities(kind, options, global: false, timeout: 5.0, cancel: nil)
-      result = execute_typed(["list-#{kind}s", *options, "-F", id_format(kind)], timeout: timeout, cancel: cancel)
+      budget = operation_budget(timeout, cancel)
+      result = execute_typed(["list-#{kind}s", *options, "-F", id_format(kind)], **budget.options)
       entities = Internal::Metadata.decode(result.stdout, fields: 1).map { |row| build_entity(kind, row.first) }
       entities = entities.uniq.sort_by { |entity| entity.id[1..].to_i } if global
       entities.freeze
+    rescue CommandError => error
+      # Even with -a, tmux requires a current target for windows and panes.
+      raise unless global && kind != :session && error.result.stderr == "no current target\n"
+      raise unless list_sessions(**budget.options).empty?
+
+      [].freeze
     end
 
     def creation_options(cwd:, environment:)

@@ -349,7 +349,8 @@ creation. Errors can leave dispatched entities without an observed receipt.
 `list_sessions`, `list_windows`, `list_panes` and `list_window_links` perform
 explicit tmux reads and return arrays of handles. Server methods use global
 scope; session/window methods constrain it. Empty arrays represent an empty
-successful read. Global session/window/pane listings deduplicate IDs and sort
+successful read. On a live server with no sessions, all three global listings
+return frozen empty arrays. Global session/window/pane listings deduplicate IDs and sort
 by numeric ID; scoped listings retain tmux's order. Reads can race with
 concurrent mutation and do not establish atomic graph coverage.
 
