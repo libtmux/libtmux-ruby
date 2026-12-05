@@ -1,0 +1,26 @@
+module LibTmux
+  module OptionCatalog
+    type scope = :server | :session | :window | :pane
+    type option_type = :string | :number | :key | :colour | :flag | :choice | :command
+
+    class Option
+      private def self.new: (*untyped) -> instance
+      attr_reader name: String
+      attr_reader type: option_type
+      attr_reader scopes: Array[scope]
+      attr_reader range: Range[Integer]?
+      attr_reader choices: Array[String]
+      def array?: () -> bool
+    end
+
+    class Hook
+      private def self.new: (*untyped) -> instance
+      attr_reader name: String
+      attr_reader scopes: Array[scope]
+    end
+
+    def self.tmux_version: () -> String
+    def self.options: () -> Hash[String, Option]
+    def self.hooks: () -> Hash[String, Hook]
+  end
+end

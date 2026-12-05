@@ -33,8 +33,11 @@ class DocsExportTest < Minitest::Test
     assert symbols.all? { |symbol| symbol.dig("source", "path").start_with?("gems/") }
     assert symbols.all? { |symbol| symbol.fetch("visibility") == "public" }
     assert_includes packages.find { |entry| entry.fetch("name") == "libtmux-async" }.fetch("rbs"), "scope_diagnostics"
-    assert_equal ["LibTmux::Async::scope_diagnostics"], aliases.map { |entry| entry.fetch("id") }
-    assert_equal "libtmux-async", aliases.first.fetch("package")
+    assert_equal [
+      ["LibTmux::Async::scope_diagnostics", "libtmux-async"],
+      ["LibTmux::OptionCatalog::option_type", "libtmux"],
+      ["LibTmux::OptionCatalog::scope", "libtmux"]
+    ], aliases.map { |entry| entry.values_at("id", "package") }
     refute_match(%r{/(?:home|Users)/}, JSON.generate(payload))
   end
 
