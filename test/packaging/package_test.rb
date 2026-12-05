@@ -86,6 +86,7 @@ class PackageTest < Minitest::Test
         assert_empty output, "#{name} import wrote output"
         run_installed_shell_helper(environment, directory) if name == "libtmux-mcp"
         run_installed_examples(name, environment, directory, ROOT)
+        run_installed_job_recipe(environment, directory) if name == "libtmux"
         run_installed_type_consumer(name, environment, directory)
       end
     end
@@ -122,7 +123,85 @@ class PackageTest < Minitest::Test
     end
   end
 
+  def test_installed_job_recipe_requires_tmux_3_6
+    Dir.mktmpdir("libtmux-ruby-job-floor-") do |directory|
+      tmux = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~'STUB')
+        abort "expected a version query" unless ARGV == ["-V"]
+        puts "tmux 3.4"
+      STUB
+      _, warnings = capture_io { run_installed_job_recipe({"LIBTMUX_TEST_TMUX" => tmux}, directory) }
+      assert_match(/job_resume on tmux 3\.4.*requires tmux 3\.6/, warnings)
+      assert_equal ["tmux"], Dir.children(directory)
+    end
+  end
+
   private
+
+  def run_installed_job_recipe(environment, directory)
+    executable = environment.fetch("LIBTMUX_TEST_TMUX") { ENV.fetch("LIBTMUX_TEST_TMUX", "tmux") }
+    release = ExampleManifest.executable_release(executable, environment)
+    minimum = "3.6"
+    if release < ExampleManifest.releases.parse(minimum)
+      warn "Omitted installed recipe job_resume on tmux #{release.text}. It requires tmux #{minimum} or newer."
+      return
+    end
+
+    recipe = File.join(directory, "examples", "job_resume.rb")
+    input = File.join(directory, "mixed inventory.tsv")
+    state = File.join(directory, "inventory state")
+    checkpoint = File.join(state, "checkpoint.json")
+    normalized = File.join(state, "normalized.json")
+    summary = File.join(state, "summary.json")
+    File.write(input, "Apple\t2\napple\t1\nPear\t4\n")
+
+    Dir.mktmpdir("libtmux-ruby-recipe-", "/tmp") do |runtime|
+      invoke = lambda do |*options, **settings|
+        result = Open3.capture3(environment.merge("TMPDIR" => runtime, **settings),
+          Gem.ruby, recipe, input, state, *options, chdir: directory)
+        assert_empty Dir.children(runtime), "recipe left an owned daemon directory"
+        result
+      end
+      output, error, status = invoke.call("--fail-summarize")
+      assert_equal 23, status.exitstatus, output + error
+      assert_includes output, "normalize completed"
+      assert_includes error, "summarize exited with status 23"
+      assert_includes error, "injected failure in summarize (résumé)"
+      assert File.file?(normalized)
+      refute File.exist?(summary)
+      assert_equal ["normalize"], JSON.parse(File.read(checkpoint)).fetch("stages").keys
+
+      output, error, status = invoke.call
+      assert status.success?, error
+      assert_includes output, "normalize cached"
+      assert_includes output, "summarize completed"
+      assert_equal({"Apple" => 3, "Pear" => 4}, JSON.parse(File.read(summary)))
+
+      output, error, status = invoke.call("LIBTMUX_TEST_TMUX" => File.join(directory, "never-start-tmux"))
+      assert status.success?, error
+      assert_includes output, "normalize cached"
+      assert_includes output, "summarize cached"
+
+      File.write(input, "Apple\t8\nPêra\t1\n")
+      output, error, status = invoke.call
+      assert status.success?, error
+      assert_includes output, "normalize completed"
+      assert_includes output, "summarize completed"
+      assert_equal({"Apple" => 8, "Pêra" => 1}, JSON.parse(File.read(summary)))
+
+      File.write(normalized, "corrupt artifact")
+      output, error, status = invoke.call
+      assert status.success?, error
+      assert_includes output, "normalize completed"
+      assert_equal [["Apple", 8], ["Pêra", 1]], JSON.parse(File.read(normalized))
+
+      File.write(checkpoint, "corrupt checkpoint")
+      output, error, status = invoke.call
+      assert status.success?, error
+      assert_includes output, "normalize completed"
+      assert_includes output, "summarize completed"
+      assert_equal({"Apple" => 8, "Pêra" => 1}, JSON.parse(File.read(summary)))
+    end
+  end
 
   def run_installed_shell_helper(environment, directory)
     source = <<~'RUBY'
