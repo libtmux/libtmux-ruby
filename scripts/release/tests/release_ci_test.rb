@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "socket"
 require_relative "../../../test/test_helper"
 require "tmpdir"
 require_relative "../../../test/support/stub_executable"
@@ -151,19 +152,69 @@ class ReleaseCITest < Minitest::Test
       LibTmuxTest::StubExecutable.write(File.join(directory, "gh"), body)
       original = ENV.fetch("PATH")
       ENV["PATH"] = [directory, original].join(File::PATH_SEPARATOR)
-      yield
+      yield directory
     ensure
       ENV["PATH"] = original
     end
   end
 
   def test_a_gh_call_that_never_answers_is_killed_at_the_deadline
-    with_gh("sleep 30\n") do
+    with_gh("fork { sleep 2 }; sleep 30\n") do
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      error = assert_raises(ReleaseCI::Error) { ReleaseCI.new(deadline: 0.3).check(COMMIT) }
-
-      assert_match(/gh ran past 0\.3 seconds/, error.message)
+      script = <<~RUBY
+        load ARGV.fetch(0)
+        status = ReleaseCI.run(["check", ARGV.fetch(1)], ci: ReleaseCI.new(deadline: 0.3))
+        Thread.pass
+        exit status
+      RUBY
+      output, errors, status = Open3.capture3({"RUBYOPT" => nil, "RUBYLIB" => nil},
+        RbConfig.ruby, "-e", script, File.expand_path("../release-ci", __dir__), COMMIT)
+      assert_equal 1, status.exitstatus
+      assert_empty output
+      assert_equal "GitHub compatibility lookup failed: gh ran past 0.3 seconds\n", errors
       assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 5
+    end
+  end
+
+  def test_an_inherited_output_stream_cannot_outlive_the_gh_deadline
+    with_gh("fork { sleep 2 }; puts '{\"workflow_runs\": []}'\n") do
+      assert_output("", "GitHub compatibility lookup failed: gh ran past 0.3 seconds\n") do
+        assert_equal 1, ReleaseCI.run(["check", COMMIT], ci: ReleaseCI.new(deadline: 0.3))
+      end
+    end
+  end
+
+  def test_interrupt_retires_the_gh_process
+    with_gh(<<~RUBY) do |directory|
+      require "socket"
+      UNIXSocket.open(ENV.fetch("RELEASE_TEST_READY")) { |socket| socket.puts Process.pid }
+      sleep 30
+    RUBY
+      address = File.join(directory, "ready")
+      UNIXServer.open(address) do |listener|
+        script = 'load ARGV.fetch(0); exit ReleaseCI.run(["check", ARGV.fetch(1)])'
+        environment = {"RELEASE_TEST_READY" => address, "RUBYOPT" => nil, "RUBYLIB" => nil}
+        Open3.popen2e(environment, RbConfig.ruby, "-e", script, File.expand_path("../release-ci", __dir__), COMMIT,
+          pgroup: true) do |input, _output, release|
+          input.close
+          assert IO.select([listener], nil, nil, 1), "gh did not start"
+          helper = listener.accept
+          assert IO.select([helper], nil, nil, 1), "gh did not report its PID"
+          helper_pid = Integer(helper.gets, 10)
+          Process.kill("INT", -release.pid)
+          assert release.join(1), "release command did not exit after SIGINT"
+          assert_equal Signal.list.fetch("INT"), release.value.termsig
+          assert_raises(Errno::ESRCH) { Process.kill(0, helper_pid) }
+          helper_pid = nil
+        ensure
+          helper&.close
+          begin
+            Process.kill("KILL", helper_pid) if helper_pid
+          rescue Errno::ESRCH
+          end
+          Process.kill("KILL", -release.pid) if release&.alive?
+        end
+      end
     end
   end
 
