@@ -5,7 +5,7 @@ require "fileutils"
 require "open3"
 require "optparse"
 
-# Repeats the real-tmux integration suite and counts each test's failures.
+# Usage: bundle exec scripts/stress [--repeat N] [--output DIR]
 root = File.expand_path("..", __dir__)
 Dir.chdir(root)
 repeat = 10
@@ -44,7 +44,7 @@ rows = counts.sort_by { |name, tally| [-tally["failures"], name] }
 File.write(File.join(output, "failures.csv"),
   (["test,runs,failures,slowest_seconds"] + rows.map { |name, tally| "#{name},#{tally["runs"]},#{tally["failures"]},#{tally["slowest"]}" }).join("\n") + "\n")
 failing = rows.select { |_, tally| tally["failures"].positive? }
-table = +"### Stress run: #{repeat} repetitions, #{failed_runs} failed, #{rows.length} tests\n\n"
+table = "### Stress run: #{repeat} repetitions, #{failed_runs} failed, #{rows.length} tests\n\n"
 if failing.empty?
   table << "No test failed.\n"
 else
