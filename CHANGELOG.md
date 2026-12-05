@@ -93,6 +93,8 @@ at one version, so a release has a section in each changelog.
   its own tmux server, and the root README shows `Server#explain_panes`,
   `Server#run_group` and `Server#open_control`. `Server#explain_panes` has an
   API example, which the docs site shows on its page.
+- The Linux Async check detects pipes left open after a failed control launch
+  and verifies the same scope can open another connection. (#196)
 - Timed-out or interrupted release checks clean up their child processes and
   report the original failure without a reader-thread backtrace. (#176)
 - Ruby programs on the recipes page can be copied into an empty directory and
