@@ -6,7 +6,7 @@ require "tmpdir"
 
 class ReplayTest < Minitest::Test
   def test_the_check_runner_prints_a_command_that_reruns_only_the_failure
-    Dir.mktmpdir("libtmux-ruby-replay-") do |directory|
+    Dir.mktmpdir("-libtmux-ruby-replay-", Dir.pwd) do |directory|
       fixture = File.join(directory, "two '$' tests; safely.rb")
       File.write(fixture, <<~'RUBY')
         require "minitest/autorun"
