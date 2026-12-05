@@ -72,6 +72,95 @@ class OperationsTest < Minitest::Test
     end
   end
 
+  def test_bulk_option_reads_keep_literal_asterisks_in_user_option_names
+    with_server do |server, fixture|
+      session = server.list_sessions.first
+      options = session.options
+      values = {"@stage" => "source", "@stage*" => "publish"}
+      values.each do |name, value|
+        options.set(name, value)
+        output, error, status = fixture.tmux("show-options", "-v", "-t", session.id, "--", name)
+        assert status.success?, error
+        assert_equal "#{value}\n", output
+      end
+
+      expected = values.map { |name, value| [name, value, false] }
+      [false, true].each do |inherited|
+        rows = options.list(inherited: inherited).select { |row| row.name.start_with?("@stage") }
+        assert_equal expected, rows.map { |row| [row.name, row.raw, row.inherited?] }
+      end
+
+      options.set("@stage*status", "ready")
+      row = options.get("@stage*status")
+      assert_equal ["@stage*status", "ready", false], [row.name, row.raw, row.inherited?]
+    end
+  end
+
+  def test_named_option_reads_distinguish_literal_asterisks_from_inheritance
+    with_server do |server, fixture|
+      session = server.list_sessions.first
+      options = session.options
+      global = server.options(scope: :session)
+      {"@stage" => "source", "@stage*" => "publish"}.each do |name, value|
+        global.set(name, value)
+        output, error, status = fixture.tmux("show-options", "-Av", "-t", session.id, "--", name)
+        assert status.success?, error
+        assert_equal "#{value}\n", output
+        row = options.get(name)
+        assert_equal [name, value, true], [row.name, row.raw, row.inherited?]
+      end
+
+      options.set("@stage*", "local")
+      row = options.get("@stage*")
+      assert_equal ["@stage*", "local", false], [row.name, row.raw, row.inherited?]
+    end
+  end
+
+  def test_bulk_option_reads_keep_native_space_keys_and_escaped_values
+    with_server do |server, fixture|
+      session = server.list_sessions.first
+      options = session.options
+      values = {
+        "@stage" => "",
+        "@stage*" => "publish value",
+        "@stage cost" => "source",
+        "@stage quote" => 'a"b',
+        "@stage* cost" => "first\nsecond\\\t".b,
+        "@stage* quote" => "'"
+      }
+      values.each do |name, value|
+        _, error, status = fixture.tmux("set-option", "-t", session.id, "--", name, value)
+        assert status.success?, error
+        output, error, status = fixture.tmux("show-options", "-Av", "-t", session.id, "--", name)
+        assert status.success?, error
+        assert_equal "#{value}\n", output.b
+      end
+
+      assert_equal "", options.get("@stage").raw
+      assert_equal "publish value", options.get("@stage*").raw
+      assert_raises(ArgumentError) { options.get("@stage cost") }
+      expected = values.sort.map { |name, value| [name, value, false] }
+      [false, true].each do |inherited|
+        rows = options.list(inherited: inherited).select { |row| row.name.start_with?("@stage") }
+        assert_equal expected, rows.map { |row| [row.name, row.raw, row.inherited?] }
+      end
+    end
+  end
+
+  def test_bulk_option_reads_refuse_a_duplicate_key_from_a_native_multiline_name
+    with_server do |server, fixture|
+      session = server.list_sessions.first
+      options = session.options
+      options.set("@stage*", "publish")
+      name = "@foreign plausible\n@stage*"
+      _, error, status = fixture.tmux("set-option", "-t", session.id, "--", name, "shadow")
+      assert status.success?, error
+
+      assert_equal "publish", options.get("@stage*").raw
+      assert_raises(LibTmux::ProtocolError) { options.list }
+    end
+  end
+
   def test_buffer_bytes_capture_flags_and_copy_commands
     with_server do |server, _fixture|
       pane = server.list_panes.fetch(0)
