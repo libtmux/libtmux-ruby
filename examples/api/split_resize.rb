@@ -5,11 +5,9 @@ begin
   require "libtmux"
 
   LibTmux::Server.start do |server|
-    created = server.new_session(
-      name: "work", command: ["/bin/sh"], receipt: true
-    )
+    created = server.new_session(command: ["/bin/sh"], receipt: true)
     pane = created.pane
-    side = pane.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
+    side = pane.split(direction: :horizontal, size: "40%")
 
     pane.send_text("echo café")
     pane.send_keys("Enter")
@@ -21,6 +19,7 @@ begin
       break if line
       sleep 0.1
     end
+    raise "shell did not print café" unless line
     puts "captured: #{line}"
 
     created.window.resize(width: 100, height: 30)

@@ -126,7 +126,8 @@ module LibTmux
   # - Window links: {#list_window_links}
   #
   # **Creating a window.** A new window starts detached unless `focus: true`, and
-  # runs `command:`, an argv array rather than a shell string. It answers the
+  # uses tmux’s name and default command or shell unless you supply `name:`
+  # and `command:` (an argv array). It answers the
   # {Window}, or with `receipt: true` a {CreationReceipt}. `index:` places it at
   # that index.
   #
@@ -156,7 +157,7 @@ module LibTmux
   #
   # - Expand a format: {Entity#display}
   class Session < Entity
-    def new_window(name:, command:, index: nil, cwd: nil, environment: {}, focus: false, receipt: false, timeout: 5.0, cancel: nil)
+    def new_window(name: nil, command: nil, index: nil, cwd: nil, environment: {}, focus: false, receipt: false, timeout: 5.0, cancel: nil)
       server.__send__(:create_window, ref, name: name, command: command, index: index,
         cwd: cwd, environment: environment, focus: focus, receipt: receipt, timeout: timeout, cancel: cancel)
     end
@@ -194,7 +195,7 @@ module LibTmux
   # - Panes: {#list_panes}
   #
   # **Splitting and arranging.** Splitting needs `direction:`, `:horizontal` or
-  # `:vertical`, and `command:`, an argv array. `size:` is a count of cells or a
+  # `:vertical`, with optional `command:` to run an argv array. `size:` is a count of cells or a
   # percentage string such as `"30%"`, and the new pane is detached unless
   # `focus: true`. It answers the new {Pane}. A layout is a native name, an
   # unambiguous prefix of one, or a saved layout. JSON layouts raise
@@ -230,7 +231,7 @@ module LibTmux
       server.__send__(:list_entities, :pane, ["-t", target], timeout: timeout, cancel: cancel)
     end
 
-    def split(direction:, command:, size: nil, cwd: nil, environment: {}, focus: false, timeout: 5.0, cancel: nil)
+    def split(direction:, command: nil, size: nil, cwd: nil, environment: {}, focus: false, timeout: 5.0, cancel: nil)
       server.__send__(:split_window, ref, direction: direction, command: command, size: size,
         cwd: cwd, environment: environment, focus: focus, timeout: timeout, cancel: cancel)
     end
@@ -309,7 +310,7 @@ module LibTmux
   # - Capture: {#capture}
   #
   # **Splitting and arranging.** Splitting needs `direction:`, `:horizontal` or
-  # `:vertical`, and `command:`, an argv array. It answers the new {Pane}, which
+  # `:vertical`, with optional `command:` to run an argv array. It answers the new {Pane}, which
   # stays detached unless `focus: true`. Breaking out moves the pane into a new
   # window in the session you name and answers that {Window}.
   #
@@ -342,7 +343,7 @@ module LibTmux
   # - Hooks: {Entity#hooks}
   # - Expand a format: {Entity#display}
   class Pane < Entity
-    def split(direction:, command:, size: nil, cwd: nil, environment: {}, focus: false, timeout: 5.0, cancel: nil)
+    def split(direction:, command: nil, size: nil, cwd: nil, environment: {}, focus: false, timeout: 5.0, cancel: nil)
       server.__send__(:split_window, ref, direction: direction, command: command, size: size,
         cwd: cwd, environment: environment, focus: focus, timeout: timeout, cancel: cancel)
     end

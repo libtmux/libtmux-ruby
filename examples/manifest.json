@@ -202,7 +202,7 @@
           "LibTmux::Pane#resize",
           "LibTmux::Window#resize"
         ],
-        "description": "Split a pane, type into the first pane and poll until its output line appears, then resize the window and the second pane. The shell echoes the typed command, so the poll matches a whole line.",
+        "description": "Start an automatically named session running /bin/sh. Read a whole output line from the shell and resize a second pane running the default command.",
         "output": "captured: café\nside pane: 20 columns\n"
       }
     },
