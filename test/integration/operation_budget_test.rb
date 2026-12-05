@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/stub_executable"
 require_relative "../support/tmux_fixture"
 require "libtmux"
+require "timeout"
+require "tmpdir"
 
 class OperationBudgetTest < Minitest::Test
   # Advance the facade's clock after a real preflight, without a timer sleep.
@@ -22,6 +25,32 @@ class OperationBudgetTest < Minitest::Test
 
     def monotonic
       super + (@clock_offset || 0)
+    end
+  end
+
+  # The real command deadline elapses after a child starts and blocks.
+  def test_deadline_after_dispatch_reports_possible_effects
+    Dir.mktmpdir("libtmux-ruby-") do |directory|
+      receipt = File.join(directory, "ready")
+      worker = LibTmuxTest::StubExecutable.write(File.join(directory, "worker"), <<~'RUBY', READY: receipt)
+        File.write(READY, "#{Process.pid}\n")
+        IO.select([])
+      RUBY
+
+      error = Timeout.timeout(HANG_GUARD_SECONDS) do
+        assert_raises(LibTmux::DeadlineExceeded) do
+          LibTmux::Internal::ProcessExecutor.new.run([worker], timeout: 2.0)
+        end
+      end
+      assert File.file?(receipt), "child did not announce its PID before the deadline"
+      pid = Integer(File.read(receipt), 10)
+
+      assert_instance_of LibTmux::DeadlineExceeded, error
+      assert_equal :possibly_sent, error.delivery
+      assert_equal pid, error.pid
+      assert_empty error.cleanup_errors
+      assert_raises(Errno::ECHILD) { Process.waitpid(pid, Process::WNOHANG) }
+      assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
     end
   end
 

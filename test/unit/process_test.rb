@@ -122,30 +122,6 @@ class ProcessExecutorTest < Minitest::Test
     cancellation&.close
   end
 
-  def test_deadline_after_dispatch_reports_possible_effects
-    with_child_readiness do |ready, environment|
-      worker = task do
-        executor.run(ruby(<<~RUBY), env: environment, timeout: 2.0)
-          File.write(ENV.fetch('READY'), Process.pid.to_s + "\n")
-          input, output = IO.pipe
-          input.read(1)
-        RUBY
-      end
-      pid = Integer(read_event(ready), 10)
-      assert worker.join(HANG_GUARD_SECONDS), "deadline did not retire the owned client"
-      error = worker.value
-
-      assert_instance_of LibTmux::DeadlineExceeded, error
-      assert_equal :possibly_sent, error.delivery
-      assert_equal pid, error.pid
-      assert_empty error.cleanup_errors
-      assert_reaped(pid)
-    ensure
-      worker&.kill
-      worker&.join(0.5)
-    end
-  end
-
   def test_drain_deadline_bounds_a_pipe_retained_after_child_exit
     Dir.mktmpdir("libtmux-ruby-") do |directory|
       path = File.join(directory, "transfer")
