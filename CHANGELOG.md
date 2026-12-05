@@ -57,6 +57,8 @@ session. Core exposes the option and hook definitions from tmux 3.8.
   and when loading requires that directory to exist. (#164)
 - Contributors can install the same tmux releases locally with
   `libtmux/mise-tmux` that Linux CI selects with `libtmux/setup-tmux`. (#168)
+- The Linux pane fixture waits for tmux to record a process exit after its
+  control stream closes. (#195)
 - The MCP slow-reader test identifies whether the transport write expired or
   its test observer timed out. (#175)
 - The repository retired `scripts/build-tmux` and `scripts/apt-get.sh` when
@@ -99,6 +101,8 @@ session. Core exposes the option and hook definitions from tmux 3.8.
   its own tmux server, and the root README shows `Server#explain_panes`,
   `Server#run_group` and `Server#open_control`. `Server#explain_panes` has an
   API example, which the docs site shows on its page.
+- The Linux Async check detects pipes left open after a failed control launch
+  and verifies the same scope can open another connection. (#196)
 - Timed-out or interrupted release checks clean up their child processes and
   report the original failure without a reader-thread backtrace. (#176)
 - Ruby programs on the recipes page can be copied into an empty directory and
