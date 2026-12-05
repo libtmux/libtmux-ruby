@@ -277,6 +277,17 @@
       }
     },
     {
+      "id": "api_run_to_exit",
+      "path": "examples/api/run_to_exit.rb",
+      "gem": "libtmux",
+      "api": {
+        "symbols": ["LibTmux::PaneSnapshot#dead_status"],
+        "minimum_tmux": "3.6",
+        "description": "Wait for a private build pane to exit and verify its status and final diagnostic.",
+        "output": "Exit 7: Missing résumé\n"
+      }
+    },
+    {
       "id": "api_run_group",
       "path": "examples/api/run_group.rb",
       "gem": "libtmux",

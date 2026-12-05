@@ -57,8 +57,8 @@ class DocsExportTest < Minitest::Test
     checker = ExampleManifest.new(ROOT)
     assert_equal programs.to_h { |program| [program.fetch("path"), checker.tmux_release(program)] },
       examples.fetch("tmux_releases")
-    assert_equal ["3.6", "3.7"],
-      examples.fetch("tmux_releases").values_at("examples/api/capture.rb", "examples/api/control.rb")
+    assert_equal ["3.6", "3.6", "3.7"],
+      examples.fetch("tmux_releases").values_at("examples/api/capture.rb", "examples/api/run_to_exit.rb", "examples/api/control.rb")
     programs.each do |program|
       code = files.fetch(program.fetch("path"))
       assert_equal File.read(File.join(ROOT, program.fetch("path"))), code
