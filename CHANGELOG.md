@@ -65,6 +65,9 @@ at one version, so a release has a section in each changelog.
 - If the authored script in the MCP enrollment test exits before connecting,
   the fixture reports `authored script connection` and Ruby stacks after
   two seconds, so the rest of the integration suite can run. (#170)
+- Core and Async can query the features and workarounds of the bound tmux
+  daemon. MCP exposes the same support decisions alongside the tools the
+  server permits. (#128)
 - The unit tests load tmuxp's example catalog, with its license, through
   `LibTmux::Workspace.load`. The files the loader reads show on the docs site as
   workspace presets; each file it refuses fails with the message the test
