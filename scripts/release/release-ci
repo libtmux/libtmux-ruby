@@ -113,17 +113,37 @@ class ReleaseCI
   # Runs gh and returns what it printed, or raises Error with the failure text
   # when it exits nonzero or runs past the deadline.
   def gh(*arguments, failure:)
-    Open3.popen2e("gh", *arguments) do |stdin, output, waiter|
-      stdin.close
-      reader = Thread.new { output.read }
-      unless waiter.join(@deadline)
-        Process.kill("KILL", waiter.pid)
-        waiter.join
-        raise Error, "#{failure}: gh ran past #{@deadline} seconds"
-      end
-      raise Error, "#{failure}: #{reader.value}" unless waiter.value.success?
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @deadline
+    Thread.handle_interrupt(Interrupt => :never) do
+      completed = false
+      Open3.popen2e("gh", *arguments, pgroup: true) do |stdin, output, waiter|
+        Thread.handle_interrupt(Interrupt => :immediate) do
+          stdin.close
+          text = +""
+          completed = loop do
+            remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            break false unless remaining.positive? && IO.select([output], nil, nil, remaining)
 
-      reader.value
+            chunk = output.read_nonblock(16_384, exception: false)
+            break waiter.join([deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max) if chunk.nil?
+
+            text << chunk if chunk.is_a?(String)
+          end
+          raise Error, "#{failure}: gh ran past #{@deadline} seconds" unless completed
+          raise Error, "#{failure}: #{text}" unless waiter.value.success?
+
+          text
+        end
+      ensure
+        unless completed
+          begin
+            Process.kill("KILL", -waiter.pid)
+          rescue Errno::ESRCH
+            # The process group can exit before it is signalled.
+          end
+          waiter.join
+        end
+      end
     end
   end
 end
