@@ -108,6 +108,14 @@ class WorkspaceTmuxpTest < Minitest::Test
     assert_empty used - keys - %w[cmd], "keys in the catalog the record does not name"
   end
 
+  def test_the_syntax_record_covers_the_tmuxp_shorthand_forms
+    expected = %w[windows-omitted windows-null window-null-entry
+      window-no-panes window-panes-null window-panes-empty pane-shell-command-single-mapping
+      pane-shell-command-before-single-mapping pane-unwrapped-cmd pane-blank-mapping]
+    entries = Catalog.syntax.fetch("entries").map { |entry| entry.fetch("id") }
+    assert_empty expected - entries
+  end
+
   def test_a_changed_loader_fails_the_record
     entry = Catalog.syntax.fetch("entries").find { |candidate| candidate.fetch("id") == "before-script" }
     accepted = entry.merge("probe" => ["session_name: a", "windows:", "  - window_name: w", "    panes: [{}]"])

@@ -147,6 +147,12 @@ directory instead. Both return an immutable workspace:
 The full field, option and limit lists are in
 [Workspace parsing][behavior-workspace-parsing].
 
+For a blank pane in a tmuxp migration, specify the session and window names
+and set `panes: [{}]` in the window. The [tmuxp syntax record][tmuxp-syntax]
+covers configuration shorthands and command compatibility.
+
+The [`load` command][cli-load] takes one file.
+
 ## Create the session
 
 ### [`libtmux-workspace load`][cli-load]: build it on a running server
@@ -442,6 +448,7 @@ values by design.
 [behavior-client-switching]: ../../docs/reference/behavior.md#client-switching
 [behavior-workspace-apply]: ../../docs/reference/behavior.md#workspace-apply
 [behavior-workspace-parsing]: ../../docs/reference/behavior.md#workspace-parsing
+[tmuxp-syntax]: ../../test/fixtures/tmuxp/syntax-support.json
 [behavior-workspace-plans]: ../../docs/reference/behavior.md#workspace-plans
 [behavior-workspace-results]: ../../docs/reference/behavior.md#workspace-results
 [workspace-cli]: ../../docs/reference/behavior.md#workspace-cli

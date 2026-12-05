@@ -49,12 +49,11 @@ at one version, so a release has a section in each changelog.
   clean recipes. (#115)
 - The MCP protocol example reads complete replies, identifies which request
   timed out and closes its CLI subprocess when finished. (#189)
+- The workspace compatibility guide lists the tmuxp forms the Ruby loader
+  accepts and explains its refusals. (#178)
 - The tmuxp catalog tests compare each file the loader accepts with a
   structure written by hand from what tmuxp documents, and build it on a
-  private tmux to compare the session, window and pane tree. The tests list
-  where `LibTmux::Workspace` means something else: an undeclared
-  `start_directory` is the workspace file's directory, a leading `~` is not
-  expanded, and a relative directory resolves against that file's directory.
+  private tmux to compare the session, window and pane tree.
   `test/fixtures/tmuxp/syntax-support.json` records each tmuxp key and form as
   supported, supported with a difference, or refused with its message. (#103)
 - Open control connections through `Server#open_control`. The low-level
