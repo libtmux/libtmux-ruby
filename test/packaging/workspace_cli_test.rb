@@ -61,6 +61,22 @@ class InstalledWorkspaceCLITest < Minitest::Test
         assert_equal ["fixture", "installed"], fixture.tmux("list-sessions", "-F", '#{session_name}').first.lines.map(&:chomp).sort
         assert_empty fixture.tmux("list-clients").first
 
+        File.write(config, JSON.generate({session_name: "missing-directory",
+          windows: [{window_name: "one", panes: [{}, {start_directory: "private-missing-directory"}]}]}))
+        output, error, status = Open3.capture3(environment, Gem.ruby, executable, "load", "--json", "--socket", fixture.socket_path, chdir: directory)
+        assert_equal 1, status.exitstatus, error
+        assert_empty error
+        report = JSON.parse(output)
+        assert_equal "application", report.dig("error", "kind")
+        assert_equal "not_sent", report.dig("error", "delivery")
+        assert_equal "$.windows[0].panes[1]", report.dig("error", "path")
+        assert_equal "existing accessible directory", report.dig("error", "expected")
+        assert_equal "check_directories", report.dig("result", "failed_action")
+        assert_nil report.dig("result", "failed_step")
+        assert_empty report.dig("result", "effects")
+        refute_includes output, "private-missing-directory"
+        assert_equal ["fixture", "installed"], fixture.tmux("list-sessions", "-F", '#{session_name}').first.lines.map(&:chomp).sort
+
         native_id = value.fetch("created_refs").fetch("session").fetch("id")
         check_installed_attachment(fixture, config, [Gem.ruby, executable], environment, directory, native_id)
       end

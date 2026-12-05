@@ -45,8 +45,13 @@ module LibTmux
       def initialize(result, failure)
         @result, @failure_class = result, failure.class.name.freeze
         delivery = result.uncertain? ? :possibly_sent : (result.effects.empty? ? :not_sent : :observed)
-        super("workspace apply failed during #{result.failed_action} (#{failure_class})",
-          phase: :apply, delivery: delivery, cleanup_errors: result.cleanup_errors)
+        if result.failed_action == :check_directories && failure.is_a?(ConfigError)
+          message, path, expected = failure.message, failure.path, failure.expected
+        else
+          message = "workspace apply failed during #{result.failed_action} (#{failure_class})"
+        end
+        super(message, path: path, expected: expected, phase: :apply,
+          delivery: delivery, cleanup_errors: result.cleanup_errors)
       end
     end
 
@@ -106,10 +111,18 @@ module LibTmux
         if snapshot.sessions.where(name: @plan.preconditions.fetch("session_name_absent")).exists?
           raise ConflictError.new("workspace creation requires an absent session name", phase: :apply)
         end
-        @plan.steps.filter_map { |step| step.arguments["cwd"] }.uniq.each do |directory|
-          unless File.directory?(directory) && File.executable?(directory)
-            raise ConfigError.new("workspace directory is unavailable", expected: "existing accessible directory")
-          end
+        action(:check_directories, mutation: false) { check_directories }
+      end
+
+      def check_directories
+        steps = @plan.steps.select { |step| step.arguments.key?("cwd") }
+        steps.uniq { |step| step.arguments.fetch("cwd") }.each do |step|
+          directory = step.arguments.fetch("cwd")
+          next if File.directory?(directory) && File.executable?(directory)
+
+          _, window, pane = step.produces.last.split(":")
+          raise ConfigError.new("workspace start_directory is unavailable",
+            path: "$.windows[#{window}].panes[#{pane}]", expected: "existing accessible directory")
         end
       end
 

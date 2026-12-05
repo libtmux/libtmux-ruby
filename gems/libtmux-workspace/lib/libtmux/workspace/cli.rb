@@ -254,7 +254,12 @@ module LibTmux
           value.fetch("error")["delivery"] = error.delivery.to_s
           value.fetch("error")["phase"] = error.phase&.to_s
         end
-        value.fetch("error")["failure_class"] = error.failure_class if error.is_a?(Workspace::ApplyError)
+        if error.is_a?(Workspace::ApplyError)
+          details = value.fetch("error")
+          details["failure_class"] = error.failure_class
+          details["path"] = error.path if error.path
+          details["expected"] = error.expected if error.expected
+        end
         value["result"] = @result.to_h if @result
         if @json
           @out.puts(JSON.generate(value))

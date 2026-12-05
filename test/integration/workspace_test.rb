@@ -112,9 +112,42 @@ class WorkspaceApplyTest < Minitest::Test
           plan = config.plan(snapshot: other_binding.snapshot)
           error = assert_raises(LibTmux::Workspace::ApplyError) { plan.apply(server: server) }
           assert_equal "LibTmux::Workspace::ConflictError", error.failure_class
+          assert_equal :capture_preconditions, error.result.failed_action
+          assert_nil error.path
           assert_empty error.result.effects
         end
         assert_equal 1, server.list_sessions.length
+      end
+    end
+  end
+
+  def test_directory_preflight_identifies_the_affected_pane_without_showing_the_directory
+    LibTmuxTest::TmuxFixture.open do |fixture|
+      directory = File.dirname(fixture.socket_path)
+      file = File.join(directory, "private-not-a-directory")
+      File.write(file, "")
+      source = {"session_name" => "refused", "windows" => [
+        {"window_name" => "first", "panes" => [{}]},
+        {"window_name" => "private-window-name", "start_directory" => file, "panes" => [{}]}
+      ]}
+      LibTmux::Server.open(socket_path: fixture.socket_path) do |server|
+        plan = workspace(source, directory).plan(snapshot: server.snapshot)
+        error = assert_raises(LibTmux::Workspace::ApplyError) { plan.apply(server: server) }
+
+        assert_equal :check_directories, error.result.failed_action
+        assert_equal "$.windows[1].panes[0]", error.path
+        assert_equal "existing accessible directory", error.expected
+        assert_match(/start_directory is unavailable/, error.message)
+        assert_includes error.message, error.path
+        assert_equal :apply, error.phase
+        assert_equal :not_sent, error.delivery
+        assert_nil error.result.failed_step
+        assert_empty error.result.created_refs
+        assert_empty error.result.effects
+        refute error.result.uncertain?
+        refute_includes error.full_message, file
+        refute_includes error.full_message, "private-window-name"
+        assert_equal ["fixture"], server.list_sessions.map { |session| session.snapshot.name }
       end
     end
   end
