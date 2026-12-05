@@ -13,7 +13,14 @@ Releases are numbered `0.1.N`, and each release increments `N`. The API is not
 settled: pin an exact version to avoid a break. The gems are released together
 at one version, so a release has a section in each changelog.
 
-## 0.1.3 (unreleased)
+## 0.1.4 (unreleased)
+
+## 0.1.3 (2026-12-05)
+
+Core and Async can wait for visible pane text with a deadline. On tmux 3.7
+or newer, they can also run a terminal program, send it input and read its
+exit status and final screen. The Workspace CLI can reattach to an existing
+session. Core exposes the option and hook definitions from tmux 3.8.
 
 - The installed job recipe resumes a failed stage from its checkpoint and
   verifies the worker’s native exit status on tmux 3.6 or newer. (#192)
@@ -55,11 +62,10 @@ at one version, so a release has a section in each changelog.
 - The MCP slow-reader test identifies whether the transport write expired or
   its test observer timed out. (#175)
 - The repository retired `scripts/build-tmux` and `scripts/apt-get.sh` when
-  the workflows adopted shared installers. `scripts/ci-matrix.json` no longer
-  repeats the release checksums. The release workflow's retry step is now
-  `scripts/release-ci restore`, with a test, and the commit check is
-  `scripts/release-ci check COMMIT`. The contributor guide names the `justfile`
-  clean recipes. (#115)
+  the workflows adopted shared installers. The release matrix no longer repeats
+  tmux checksums. The release workflow uses `scripts/release/release-ci` to
+  check the source commit and restore artifacts on retry. The contributor
+  guide lists the `just` cleanup recipes. (#115)
 - The MCP protocol example reads complete replies, identifies which request
   timed out and closes its CLI subprocess when finished. (#189)
 - The workspace compatibility guide lists the tmuxp forms the Ruby loader

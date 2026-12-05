@@ -130,7 +130,7 @@ its runtime dependencies are installed (companion gems need theirs too):
 $ gem install \
     --local \
     --no-document \
-    pkg/libtmux-0.1.2.gem
+    pkg/libtmux-0.1.3.gem
 ```
 
 The [release guide](../docs/releasing.md) covers coordinated version bumps,

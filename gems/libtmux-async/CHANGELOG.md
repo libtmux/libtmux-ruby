@@ -9,7 +9,11 @@ The gems are released together at one version, so every release has a section
 here. Changes that span gems, such as documentation, CI and release tooling, are
 in the [main changelog](../../CHANGELOG.md).
 
-## 0.1.3 (unreleased)
+## 0.1.4 (unreleased)
+
+## 0.1.3 (2026-12-05)
+
+No entries for `libtmux-async`.
 
 ## 0.1.2 (2026-11-04)
 
