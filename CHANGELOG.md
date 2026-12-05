@@ -33,6 +33,8 @@ at one version, so a release has a section in each changelog.
   the refusal test that the `unsupported` job chose in shell, and
   `rake release:dry_run` with no tag rehearses the checkout's version. Tests
   that stood in for tmux with `#!/bin/sh` scripts now use Ruby programs.
+- The workspace CLI guide shows which commands can plan a missing directory
+  and when loading requires that directory to exist. (#164)
 - Contributors can install the same tmux releases locally with
   `libtmux/mise-tmux` that Linux CI selects with `libtmux/setup-tmux`. (#168)
 - The repository retired `scripts/build-tmux` and `scripts/apt-get.sh` when
