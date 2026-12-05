@@ -5,6 +5,29 @@ require_relative "../support/tmux_fixture"
 require "libtmux"
 
 class OperationsTest < Minitest::Test
+  def test_typed_command_failure_names_the_command_and_preserves_tmux_stderr
+    with_server do |server, _fixture|
+      server.new_session(name: "work", command: ["cat"])
+      error = assert_raises(LibTmux::CommandError) { server.new_session(name: "work", command: ["cat"]) }
+      assert_equal "tmux new-session failed: duplicate session: work", error.message
+      assert_equal "duplicate session: work\n".b, error.result.stderr
+      assert_equal :observed, error.delivery
+    end
+  end
+
+  def test_command_error_bounds_the_first_line_and_keeps_binary_evidence
+    with_server do |server, _fixture|
+      stderr = "path\e\xFF".b + ("x" * 300) + "\nsecond line"
+      original = server.run(["show-buffer", "-b", "missing"])
+      result = LibTmux::CommandResult.new(stdout: original.stdout, stderr: stderr,
+        status: original.status, elapsed_seconds: original.elapsed_seconds, pid: original.pid, argv: original.argv)
+      server.define_singleton_method(:run) { |*| result }
+      error = assert_raises(LibTmux::CommandError) { server.read_buffer("missing") }
+      assert_equal "tmux save-buffer failed: path??" + ("x" * 234), error.message
+      assert_equal stderr, error.result.stderr
+    end
+  end
+
   def test_options_hooks_and_environment_preserve_scope_sparse_indexes_and_bytes
     with_server do |server, _fixture|
       session = server.list_sessions.fetch(0)

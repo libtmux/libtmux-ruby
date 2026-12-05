@@ -258,7 +258,10 @@ stdin/stdout to 1 MiB each and stderr to 256 KiB, with separate half-second
 cleanup and drain bounds. Async scope limits are configurable.
 
 It returns `CommandResult`, including a nonzero client status; typed
-operations raise `CommandError` for a failed command. Capacity, deadline,
+operations raise `CommandError` for a failed command. Its message names the
+tmux command and includes up to 240 bytes of its first stderr line. Control
+characters and invalid UTF-8 become question marks. The result retains the
+original bytes. Capacity, deadline,
 spawn, decoding and cancellation failures carry delivery evidence. No raw
 command automatically retries or rolls back a possibly dispatched effect.
 
