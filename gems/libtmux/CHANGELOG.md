@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.3 (unreleased)
 
+- `CommandError` includes the command and the first printable line of tmux's
+  error. The exception still carries the full native result. (#173)
 - `Server#write_buffer` raises `UnsupportedFeatureError` for an empty payload
   before sending it to tmux. Nonempty writes keep their existing behavior.
   (#172)
