@@ -44,6 +44,7 @@ Gem::Specification.new do |spec|
     lib/libtmux/owned.rb
     lib/libtmux/socket_readiness.rb
     lib/libtmux/terminal.rb
+    lib/libtmux/text_wait.rb
     lib/libtmux/criteria.rb
     lib/libtmux/process_wait.rb
     lib/libtmux/native_guard.rb

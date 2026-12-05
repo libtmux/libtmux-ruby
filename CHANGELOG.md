@@ -20,6 +20,8 @@ at one version, so a release has a section in each changelog.
 - Use libtmux-workspace attach with an explicit socket and session ID to
   return to an existing session. Load and attach check the terminal before
   opening an interactive client. (#163)
+- Pane#wait_for_text waits for literal visible text and returns the matched
+  screen. Core and Async callers can set a deadline or cancel the wait. (#190)
 - The interactive Ruby quick start waits for a prompt, then checks the
   greeting and exit status of the program running in tmux. (#159)
 - The split-and-resize example decodes pane output before matching a line that
@@ -170,7 +172,7 @@ from `tmux_wait`.
 - **Breaking:** Control connections need tmux 3.7 or newer. `open_control`,
   reconnect and Async control raise `UnsupportedFeatureError` on an older
   daemon before any client attaches, and nothing else leaves the 3.3a floor.
-  Check the new `Server#supports_control?` first, or poll with `Pane#capture`.
+  Check the new `Server#supports_control?` first.
   [Optional features](docs/reference/behavior.md#optional-tmux-features). (#37)
 - `ControlConnection#exchange` and its Async twin apply the same refusals to
   their command line, which they read as tmux does. A nameless `break-pane`

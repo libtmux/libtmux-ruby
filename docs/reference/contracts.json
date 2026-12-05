@@ -416,6 +416,7 @@
         "LibTmux::Error#path",
         "LibTmux::Error#phase",
         "LibTmux::Error#pid",
+        "LibTmux::Error#text",
         "LibTmux::Error.new",
         "LibTmux::InvalidFilterError.new",
         "LibTmux::SubscriptionOverflow#sequence",
@@ -562,6 +563,18 @@
       "title": "Pane pipes",
       "methods": [
         "LibTmux::Pane#pipe"
+      ]
+    },
+    {
+      "id": "pane-text-waits",
+      "title": "Pane text waits",
+      "methods": [
+        "LibTmux::Pane#wait_for_text",
+        "LibTmux::PaneDied#reason",
+        "LibTmux::TextWait::Result#matched_at_entry",
+        "LibTmux::TextWait::Result#text",
+        "LibTmux::TextWait::Result.inspect",
+        "LibTmux::TextWait::Result.members"
       ]
     },
     {

@@ -108,6 +108,10 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
     consumer.call("::LibTmux::CommandResult", result, :stdout, expected: "String")
     consumer.call("::LibTmux::CommandResult", result, :success?, expected: "bool")
     consumer.verify_rejects_wrong_return
+    pane.send_text("signature wait")
+    visible = consumer.call("::LibTmux::Pane", pane, :wait_for_text, "signature wait", expected: "::LibTmux::TextWait::Result")
+    consumer.call("::LibTmux::TextWait::Result", visible, :text, expected: "String")
+    consumer.call("::LibTmux::TextWait::Result", visible, :matched_at_entry, expected: "bool")
     # Control clients attach only to tmux 3.7 and newer; older daemons refuse.
     control_daemon = server.supports_control?
     if control_daemon
