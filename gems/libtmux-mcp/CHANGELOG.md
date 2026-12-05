@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.3 (unreleased)
 
+- MCP snapshot errors identify the invalid input field so clients can correct
+  and resubmit the request. (#183)
 - `tools/list` states each tool's toolset, process reach and tmux effects under
   `_meta["com.git-pull.libtmux-mcp/capability"]`, so a client, and libtmux.org,
   can show how far a tool reaches without inferring it from its name.
