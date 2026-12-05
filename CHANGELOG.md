@@ -57,6 +57,11 @@ at one version, so a release has a section in each changelog.
   expanded, and a relative directory resolves against that file's directory.
   `test/fixtures/tmuxp/syntax-support.json` records each tmuxp key and form as
   supported, supported with a difference, or refused with its message. (#103)
+- Open control connections through `Server#open_control`. The low-level
+  `ControlConnection.open` and `ControlConnection.new` constructors are
+  private. `Async::Server.open` raises `UnsupportedFeatureError` at admission.
+  Use `LibTmux::Async.open(server:)` and `Scope#server` to get the scope-owned
+  server. (#96)
 - If the authored script in the MCP enrollment test exits before connecting,
   the fixture reports `authored script connection` and Ruby stacks after
   two seconds, so the rest of the integration suite can run. (#170)
