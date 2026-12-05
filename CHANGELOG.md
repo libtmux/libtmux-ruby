@@ -24,6 +24,8 @@ at one version, so a release has a section in each changelog.
   greeting and exit status of the program running in tmux. (#159)
 - The split-and-resize example decodes pane output before matching a line that
   contains accented characters. (#185)
+- The example checker, build diagnostic and resumable inventory job handle
+  UTF-8 text in the C locale. (#193)
 - A failed test prints a command to rerun that case with its original seed
   and selected tmux binary. (#165)
 - The gems accept newer minor releases of their runtime dependencies,
