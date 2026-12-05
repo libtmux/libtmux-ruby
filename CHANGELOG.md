@@ -15,6 +15,8 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.3 (unreleased)
 
+- The interactive Ruby quick start waits for a prompt, then checks the
+  greeting and exit status of the program running in tmux. (#159)
 - Each support script with tests lives in its own directory under `scripts/`,
   with a README and its tests, so the commands that named a file there name the
   file in the directory: `scripts/release/release-ci check COMMIT`,
