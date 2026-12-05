@@ -912,9 +912,9 @@ are reused.
 
 `Plan#apply` explicitly authorizes authored configuration commands. It
 requires an existing core server and defaults to a five-second total
-deadline, `cancel: nil`, and `compensate: false`. It checks binding/conflicts,
-then executes ordered individually attributable operations. Shell command
-sending is recorded as dispatch only, not program completion.
+deadline, `cancel: nil`, and `compensate: false`. It checks the binding,
+session name and effective pane directories before executing the ordered
+operations. The ledger records dispatch of shell commands.
 
 Apply is synchronous and uses one monotonic timeout across its core operations.
 Panes run `/bin/sh`, and explicit initial-pane environment overrides do not
@@ -954,6 +954,12 @@ state. `success?` and `uncertain?` inspect that evidence locally. They do not
 query tmux or refresh missing receipts. `ApplyError#result` retains the ledger
 and `failure_class` identifies the wrapped failure class without exposing
 its raw message. Explicit exports retain caller data; inspection is redacted.
+
+An unavailable working directory raises `ApplyError` during
+`check_directories`. Its `path` points to the affected pane by configuration
+index, and its `expected` describes the directory requirement. The error
+omits the filesystem path and carries an empty ledger with `delivery: :not_sent`.
+JSON CLI failures include `error.path` and `error.expected` for this check.
 
 ## Workspace CLI
 

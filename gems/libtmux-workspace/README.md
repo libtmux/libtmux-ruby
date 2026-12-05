@@ -294,6 +294,10 @@ sessions: borrowed
 - Diagnostics omit command payloads and paths. Names are never used to guess
   ownership.
 
+If apply fails at `check_directories`, check the indicated pane's
+`start_directory` and any inherited setting. The error's `path` field gives
+the pane's zero-based position in both Ruby and JSON output.
+
 The command takes `--compensate`. The contracts are in
 [Workspace results][behavior-workspace-results].
 
