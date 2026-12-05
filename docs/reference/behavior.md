@@ -622,7 +622,8 @@ this command through its scheduler-owned runner.
 ## Terminal attachment
 
 `attach` requires an exact session reference, a caller-supplied open terminal
-IO and TERM value. It creates an owned interactive client and blocks until
+IO and TERM value. A CLI can check `Server.valid_terminal_type?(term)`
+before applying a workspace. Attachment creates an interactive client and blocks until
 that client exits. `read_only` defaults false and `timeout` defaults nil;
 cancellation is explicit. Cleanup restores borrowed terminal modes and
 preserves the daemon. Output remains on the terminal and the return value is
