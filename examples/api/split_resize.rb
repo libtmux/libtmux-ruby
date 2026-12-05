@@ -11,12 +11,12 @@ begin
     pane = created.pane
     side = pane.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
 
-    pane.send_text("echo ready")
+    pane.send_text("echo café")
     pane.send_keys("Enter")
     line = nil
     50.times do
-      line = pane.capture.stdout.lines(chomp: true).find do |text|
-        text == "ready"
+      line = pane.capture.text.lines(chomp: true).find do |text|
+        text == "café"
       end
       break if line
       sleep 0.1
