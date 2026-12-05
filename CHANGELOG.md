@@ -15,6 +15,8 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.3 (unreleased)
 
+- The installed job recipe resumes a failed stage from its checkpoint and
+  verifies the worker’s native exit status on tmux 3.6 or newer. (#192)
 - Use libtmux-workspace attach with an explicit socket and session ID to
   return to an existing session. Load and attach check the terminal before
   opening an interactive client. (#163)
