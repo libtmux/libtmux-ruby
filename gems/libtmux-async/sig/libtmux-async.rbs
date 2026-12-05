@@ -4,6 +4,10 @@ module LibTmux
 
     def self.open: [T] (server: LibTmux::Server, ?parent: untyped, **untyped) { (Scope) -> T } -> T
 
+    def self.start_program: (Array[String], ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> LibTmux::Program
+                          | [T] (Array[String], ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) { (LibTmux::Program) -> T } -> T
+    def self.run_program: (Array[String], ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> LibTmux::Program::Result
+
     type scope_diagnostics = {
       transport: :async_process, closed: bool, admitted_requests: Integer,
       reserved_process_slots: Integer,

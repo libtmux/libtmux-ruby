@@ -206,9 +206,11 @@ module LibTmux
       def initialize(executable: "tmux", config: nil, timeout: 5.0, cancel: nil, **options)
         begin
           Thread.handle_interrupt(Exception => :never) do
+            @startup_budget = operation_budget(timeout, cancel)
             @daemon = OwnedDaemon.new(executable: executable, config: config, timeout: timeout, cancel: cancel)
             super(endpoint: @daemon.endpoint, **options)
             @binding_ready = true
+            @startup_budget.options
             Thread.handle_interrupt(Exception => :immediate) { nil }
           end
         rescue Exception => failure
@@ -218,6 +220,8 @@ module LibTmux
             failure.__send__(:attach_cleanup_errors, ["owned daemon close failed (#{cleanup.class})"]) if failure.is_a?(Error)
           end
           raise failure
+        ensure
+          @startup_budget = nil
         end
       end
 
@@ -248,6 +252,13 @@ module LibTmux
         raise failure if failure
 
         nil
+      end
+
+      private
+
+      def version_probe_options(timeout)
+        remaining = @startup_budget.options
+        remaining.merge(timeout: [timeout, remaining.fetch(:timeout)].min)
       end
     end
     private_constant :SocketReadiness, :OwnedDaemon, :OwnedServer

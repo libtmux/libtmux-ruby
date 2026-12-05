@@ -68,14 +68,32 @@ require imports.fetch(package)
 consumer = SignatureConsumer.new
 
 LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |server|
+  programs = consumer.call("::LibTmux::Server", server, :program_support,
+    expected: "{binding_key: String, pid: Integer, start_time: Integer, version: String, since: String, supported: bool}")
+  supports_programs = programs.fetch(:supported)
   case package
   when "libtmux"
+    if supports_programs
+      consumer.call("::LibTmux::Server", server, :start_program, ["/bin/true"], expected: ":checked") do |program|
+        result = consumer.call("::LibTmux::Program", program, :wait, expected: "::LibTmux::Program::Result")
+        capture = consumer.call("::LibTmux::Program", program, :capture_screen, expected: "::LibTmux::Program::Screen")
+        consumer.call("::LibTmux::Program::Screen", capture, :text, expected: "String")
+        consumer.call("::LibTmux::Program::Screen", capture, :truncated?, expected: "bool")
+        consumer.call("::LibTmux::Program::Result", result, :screen_truncated?, expected: "bool")
+        consumer.call("::LibTmux::Program::Result", result, :exit_status, expected: "Integer")
+        consumer.call("::LibTmux::Program::Result", result, :screen, expected: "String")
+        :checked
+      end
+    end
     capabilities = consumer.call("::LibTmux::Server", server, :capabilities, expected: "::LibTmux::Capabilities")
     consumer.verify_rejects_wrong_return
     feature = consumer.call("::LibTmux::Capabilities", capabilities, :feature, "layout-json",
       expected: "::LibTmux::Capabilities::Feature")
     consumer.call("::LibTmux::Capabilities::Feature", feature, :supported?, expected: "bool")
     consumer.call("::LibTmux::Capabilities", capabilities, :supports?, "control-mode", expected: "bool")
+    unless capabilities.feature("owned-terminal-program").supported? == supports_programs
+      raise "owned program discovery disagrees with admission"
+    end
     consumer.call("::LibTmux::Server", server, :diagnostics,
       expected: "{admitted_requests: Integer, reserved_process_slots: Integer, control_connections: Integer, closed: bool, limits: Hash[Symbol, Numeric]}")
     receipt = consumer.call("::LibTmux::Server", server, :new_session, name: "types", command: ["/bin/cat"], receipt: true,
@@ -147,6 +165,11 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
     session = server.new_session(name: "async-types", command: ["/bin/cat"])
     control_daemon = server.supports_control?
     Async do |parent|
+      if supports_programs
+        consumer.call("singleton(::LibTmux::Async)", LibTmux::Async, :run_program,
+          ["/bin/true"], parent: parent, server: server,
+          expected: "::LibTmux::Program::Result")
+      end
       consumer.call("singleton(::LibTmux::Async)", LibTmux::Async, :open, parent: parent, server: server, expected: ":checked") do |scope|
         consumer.call("::LibTmux::Async::Server", scope.server, :capabilities, expected: "::LibTmux::Capabilities")
         facade = consumer.call("::LibTmux::Async::Scope", scope, :server, expected: "::LibTmux::Async::Server")

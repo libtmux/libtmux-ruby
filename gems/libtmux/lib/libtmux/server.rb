@@ -213,10 +213,12 @@ module LibTmux
       @executor = Internal::ProcessExecutor.new
       @pin = Internal::SocketIdentity.new(@endpoint)
       begin
-        @release = Internal::TmuxVersion.connected(@pin.command_prefix) { |argv| @executor.run(argv, timeout: version_timeout, discard_stdout: true) }
+        @release = Internal::TmuxVersion.connected(@pin.command_prefix) do |argv|
+          @executor.run(argv, **version_probe_options(version_timeout), discard_stdout: true)
+        end
         @pin.record_release(@release)
         argv, marker = Internal::TmuxVersion.fence_check_argv
-        Internal::TmuxVersion.verify_fence(@executor.run(@pin.command_prefix + argv, timeout: version_timeout), marker)
+        Internal::TmuxVersion.verify_fence(@executor.run(@pin.command_prefix + argv, **version_probe_options(version_timeout)), marker)
       rescue Exception
         @pin.close
         raise
@@ -410,6 +412,10 @@ module LibTmux
 
     private
 
+    def version_probe_options(timeout)
+      {timeout: timeout}
+    end
+
     class OperationBudget
       def initialize(timeout, cancel, clock)
         raise ArgumentError, "timeout must be finite" unless timeout.is_a?(Numeric) && timeout.finite?
@@ -434,6 +440,11 @@ module LibTmux
       end
     end
     private_constant :OperationBudget
+
+    def self.operation_budget(timeout, cancel)
+      OperationBudget.new(timeout, cancel, -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
+    end
+    private_class_method :operation_budget
 
     def operation_budget(timeout, cancel)
       OperationBudget.new(timeout, cancel, method(:monotonic))
@@ -578,7 +589,7 @@ module LibTmux
     end
 
     # Library operations that repair exact tmux 3.7's break-pane say so here.
-    def dispatch(argv, input: "".b, timeout: 5.0, cancel: nil, repaired_break: false)
+    def dispatch(argv, input: "".b, timeout: 5.0, cancel: nil, repaired_break: false, stdout_tail: nil)
       ensure_owner
       started = monotonic
       validate_argv(argv)
@@ -588,14 +599,18 @@ module LibTmux
       perform_request(cancel: cancel) do |view|
         fence, marker = Internal::TmuxVersion.fence(@release)
         result = @executor.run(@pin.command_prefix + fence + argv, input: input,
-          timeout: timeout - (monotonic - started), cancel: view)
+          timeout: timeout - (monotonic - started), cancel: view, stdout_tail: stdout_tail)
         Internal::TmuxVersion.check_fence(result, marker, @release)
       end
     end
 
-    def execute_typed(arguments, repaired_break: false, **options)
+    def execute_typed(arguments, repaired_break: false, stdout_tail: nil, **options)
       arguments = encode_arguments(arguments)
-      result = repaired_break ? dispatch(arguments, repaired_break: true, **options) : run(arguments, **options)
+      result = if repaired_break || stdout_tail
+        dispatch(arguments, repaired_break: repaired_break, stdout_tail: stdout_tail, **options)
+      else
+        run(arguments, **options)
+      end
       unless result.success?
         message = "tmux #{arguments.first} failed"
         line = result.stderr.byteslice(0, 240).partition(/[\r\n]/).first

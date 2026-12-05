@@ -1135,3 +1135,140 @@ Checker-only dependencies are installed after each artifact's minimal
 runtime import and executable recipes, so they cannot hide runtime dependency
 omissions. Behavioral tests, real-tmux fixtures and the platform matrix remain
 separate evidence.
+
+## Owned terminal programs
+
+`LibTmux.start_program(argv)` creates a private daemon. Pass `server:` or
+call `server.start_program(argv)` to borrow an existing binding. Each program
+owns one terminal in a new private session. Existing sessions and their
+options keep their settings. The capability `owned-terminal-program` requires
+tmux 3.7. The library checks the bound daemon before it creates a pane or
+starts the application. The helper and Ruby installation must be accessible
+to the daemon on the same machine.
+
+`server.program_support` returns the bound daemon's identity, minimum
+release and support decision in a frozen hash. It queries the binding
+without running display hooks or acquiring a pane listing.
+
+Pass an argv array of up to 256 KiB. Empty arguments and shell metacharacters
+reach the executable literally. Set `cwd:`, `environment:`, `width:` or
+`height:` when launching. Geometry defaults to 80×24 and accepts 1–256
+columns and 1–100 rows. `history_lines:` accepts 0–100 and defaults to 100.
+
+The factory retires the temporary pane used to set retention before it
+returns or yields the program handle.
+
+Use the block form for automatic cleanup. `run_program` returns the
+completion result after closing its program. Startup, setup and completion
+share the caller's timeout and cancellation token. Cancellation of an
+owning run retires its resources. Each explicit `Program#wait` has a
+separate deadline. Cancelling one waiter leaves the program and its other
+waiters running. Async uses the supplied scope or creates a scoped adapter
+for a core binding. It shares the same program owner and releases its own
+adapter at close.
+
+The supervisor observes the application's exit code or signal and sends
+it over a one-shot local socket. After the application exits, the supervisor
+writes a private terminal title. tmux processes that title after the
+preceding output. Once both observations arrive, `wait` captures the screen
+and returns a frozen result. Successful waiters share that result.
+`screen` captures the current terminal on demand. The capture combines
+rendered stdout and stderr, wraps at terminal width and retains up to 64 KiB
+of valid UTF-8 from the visible rows and configured history.
+`program.capture_screen` returns a frozen capture with `text` and
+`truncated?`. The flag records bytes omitted by the 64 KiB cap. A completed
+result exposes the same evidence through `screen_truncated?`. Terminal edits,
+alternate screens and scrollback eviction can remove earlier text.
+Polling screens provides snapshots and has no lossless stream or replay.
+`send_text`, `send_keys` and `resize` operate on the live generation.
+
+Each capture, input, resize and borrowed-pane retirement checks the
+supervisor PID and launch token in the daemon command queue. Resize also
+requires that the pane still belongs to its original window. A pane respawn
+or daemon replacement invalidates the live handle. If the daemon is gone
+before the native client connects, the operation raises a
+`TargetNotFoundError` with `delivery: :not_sent`. If a connected native
+client loses the daemon before a reply, the error has `delivery: :possibly_sent`.
+A failed explicit close can be retried on the same handle. Block exit also runs
+cleanup. Use the owner in the process that launched it. After a Ruby fork,
+call `close` on the inherited handle in the forked child to release its copies
+of the sockets. A child that
+keeps those descriptors open can delay detection of owner death.
+
+An external tmux move or resize can grow a pane beyond the program's
+256-column or 100-row limit. Capture checks the geometry in the daemon
+queue and raises `Program::ScreenGeometryError` before reading the screen.
+Input and retirement remain available. Restore the pane size in tmux to
+retry a capture or retrieve the observed completion with `wait`.
+
+Closing the program releases its private socket. If the owner process dies,
+the supervisor observes EOF and kills its foreground process group, including
+children that ignore hangup. A process that creates a new group or session can
+outlive this cleanup. The application runs with the daemon user's filesystem,
+network and process privileges. The helper consumes and removes its private
+launch files before running argv. Once setup completes a dedicated daemon
+exits when its last session closes. A forced owner exit can leave its private
+directory and socket pathname on disk after the daemon exits.
+
+For recovery records, start the server explicitly and pass it to
+`start_program`. Record `server.endpoint.socket_path` and the result of
+`server.display('#{pid} #{start_time}').text` while the program runs.
+After an interrupted launch, query that socket with
+`tmux -N -S "$socket" display-message -p '#{pid} #{start_time}'` and
+compare the identity before retiring a surviving dedicated daemon.
+Once the recorded daemon has exited, remove its private directory.
+On a shared daemon, check the specific program session and pane.
+
+Run a sample migration command and report the failure from its retained
+screen.
+
+<!-- example: owned_program/main -->
+```ruby
+require "libtmux"
+require "rbconfig"
+
+command = [
+  RbConfig.ruby, "-e", "warn ARGV.fetch(0); exit 7",
+  "Migration stopped: café table missing"
+]
+
+result = LibTmux.run_program(command)
+diagnostic = result.screen.lines(chomp: true).find do |line|
+  line.start_with?("Migration stopped:")
+end
+raise "Expected a migration failure with a diagnostic" unless
+  result.exit_status == 7 && diagnostic
+
+puts "Exit #{result.exit_status}. #{diagnostic}"
+```
+<!-- /example -->
+
+It prints:
+
+```text
+Exit 7. Migration stopped: café table missing
+```
+
+
+Send a line to an application on an existing server and check its own reply.
+
+<!-- example: owned_program_input/main -->
+```ruby
+require "libtmux"
+require "rbconfig"
+
+command = [RbConfig.ruby, "-e", 'puts "Received: " + STDIN.readline.chomp']
+LibTmux::Server.start do |server|
+  server.start_program(command) do |program|
+    program.send_text("café")
+    program.send_keys("Enter")
+    result = program.wait
+    reply = result.screen.lines(chomp: true).find { |line| line == "Received: café" }
+    raise "Missing confirmation from the program" unless reply && result.exit_status == 0
+    puts reply
+  end
+end
+```
+<!-- /example -->
+
+The program prints `Received: café`.

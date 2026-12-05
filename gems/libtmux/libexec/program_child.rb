@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+# tmux starts this supervisor as the foreground process-group leader. Only the
+# original socket peer can release the one-shot argv or keep the program alive.
+require "socket"
+
+directory, title = ARGV
+if title == "prepare"
+  begin
+    UNIXSocket.open(File.join(directory, "prepare.sock")) do |socket|
+      socket.puts(Process.pid)
+      socket.read(1)
+    end
+  rescue Errno::ENOENT, Errno::ECONNREFUSED, Errno::ECONNRESET
+    # The launching owner has already unwound.
+  end
+  exit
+end
+exit 1 unless Process.getpgrp == Process.pid
+begin
+  owner = UNIXSocket.new(File.join(directory, "owner.sock"))
+rescue Errno::ENOENT, Errno::ECONNREFUSED
+  exit 1
+end
+owner.close_on_exec = true
+# Terminal-generated signals also reach the supervisor. Caught dispositions
+# revert to their defaults when the worker execs.
+%w[HUP INT QUIT TSTP].each { |signal| Signal.trap(signal) {} }
+begin
+  owner.puts(Process.pid)
+  exit unless owner.read(1) == "G"
+  command_file = File.join(directory, "argv")
+  argv = File.binread(command_file).split("\0".b, -1)
+  File.unlink(command_file)
+  Dir.rmdir(directory)
+  owner.write("A")
+  begin
+    child = Process.spawn([argv.first, argv.first], *argv.drop(1), close_others: true)
+  rescue SystemCallError => error
+    owner.puts("spawn #{error.errno}")
+  else
+    loop do
+      if (observed = Process.waitpid2(child, Process::WNOHANG))
+        status = observed.last
+        # CAN ends any unfinished escape. tmux parses the uppercase title after
+        # preceding output, and the title survives PTY uppercase conversion.
+        STDOUT.syswrite("\x18\e]2;#{title}\a")
+        owner.puts(status.signaled? ? "signal #{status.termsig}" : "exit #{status.exitstatus}")
+        break
+      end
+      exit if IO.select([owner], nil, nil, 0.01)
+    end
+  end
+  owner.read(1) # Keep the process generation live until close or owner death.
+rescue Errno::EPIPE, Errno::ECONNRESET, Errno::EIO
+  # The owner or terminal disappeared.
+ensure
+  owner.close
+  Process.kill("KILL", 0) # Our live process still pins this process group.
+end

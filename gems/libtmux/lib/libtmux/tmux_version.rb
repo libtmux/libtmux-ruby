@@ -28,7 +28,8 @@ module LibTmux
       # sharing it, refuses the server instead of silently disabling the fence.
       FENCE_COMMAND = "if-shel"
       PROBE_COMMAND = "run-shel"
-      ABSENT = /no server running|error connecting to .*\((?:No such file or directory|Connection refused)\)/
+      ABSENT = /\A(?:no server running(?: on [^\n]+)?|error connecting to [^\n]+ \((?:No such file or directory|Connection refused)\))\n?\z/n
+      private_constant :ABSENT
       # What a daemon older than 3.2 answers to the probe. run-shell gained -C
       # in 3.2, so 3.1 reports its usage line; a 3.0 daemon speaks a protocol
       # the client refuses before any command runs.
@@ -117,13 +118,20 @@ module LibTmux
           raise UnsupportedFeatureError.new("tmux #{MINIMUM} or newer is required (the connected daemon is older than 3.2); #{REMEDY}",
             phase: :admission, expected: EXPECTED)
         end
-        if ABSENT.match?(stderr)
+        if daemon_loss_delivery(result)
           raise TargetNotFoundError.new("no tmux server is running at the selected endpoint", phase: :admission)
         end
 
         raise CommandError.new("tmux did not report a daemon version", result: result, phase: :admission, delivery: :not_sent)
       rescue Error => error
         raise not_sent(error), cause: nil
+      end
+
+      def daemon_loss_delivery(result)
+        return if result.success?
+        return :not_sent if result.stdout.empty? && ABSENT.match?(result.stderr.b)
+
+        :possibly_sent if result.stderr == "server exited unexpectedly\n"
       end
 
       # Reads the executable that would start a new daemon. tmux 3.3a prints

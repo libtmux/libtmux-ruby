@@ -66,7 +66,7 @@ module LibTmux
 
       private
 
-      def dispatch(argv, input: "".b, timeout: 5.0, cancel: nil, repaired_break: false)
+      def dispatch(argv, input: "".b, timeout: 5.0, cancel: nil, repaired_break: false, stdout_tail: nil)
         ensure_owner
         ensure_open
         validate_argv(argv)
@@ -74,7 +74,8 @@ module LibTmux
 
         Internal::NativeGuard.check(argv, @release, repaired_break: repaired_break)
         fence, marker = Internal::TmuxVersion.fence(@release)
-        result = @scope.__send__(:execute, @pin.command_prefix + fence + argv, input: input, timeout: timeout, cancel: cancel)
+        result = @scope.__send__(:execute, @pin.command_prefix + fence + argv,
+          input: input, timeout: timeout, cancel: cancel, stdout_tail: stdout_tail)
         Internal::TmuxVersion.check_fence(result, marker, @release)
       end
 

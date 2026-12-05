@@ -77,7 +77,7 @@ module LibTmux
       end
 
       # A failed capture can print hook output without reading the screen.
-      if stderr.match?(/\A(?:server exited unexpectedly\n|#{Internal::TmuxVersion::ABSENT})/)
+      if Internal::TmuxVersion.daemon_loss_delivery(result)
         return [nil, :server_gone]
       end
       if stderr.start_with?("no current target\n") ||

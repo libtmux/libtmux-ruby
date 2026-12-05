@@ -458,6 +458,12 @@ sessions after client close: 1
 
 More: [ownership and errors][doc-ownership].
 
+## Run a program and read its exit status
+
+On tmux 3.7 or newer, core and Async can run a program on a new or existing
+server and return its exit status and bounded final screen. See how
+to [report a failed terminal command][owned-terminal-programs].
+
 ## Packages
 
 Start with `libtmux`. Add the companion for your caller:
@@ -687,6 +693,7 @@ Part of the [libtmux.org](https://libtmux.org/) family alongside Python
 [mcp-application]: https://libtmux.org/en/ruby/latest/mcp/reference/libtmux-mcp-application/
 [multiplematcheserror]: https://libtmux.org/en/ruby/latest/reference/libtmux-multiplematcheserror/
 [nomatcherror]: https://libtmux.org/en/ruby/latest/reference/libtmux-nomatcherror/
+[owned-terminal-programs]: docs/reference/behavior.md#owned-terminal-programs
 [pane]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-14z6/
 [pane-capture]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-capture/
 [pane-resize]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-resize/

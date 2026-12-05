@@ -28,6 +28,16 @@ module LibTmux
     end
     private_class_method :attach_cleanup
 
+    # Own a private terminal program with scheduler-aware tmux requests.
+    def self.start_program(argv, parent: ::Async::Task.current, **options, &block)
+      adapter = ->(server) { Scope.new(parent: parent, server: server) unless server.is_a?(Server) }
+      Program.__send__(:start_with, adapter, argv, **options, &block)
+    end
+
+    def self.run_program(argv, **options)
+      Program.__send__(:run_with, self, argv, **options)
+    end
+
     def self.open(server:, parent: ::Async::Task.current, **options)
       raise ArgumentError, "Async scope requires a block" unless block_given?
 

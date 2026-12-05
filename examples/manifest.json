@@ -2,6 +2,28 @@
   "version": 2,
   "programs": [
     {
+      "id": "owned_program",
+      "path": "examples/api/owned_program.rb",
+      "gem": "libtmux",
+      "api": {
+        "symbols": ["LibTmux.run_program"],
+        "capabilities": ["owned-terminal-program"],
+        "description": "Report a terminal program failure with the exit status and the final diagnostic.",
+        "output": "Exit 7. Migration stopped: café table missing\n"
+      }
+    },
+    {
+      "id": "owned_program_input",
+      "path": "examples/api/owned_program_input.rb",
+      "gem": "libtmux",
+      "api": {
+        "symbols": ["LibTmux::Server#start_program", "LibTmux::Program#send_text", "LibTmux::Program#send_keys", "LibTmux::Program#wait"],
+        "capabilities": ["owned-terminal-program"],
+        "description": "Send literal input on an existing server and verify the program's reply and exit status.",
+        "output": "Received: café\n"
+      }
+    },
+    {
       "id": "quickstart",
       "path": "examples/quickstart.rb",
       "gem": "libtmux"
@@ -454,6 +476,18 @@
     "gems/libtmux/README.md"
   ],
   "snippets": [
+    {
+      "id": "owned_program_input/main",
+      "source": "examples/api/owned_program_input.rb",
+      "region": "main",
+      "language": "ruby"
+    },
+    {
+      "id": "owned_program/main",
+      "source": "examples/api/owned_program.rb",
+      "region": "main",
+      "language": "ruby"
+    },
     {
       "id": "quickstart/main",
       "source": "examples/quickstart.rb",

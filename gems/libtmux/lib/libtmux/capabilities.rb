@@ -159,6 +159,11 @@ module LibTmux
       CONTROL_CHANNELS = %w[LibTmux::ControlConnection#exchange LibTmux::Async::ControlConnection#exchange].freeze
 
       CAPABILITIES = [
+        Capability.new(id: "owned-terminal-program", name: "Owned terminal program", since: "3.7",
+          handling: :refuse, error: ERROR,
+          summary: "Run literal argv in an owned terminal and retain its final screen on the bound daemon.",
+          apis: ["LibTmux.start_program", "LibTmux.run_program", "LibTmux::Server#start_program", "LibTmux::Async.start_program", "LibTmux::Async.run_program"],
+          commands: []),
         Capability.new(id: "control-mode", name: "Control mode", since: "3.7", handling: :refuse, error: ERROR,
           summary: "Attach a library-managed control client and stream events.",
           apis: ["LibTmux::Server#open_control", "LibTmux::Async::Server#open_control"],
