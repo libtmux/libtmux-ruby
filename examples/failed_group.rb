@@ -11,7 +11,7 @@ Example.run("failed_group") do |server|
     ["set-option", "-g", "@after", "not-executed"]
   ])
   Example.check(!group.success?, "failing group succeeded")
-  Example.check(group.steps.all? { |step| step.fetch(:outcome) == :unknown }, "invented per-step status")
+  Example.check(group.steps.all? { |step| step.fetch(:outcome) == :unknown }, "expected unknown outcomes for individual steps")
   Example.check(server.options(scope: :session).get("@before").raw == "retained", "earlier effect rolled back")
   Example.check(server.options(scope: :session).list.none? { |option| option.name == "@after" }, "later step executed")
   # docs:end main

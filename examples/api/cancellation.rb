@@ -8,7 +8,8 @@ begin
     server.new_session(name: "work", command: ["/bin/cat"])
     cancellation = LibTmux::Cancellation.new
     waiting = Thread.new do
-      server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"], timeout: 5, cancel: cancellation)
+      server.run(["wait-for", "-S", "ready", ";", "wait-for", "held"],
+        timeout: 5, cancel: cancellation)
     rescue LibTmux::Cancelled => error
       error
     end
@@ -17,7 +18,13 @@ begin
     failure = waiting.value
     puts "request: #{failure.class}"
     puts "delivery: #{failure.delivery}"
-    cancellation.close
+  ensure
+    begin
+      cancellation&.cancel
+      waiting&.join
+    ensure
+      cancellation&.close
+    end
   end
   # docs:end main
 rescue StandardError => error

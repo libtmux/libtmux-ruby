@@ -12,7 +12,7 @@ Example.run("workspace_apply") do |server|
   Example.check(server.list_sessions.size == 1, "planning changed tmux")
   result = plan.apply(server: server)
   Example.check(result.success?, "workspace apply failed")
-  Example.check(result.effects.any? { |effect| effect.outcome == :dispatch_only }, "shell dispatch overclaims completion")
+  Example.check(result.effects.any? { |effect| effect.outcome == :dispatch_only }, "expected a record of shell command dispatch")
   crowded = LibTmux::Workspace.parse(JSON.generate({
     session_name: "crowded", windows: [{window_name: "small", panes: Array.new(40) { {} }}]
   }), format: :json, base_directory: __dir__)

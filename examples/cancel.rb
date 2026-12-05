@@ -19,7 +19,7 @@ Example.run("cancel") do |server|
     cancellation.cancel
     failure = waiting.value
     Example.check(failure.is_a?(LibTmux::Cancelled), "cancellation lost")
-    Example.check(failure.delivery == :possibly_sent, "dispatched wait claimed no effects")
+    Example.check(failure.delivery == :possibly_sent, "a cancelled command was reported as not sent")
     Example.raises(Errno::ECHILD) { Process.waitpid(failure.pid, Process::WNOHANG) }
     Example.check(server.diagnostics.fetch(:admitted_requests).zero?, "client remains admitted")
   ensure

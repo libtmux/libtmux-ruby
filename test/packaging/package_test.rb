@@ -86,6 +86,7 @@ class PackageTest < Minitest::Test
         assert_empty output, "#{name} import wrote output"
         run_installed_shell_helper(environment, directory) if name == "libtmux-mcp"
         run_installed_examples(name, environment, directory, ROOT)
+        run_installed_recipe_blocks(name, environment)
         run_installed_job_recipe(environment, directory) if name == "libtmux"
         run_installed_type_consumer(name, environment, directory)
       end
