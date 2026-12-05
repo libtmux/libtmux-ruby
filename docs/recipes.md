@@ -202,6 +202,47 @@ Example.check(server.options(scope: :session).list.none? { |option| option.name 
 ```
 <!-- /example -->
 
+## Resume a failed terminal job
+
+Copy the [inventory job program](../examples/job_resume.rb) to
+`job_resume.rb` and run it with the installed core gem and tmux 3.6 or newer.
+The first worker normalizes names and counts. The second adds counts for each
+name.
+
+```console
+$ printf 'Apple\t2\napple\t1\nPear\t4\n' > inventory.tsv
+```
+
+Use a fresh state directory to see the injected failure. The command exits
+with status 23 and prints the failed stage and its retained terminal output,
+including `injected failure in summarize (résumé)`.
+
+```console
+$ ruby job_resume.rb inventory.tsv inventory-state --fail-summarize
+```
+
+Retry with the same input and state. The first stage is cached and the second
+finishes with totals of 3 apples and 4 pears.
+
+```console
+$ ruby job_resume.rb inventory.tsv inventory-state
+```
+
+Each checkpoint records digests for the input, the stage's source and its
+artifact. A changed input or an edited artifact invalidates its checkpoint.
+A cached run needs no tmux daemon.
+
+The job enables `remain-on-exit` and registers a `pane-died` hook on its
+private daemon. After [`Server#wait_for`](reference/api.md#libtmuxserver)
+receives the hook's signal, the job uses the
+[creation receipt](reference/behavior.md#creation) to find the pane and
+read `dead_status` from its [snapshot](reference/api.md#libtmuxpanesnapshot).
+
+The job reads recent history from the retained pane if a worker fails.
+After a recorded zero exit status, it installs the artifact and writes its
+checkpoint. It closes the owned server before returning from a failed or
+successful run.
+
 ## MCP protocol
 
 [Complete MCP program](../examples/mcp_protocol.rb). Real pipe frames exercise

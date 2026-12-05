@@ -374,6 +374,7 @@
   ],
   "support": [
     "examples/support.rb",
+    "examples/job_resume.rb",
     "examples/workspace.yaml",
     "examples/mcp_client.json"
   ],
