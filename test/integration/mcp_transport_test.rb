@@ -213,13 +213,36 @@ class MCPTransportTest < Minitest::Test
           parent.yield
         end
       end
-      assert_raises(LibTmux::DeadlineExceeded) do
-        with_transport(parent, server: sdk, max_output_bytes: 1 << 20, write_timeout: 0.02) do |_, input, _, runner|
-          send_frame(input, request(1, "custom/large"))
-          error = runner.wait(timeout: 0.5)
-          raise error if error.is_a?(Exception)
+      handoffs = Queue.new
+      release = ::Async::Notification.new
+      sdk.define_custom_method(method_name: "custom/held-large") do |_|
+        handoffs << :request
+        release.wait
+        {value: "é" * 200_000}
+      end
+      deadline = assert_raises(LibTmux::DeadlineExceeded) do
+        with_transport(parent, server: sdk, max_output_bytes: 1 << 20, write_timeout: 0.1) do |transport, input, _, runner, writer|
+          writer.define_singleton_method(:write_nonblock) do |*args, **options|
+            super(*args, **options).tap do |result|
+              handoffs << :backpressure if result == :wait_writable
+            end
+          end
+          send_frame(input, request(1, "custom/held-large"))
+          await_handoff(parent, handoffs, :request)
+          begin
+            observer = assert_raises(Minitest::Assertion) { observe_transport(runner, timeout: 0.01) }
+            assert_match(/Test observer timed out/, observer.message)
+            refute transport.closed?
+          ensure
+            release.signal
+          end
+          await_handoff(parent, handoffs, :backpressure)
+          assert_instance_of LibTmux::DeadlineExceeded, observe_transport(runner)
+          assert transport.closed?
         end
       end
+      assert_equal :write, deadline.phase
+      assert_equal :possibly_sent, deadline.delivery
     end.wait
   end
 
@@ -422,7 +445,7 @@ class MCPTransportTest < Minitest::Test
     end
     failure = nil
     begin
-      yield transport, client_input, client_output, runner
+      yield transport, client_input, client_output, runner, output
     rescue Exception => error
       failure = error
     ensure
@@ -437,6 +460,18 @@ class MCPTransportTest < Minitest::Test
       end
     end
     raise failure if failure
+  end
+
+  def await_handoff(parent, handoffs, stage)
+    assert_equal stage, parent.with_timeout(2) { handoffs.pop }
+  rescue Async::TimeoutError
+    flunk "Test observer timed out waiting for MCP #{stage}"
+  end
+
+  def observe_transport(runner, timeout: 2)
+    runner.wait(timeout: timeout)
+  rescue Async::TimeoutError
+    flunk "Test observer timed out waiting for MCP transport retirement after #{timeout}s"
   end
 
   def request(id, method, **params)
