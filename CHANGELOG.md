@@ -35,6 +35,8 @@ at one version, so a release has a section in each changelog.
   that stood in for tmux with `#!/bin/sh` scripts now use Ruby programs.
 - Contributors can install the same tmux releases locally with
   `libtmux/mise-tmux` that Linux CI selects with `libtmux/setup-tmux`. (#168)
+- The MCP slow-reader test identifies whether the transport write expired or
+  its test observer timed out. (#175)
 - The repository retired `scripts/build-tmux` and `scripts/apt-get.sh` when
   the workflows adopted shared installers. `scripts/ci-matrix.json` no longer
   repeats the release checksums. The release workflow's retry step is now
