@@ -1,5 +1,5 @@
 {
-  "source": "tmuxp examples/start-directory.yaml, as tmuxp documents it",
+  "source": "tmuxp examples/start-directory.yaml. The loader resolves the last window's ./ against the session directory.",
   "session": {"name": "start directory", "start_directory": "/var", "environment": {}, "options": {}},
   "windows": [
     {
@@ -31,10 +31,10 @@
       ]
     },
     {
-      "name": "should be workspace file's dir", "index": 4, "layout": null, "focus": false, "start_directory": "${WORKSPACE_DIR}", "options": {},
+      "name": "should be workspace file's dir", "index": 4, "layout": null, "focus": false, "start_directory": "/var", "options": {},
       "panes": [
-        {"focus": true, "start_directory": "${WORKSPACE_DIR}", "environment": {}, "commands": ["echo '\\033c", "./ is relative to workspace file location", "../ will be parent of workspace file", "./test will be \\\"test\\\" dir inside dir of workspace file'"]},
-        {"focus": false, "start_directory": "${WORKSPACE_DIR}", "environment": {}, "commands": ["echo '\\033c", "This way you can load up workspaces from projects and maintain", "relative paths.'"]}
+        {"focus": true, "start_directory": "/var", "environment": {}, "commands": ["echo '\\033c", "./ is relative to workspace file location", "../ will be parent of workspace file", "./test will be \\\"test\\\" dir inside dir of workspace file'"]},
+        {"focus": false, "start_directory": "/var", "environment": {}, "commands": ["echo '\\033c", "This way you can load up workspaces from projects and maintain", "relative paths.'"]}
       ]
     }
   ]

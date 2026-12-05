@@ -97,6 +97,22 @@ class WorkspaceCLITest < Minitest::Test
     end
   end
 
+  def test_plan_resolves_tilde_with_explicit_home
+    Dir.mktmpdir("libtmux-ruby-cli-") do |directory|
+      file = File.join(directory, "home.json")
+      File.write(file, JSON.generate({session_name: "cli", start_directory: "~/project",
+        windows: [{window_name: "one", panes: [{}]}]}))
+      status, output, = run_cli(["plan", "--json", file], directory, environment: {"HOME" => "/ambient-home"})
+      assert_equal 2, status
+      assert_match(/\.start_directory/, JSON.parse(output).dig("error", "message"))
+
+      status, output, = run_cli(["plan", "--json", "--env", "HOME=/supplied-home", file], directory)
+      assert_equal 0, status
+      creation = JSON.parse(output).fetch("steps").first
+      assert_equal "/supplied-home/project", creation.fetch("arguments").fetch("cwd")
+    end
+  end
+
   def test_only_floor_refusals_get_the_unsupported_code
     floor = LibTmux::Internal::TmuxVersion
     below = assert_raises(LibTmux::UnsupportedFeatureError) { floor.require_supported("3.2a") }

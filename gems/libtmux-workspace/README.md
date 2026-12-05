@@ -52,7 +52,7 @@ newer, and tmux 3.3a or newer to load a plan:
 $ gem install libtmux-workspace
 ```
 
-Save this workspace configuration as `workspace.yaml`:
+Save this workspace configuration as `workspace.yaml`.
 
 <!-- example: workspace/config -->
 ```yaml
@@ -129,6 +129,9 @@ directory instead. Both return an immutable workspace:
 - Pane: a command string, or a mapping with `focus`, `split` and `size`.
 - Root, windows and panes accept `start_directory`, `environment`,
   `shell_command` and `shell_command_before`.
+- A relative `start_directory` starts from its parent's directory. At the
+  root it starts from the file or parse base directory. For `~` or `~/path`,
+  pass an absolute `HOME` in `environment:` or supply `--env HOME=PATH`.
 - Layouts are `even-horizontal`, `even-vertical`, `main-horizontal`,
   `main-vertical` and `tiled`.
 - At most one window and one pane per window declare focus.
@@ -386,7 +389,7 @@ $ libtmux-workspace load \
 | `--attach` | Attach this CLI's terminal after a successful `load` |
 | `--switch CLIENT` | Switch an explicit current client to the new session after `load` |
 | `--expand-environment` | Expand `${NAME}` in directories and environment values; requires `--env` |
-| `--env NAME=VALUE` | Supply a value for expansion; ambient environment variables are not copied |
+| `--env NAME=VALUE` | Supply a value for substitution or an absolute `HOME` for `~` in `start_directory` |
 
 | Exit status | Meaning |
 | --- | --- |

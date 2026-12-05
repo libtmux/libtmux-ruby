@@ -131,11 +131,9 @@ module LibTmux
       end
 
       def common(input, parent, path)
-        directory = if input.key?("start_directory")
-          value = expand(text(input["start_directory"], "#{path}.start_directory", empty: false), "#{path}.start_directory")
-          # Prefixing relative paths avoids File.expand_path's ambient ~ expansion.
-          File.expand_path(value.start_with?(File::SEPARATOR) ? value : File.join(@base, value))
-        else parent.fetch("start_directory")
+        directory = parent.fetch("start_directory")
+        if input.key?("start_directory")
+          directory = start_directory(input["start_directory"], directory, "#{path}.start_directory")
         end
         inherited_environment = parent.fetch("environment").merge(environment_map(input.fetch("environment", {}), "#{path}.environment"))
         before = parent.fetch("shell_command_before") + commands(input.fetch("shell_command_before", []), "#{path}.shell_command_before")
@@ -144,6 +142,19 @@ module LibTmux
           "shell_command_before" => before, "shell_command" => command}
         account(result, path)
         result
+      end
+
+      def start_directory(input, parent, path)
+        value = expand(text(input, path, empty: false), path)
+        if value.start_with?("~")
+          fail_at(path, "~ or ~/path for home expansion") unless value == "~" || value.start_with?("~/")
+
+          home = @environment["HOME"]
+          fail_at(path, "absolute HOME in the supplied environment") unless home&.start_with?("/")
+
+          value = File.join(home, value.delete_prefix("~"))
+        end
+        File.absolute_path(value, parent)
       end
 
       def object(value, allowed, path)
