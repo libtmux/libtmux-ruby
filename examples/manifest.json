@@ -266,6 +266,16 @@
       }
     },
     {
+      "id": "api_select_layout",
+      "path": "examples/api/select_layout.rb",
+      "gem": "libtmux",
+      "api": {
+        "symbols": ["LibTmux::Window#select_layout"],
+        "description": "Change two stacked panes into equal columns and verify their widths and heights from a snapshot.",
+        "output": "Pane widths: 40, 40\n"
+      }
+    },
+    {
       "id": "api_run_group",
       "path": "examples/api/run_group.rb",
       "gem": "libtmux",
