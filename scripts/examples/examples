@@ -41,7 +41,7 @@ class ExampleManifest
 
   def initialize(root)
     @root = File.expand_path(root)
-    @data = JSON.parse(File.read(File.join(root, "examples/manifest.json")))
+    @data = JSON.parse(File.read(File.join(root, "examples/manifest.json"), encoding: "UTF-8"))
   end
 
   def check(write: false)
@@ -78,7 +78,7 @@ class ExampleManifest
     duplicates!(snippets.map { |entry| entry.fetch("id") }, "snippet IDs")
     expected = snippets.to_h do |entry|
       raise Error, "snippet source is not a declared example" unless declared.include?(entry.fetch("source"))
-      source = File.read(safe_path(entry.fetch("source")))
+      source = File.read(safe_path(entry.fetch("source")), encoding: "UTF-8")
       if entry["region"]
         region = Regexp.escape(entry.fetch("region"))
         matches = source.scan(/^\s*# docs:begin #{region}\n(.*?)^\s*# docs:end #{region}\n/m)
@@ -96,7 +96,7 @@ class ExampleManifest
     end
     used = []
     documents.each do |path|
-      content = File.read(safe_path(path))
+      content = File.read(safe_path(path), encoding: "UTF-8")
       rendered = content.gsub(MARKER) do
         id, original = Regexp.last_match(1), Regexp.last_match(2)
         replacement = expected.fetch(id) { raise Error, "unknown documented snippet: #{id}" }
@@ -108,7 +108,7 @@ class ExampleManifest
       if remainder.match?(/^```(?:ruby|yaml|json)\s*$/)
         raise Error, "unregistered source excerpt: #{path}"
       end
-      File.write(safe_path(path), rendered) if write && content != rendered
+      File.write(safe_path(path), rendered, encoding: "UTF-8") if write && content != rendered
     end
     raise Error, "undocumented snippets: #{(expected.keys - used).join(", ")}" unless (expected.keys - used).empty?
     true
