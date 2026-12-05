@@ -17,6 +17,8 @@ at one version, so a release has a section in each changelog.
 
 - The interactive Ruby quick start waits for a prompt, then checks the
   greeting and exit status of the program running in tmux. (#159)
+- A failed test prints a command to rerun that case with its original seed
+  and selected tmux binary. (#165)
 - Each support script with tests lives in its own directory under `scripts/`,
   with a README and its tests, so the commands that named a file there name the
   file in the directory: `scripts/release/release-ci check COMMIT`,
