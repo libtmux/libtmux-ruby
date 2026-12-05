@@ -38,7 +38,7 @@ on Linux or macOS with mise, add
 [libtmux/mise-tmux](https://github.com/libtmux/mise-tmux) (`v0.1.0`):
 
 ```console
-$ mise plugins install tmux https://github.com/libtmux/mise-tmux
+$ mise plugins install tmux https://github.com/libtmux/mise-tmux#v0.1.0
 ```
 
 ```console
@@ -321,8 +321,8 @@ input picks the Ubuntu image.
 Every tmux build, release or source, comes from
 [libtmux/setup-tmux](https://github.com/libtmux/setup-tmux) (`v0.1.0`), pinned
 to a full commit. It verifies each release against its pinned SHA-256, caches
-the install and supplies build dependencies when compiling from source. Every
-`apt-get` call goes through the shared
+the install and supplies build dependencies when compiling from source. The
+Ruby workflows run their own `apt-get` steps through the shared
 [apt-get action](https://github.com/libtmux/.github/tree/30f81842b1e639ea4e25f93f1f2543504178e228/actions/apt-get),
 which `test/unit/workflow_apt_test.rb` enforces.
 
