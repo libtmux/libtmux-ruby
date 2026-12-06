@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "etc"
+require "open3"
 require "rbconfig"
 require_relative "../test/support/sandbox"
 require_relative "lint/ruby_scripts"
@@ -46,11 +48,84 @@ suite_files = lambda do |suite|
   (Dir["test/#{suite}/**/*_test.rb"] + Dir[nested]).sort
 end
 
+SUMMARY_LINE = /^(\d+) runs, (\d+) assertions, (\d+) failures, (\d+) errors, (\d+) skips$/
+FINISHED_LINE = /^Finished in \d+(?:\.\d+)?s, .*$/
+SKIP_NOTE_LINE = /^You have skipped tests\. Run with --verbose for details\.$/
+
+requested_jobs = lambda do
+  raw = ENV["LIBTMUX_TEST_JOBS"]
+  next [Etc.nprocessors, 4].min if raw.nil? || raw.empty?
+
+  value = Integer(raw, 10)
+  abort "LIBTMUX_TEST_JOBS must be a positive integer" unless value.positive?
+  value
+rescue ArgumentError
+  abort "LIBTMUX_TEST_JOBS must be a positive integer"
+end
+
+partition_files = lambda do |files, workers|
+  buckets = Array.new(workers) { {bytes: 0, files: []} }
+  files.sort_by { |path| [-File.size(path), path] }.each do |path|
+    target = buckets.min_by { |bucket| bucket[:bytes] }
+    target[:files] << path
+    target[:bytes] += File.size(path)
+  end
+  buckets.map { |bucket| bucket[:files] }.reject(&:empty?)
+end
+
+run_suite = lambda do |suite, files|
+  jobs = requested_jobs.call
+  if jobs <= 1 || files.length <= 1 || !%w[unit integration].include?(suite)
+    run.call(Gem.ruby, "-Itest", "-rsupport/sandbox", "-rsupport/replay", "-e",
+      "ARGV.each { |file| require File.expand_path(file) }", *files)
+    next
+  end
+
+  buckets = partition_files.call(files, [jobs, files.length].min)
+  child_env = LibTmuxTest::Sandbox.scrub(ENV).merge("TMUX_TMPDIR" => nil, LibTmuxTest::Sandbox::MARKER => nil)
+  started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  results = buckets.map do |bucket|
+    Thread.new do
+      Open3.capture2e(child_env, Gem.ruby, "-Itest", "-rsupport/sandbox", "-rsupport/replay", "-e",
+        "ARGV.each { |file| require File.expand_path(file) }", *bucket)
+    end
+  end.map(&:value)
+  elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+
+  totals = [0, 0, 0, 0, 0]
+  complete = true
+  failed_status = nil
+  results.each do |output, status|
+    failed_status ||= status.exitstatus unless status.success?
+    match = output.match(SUMMARY_LINE)
+    if match
+      match.captures.each_with_index { |count, idx| totals[idx] += count.to_i }
+      cleaned = output.lines.reject do |line|
+        line.match?(SUMMARY_LINE) || line.match?(FINISHED_LINE) || line.match?(SKIP_NOTE_LINE)
+      end.join
+      print cleaned
+    else
+      complete = false
+      print output
+    end
+  end
+
+  if complete
+    runs, assertions, failures, errors, skips = totals
+    rate_runs = elapsed.positive? ? runs / elapsed : 0.0
+    rate_assertions = elapsed.positive? ? assertions / elapsed : 0.0
+    puts format("\nFinished in %.6fs, %.4f runs/s, %.4f assertions/s.\n", elapsed, rate_runs, rate_assertions)
+    puts "#{runs} runs, #{assertions} assertions, #{failures} failures, #{errors} errors, #{skips} skips"
+    puts "\nYou have skipped tests. Run with --verbose for details." if skips.positive?
+  end
+
+  exit(failed_status || 1) if failed_status || !complete || totals[2].positive? || totals[3].positive?
+end
+
 suites.each do |suite|
   files = ARGV.empty? ? suite_files.call(suite) : ARGV
   abort "no #{suite} tests found" if files.empty?
-  run.call(Gem.ruby, "-Itest", "-rsupport/sandbox", "-rsupport/replay", "-e",
-    "ARGV.each { |file| require File.expand_path(file) }", *files)
+  run_suite.call(suite, files)
 end
 
 if %w[types outer].include?(mode)

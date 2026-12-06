@@ -121,7 +121,7 @@ jobs:
         uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
         with:
           update: 'true'
-          args: install --yes tmux zsh
+          args: install --no-install-recommends --yes tmux zsh
       - name: Build and test the prospective release without credentials
         run: bundle exec rake release:dry_run
 
@@ -155,13 +155,12 @@ jobs:
         uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
         with:
           update: 'true'
-          args: install --yes zsh
+          args: install --no-install-recommends --yes zsh
       - name: Build the exact tmux release
         id: tmux
         uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
           version: ${{ matrix.tmux }}
-          configure-args: --disable-utf8proc
           add-to-path: 'false'
       - name: Open a tmate session before the tests
         if: ${{ github.event_name == 'workflow_dispatch' && matrix.tmate == 'before-tests' }}
@@ -269,13 +268,12 @@ jobs:
         uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
         with:
           update: 'true'
-          args: install --yes zsh
+          args: install --no-install-recommends --yes zsh
       - name: Build tmux at the commit the ref names
         id: tmux
         uses: libtmux/setup-tmux@96c8f0d575eae62d1c3419ef919b69ecc43f3cac # v0.1.0
         with:
           version: ${{ matrix.ref }}
-          configure-args: --disable-utf8proc
           add-to-path: 'true'
       - name: Check the build's version
         if: matrix.expect != ''
