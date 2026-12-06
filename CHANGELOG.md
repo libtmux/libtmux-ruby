@@ -15,10 +15,13 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Parallelize `scripts/check` unit and integration suites across isolated
+  worker sandboxes, switch `compatibility.yml` tmux cells to prebuilt
+  binaries, and pass `--no-install-recommends` to `apt-get` installs.
 - Isolate documentation build concurrency from publication, enable event-scoped
   Ruby and pnpm caches on `docs.yml`, run `identity` on `ubuntu-slim`, and
   switch `docs-preview-cleanup.yml` to same-repository `pull_request` close
-  events.
+  events. (#198)
 
 ## 0.1.3 (2026-12-05)
 

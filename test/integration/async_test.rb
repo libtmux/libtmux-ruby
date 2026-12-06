@@ -793,7 +793,12 @@ class AsyncTest < Minitest::Test
       assert_includes [:pause, :pause_requested], pause.reason
       assert_nil pause.dropped_bytes
       scope.server.run(["send-keys", "-t", "%0", "-l", "async-missed\n"])
-      loop { break if witness.next(timeout: 0.5).data&.include?("async-missed") }
+      seen = +"".b
+      loop do
+        data = witness.next(timeout: 0.5).data
+        seen << data if data
+        break if seen.scan("async-missed").length >= 2
+      end
       control.resume_output(pane_id: "%0", timeout: 0.5)
       resume = stream.next(timeout: 0.5)
       assert_includes [:resume, :resume_requested], resume.reason

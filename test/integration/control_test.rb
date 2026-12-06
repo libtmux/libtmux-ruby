@@ -65,7 +65,12 @@ class ControlIntegrationTest < Minitest::Test
         assert_nil prefix.last.dropped_bytes
 
         fixture.tmux("send-keys", "-t", "%0", "-l", "missed-marker\n")
-        loop { break if witness.next(timeout: 0.5).data&.include?("missed-marker") }
+        seen = +"".b
+        loop do
+          data = witness.next(timeout: 0.5).data
+          seen << data if data
+          break if seen.scan("missed-marker").length >= 2
+        end
         reply = control.resume_output(pane_id: "%0", timeout: 0.5)
         refute_respond_to reply, :success?
         resumed = stream.next(timeout: 0.5)
