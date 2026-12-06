@@ -42,13 +42,9 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: docs-deploy-${{ github.repository }}
-  queue: max
-
 jobs:
   identity:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     outputs:
       source-ref: ${{ steps.identity.outputs.source_ref }}
       source-repository: ${{ steps.identity.outputs.source_repository }}
@@ -181,6 +177,9 @@ jobs:
     needs: identity
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    concurrency:
+      group: docs-build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     env:
       LIBTMUX_DOCS_PORT: ruby
       LIBTMUX_DOCS_VERSION: ${{ matrix.version }}
@@ -195,7 +194,7 @@ jobs:
         with:
           repository: ${{ needs.identity.outputs.source-repository }}
           ref: ${{ needs.identity.outputs.source-ref }}
-          fetch-depth: 0
+          fetch-depth: 1
           path: port
           persist-credentials: false
 
@@ -226,9 +225,14 @@ jobs:
           path: docs
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: '26'
+          runtime: node@26
+          working-directory: docs
+          cache: ${{ github.event_name != 'workflow_dispatch' }}
+          require-lockfile: true
+        env:
+          PNPM_CONFIG_TRUST_LOCKFILE: 'true'
 
       - name: Snapshot source and exporter before native generation
         working-directory: docs
@@ -237,12 +241,15 @@ jobs:
         run: node scripts/publication-provenance.mjs snapshot "$RUNNER_TEMP/build-inputs.json" "$PWD"
 
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
+        env:
+          BUNDLE_FROZEN: 'true'
         with:
           ruby-version: '4.0.7'
           working-directory: port
-          bundler-cache: false
+          bundler-cache: ${{ github.event_name != 'workflow_dispatch' }}
 
       - name: Install the selected Ruby bundle
+        if: github.event_name == 'workflow_dispatch'
         working-directory: port
         env:
           BUNDLE_FROZEN: 'true'
@@ -260,12 +267,6 @@ jobs:
           bundle exec ruby "$GITHUB_WORKSPACE/docs-generator/scripts/export-docs/export-docs" \
             --source "$GITHUB_WORKSPACE/port" \
             --output "$GITHUB_WORKSPACE/port/docs/_build"
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        with:
-          package_json_file: docs/package.json
-      - run: pnpm install --frozen-lockfile
-        working-directory: docs
 
       - name: Build the selected Ruby documentation tree
         working-directory: docs
@@ -307,6 +308,9 @@ jobs:
   publish:
     needs: [identity, build]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.identity.outputs.should-publish == 'true' }}
+    concurrency:
+      group: docs-deploy-${{ github.repository }}
+      queue: max
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.identity.outputs.matrix) }}

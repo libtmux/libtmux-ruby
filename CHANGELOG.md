@@ -15,6 +15,11 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Isolate documentation build concurrency from publication, enable event-scoped
+  Ruby and pnpm caches on `docs.yml`, run `identity` on `ubuntu-slim`, and
+  switch `docs-preview-cleanup.yml` to same-repository `pull_request` close
+  events.
+
 ## 0.1.3 (2026-12-05)
 
 Core and Async can wait for visible pane text with a deadline. On tmux 3.7
