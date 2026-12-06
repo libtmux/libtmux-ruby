@@ -1,7 +1,7 @@
 name: docs-preview-cleanup
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   cleanup:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     environment: docs-preview-cleanup
     steps:

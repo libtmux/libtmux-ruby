@@ -50,10 +50,30 @@ class DocsWorkflowTest < Minitest::Test
   def test_arbitrary_source_builds_do_not_restore_caches
     steps = workflow.fetch("jobs").fetch("build").fetch("steps")
     ruby = steps.find { |step| step.fetch("uses", "").start_with?("ruby/setup-ruby@") }
-    assert_equal false, ruby.fetch("with").fetch("bundler-cache")
-    node = steps.find { |step| step.fetch("uses", "").start_with?("actions/setup-node@") }
-    refute node.fetch("with").key?("cache")
+    assert_equal "${{ github.event_name != 'workflow_dispatch' }}", ruby.fetch("with").fetch("bundler-cache")
+    pnpm = steps.find { |step| step.fetch("uses", "").start_with?("pnpm/setup@") }
+    assert_equal "${{ github.event_name != 'workflow_dispatch' }}", pnpm.fetch("with").fetch("cache")
     bundle = steps.find { |step| step["run"] == "bundle install" }
+    assert_equal "github.event_name == 'workflow_dispatch'", bundle.fetch("if")
     assert_equal "true", bundle.fetch("env").fetch("BUNDLE_FROZEN")
+  end
+
+  def test_publish_concurrency_is_isolated_from_pr_builds
+    doc = workflow
+    refute doc.key?("concurrency")
+    build = doc.fetch("jobs").fetch("build")
+    assert_equal "${{ github.event_name == 'pull_request' }}", build.dig("concurrency", "cancel-in-progress")
+    publish = doc.fetch("jobs").fetch("publish")
+    assert_equal "docs-deploy-${{ github.repository }}", publish.dig("concurrency", "group")
+    assert_equal "max", publish.dig("concurrency", "queue")
+  end
+
+  def test_preview_cleanup_gates_on_same_repository_pull_request_close
+    cleanup = YAML.load_file(File.expand_path("../../.github/workflows/docs-preview-cleanup.yml", __dir__))
+    triggers = cleanup.fetch("on") { cleanup.fetch(true) }
+    assert_equal ["closed"], triggers.dig("pull_request", "types")
+    refute triggers.key?("pull_request_target")
+    job = cleanup.fetch("jobs").fetch("cleanup")
+    assert_equal "github.event.pull_request.head.repo.full_name == github.repository", job.fetch("if")
   end
 end
