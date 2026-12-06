@@ -18,8 +18,8 @@ caller data even when diagnostic inspection omits it.
 ## Endpoints
 
 `Endpoint.new` takes a socket path or a socket name, and raises
-`ArgumentError` when given both. It expands the path and resolves
-`executable: "tmux"` through PATH without starting a client. Socket names use
+`ArgumentError` when given both. It resolves relative and home paths while
+preserving filesystem traversal. Socket names use
 `socket_directory`, then `TMUX_TMPDIR`, then `/tmp`, with tmux's per-user
 directory. Invalid paths/names or an unavailable executable raise
 `ArgumentError`.
@@ -38,6 +38,20 @@ The choice is made in Ruby, not by tmux, because every client runs with `TMUX`
 and `TMUX_PANE` removed and reaches the daemon through a private route to the
 socket (see [Borrowed bindings](#borrowed-bindings)). Choosing a socket never
 starts a server: a socket that does not exist raises a typed binding error.
+
+`environment:` selects the socket. By default the endpoint captures the
+process environment for child clients. Pass `env:` to `Endpoint.new`,
+`Server.new`, `Server.open` or `Server.start` to supply a complete child map.
+`Endpoint.new` and the borrowing factories also use that map to select the
+socket when it is unspecified.
+
+`Endpoint#environment` returns the frozen child map. The endpoint copies its
+keys and values, drops nil entries and omits `TMUX` and `TMUX_PANE`. It looks
+up the executable in the captured PATH, or the process PATH if the map has
+none. Core, Async and control clients use the captured map, and terminal
+attachment supplies its own TERM. Changes to the original map or process
+environment do not affect the binding. The `environment:` creation option
+for sessions, windows and panes sets the environment of the new pane.
 
 `Endpoint.from_env` follows `TMUX` alone: it uses the socket from `TMUX`, or
 tmux's `default` socket name when absent, and ignores `LIBTMUX_SOCKET_PATH` and
@@ -77,6 +91,22 @@ leaving the block retires those resources. Startup errors and cancellation
 clean up partially established ownership. `owned?` distinguishes this case
 from a borrowed binding; it does not grant ownership of another daemon.
 
+An explicit `endpoint:` publishes that owned daemon at the selected path. The
+library starts the daemon in a private subdirectory beside the endpoint and
+uses an atomic hard link to publish its socket. An occupied path raises
+`Errno::EEXIST`, including a competing library startup, without replacing the
+existing endpoint. tmux reports its private startup path in `socket_path`.
+Callers must control the selected directory; same-user tampering with that
+private directory remains outside the ownership contract.
+
+For named endpoints, startup creates only the `tmux-UID` directory with mode
+0700. Its parent must exist. An existing UID directory must be a real
+directory owned by the current UID with no other-user permission bits; group
+permissions are allowed. Explicit paths never create parents. A missing or
+removed root fails without choosing `/tmp`. Close checks socket identity
+before removing a published path and reaps its owned child before removing
+its private directory. It retains caller-provided parent directories.
+
 ## Closing bindings
 
 `Server#close` stops admission, requests cancellation of owned clients and
@@ -93,6 +123,20 @@ without killing the parent's processes or removing its files.
 a command result. It can destroy a borrowed daemon and all of its sessions;
 this mutation is separate from closing the local binding. Successful client
 status is command evidence, not a substitute for closing local resources.
+
+## Session scopes
+
+`Server#with_session` creates a session, yields it, then kills that captured
+session ID on normal return or an exception. It returns the block result and
+requires a block. Supply an explicit name and command. The scope accepts the session creation
+options without a separate creation receipt. The cleanup uses a fresh default command deadline and no cancelled
+body token. It leaves other sessions and the borrowed daemon running.
+
+If both the body and cleanup raise, `CleanupError` retains their exception
+objects as `body_error` and `cleanup_error`. A cleanup failure alone propagates
+as its original exception. `Server.open` also preserves both errors if its
+block and binding close fail. For a lifecycle failure, `CleanupError#recovery`
+exposes the owner so the caller can retry `close`.
 
 ## Entity references
 
@@ -1303,3 +1347,12 @@ end
 <!-- /example -->
 
 The program prints `Received: café`.
+
+## Lifecycle ownership and discovery
+
+[Ownership, discovery and find or create](../lifecycle.md) documents
+receipt-backed resource ownership, created or reused results, and bounded
+discovery. Keep the client binding open until ownership cleanup completes.
+`OwnedResource#use` closes at block exit. A failed close keeps its error and
+allows retry. The Async facade uses its bound Core transport for ownership
+and defers task cancellation during receipt handoff.

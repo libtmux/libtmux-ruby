@@ -146,6 +146,29 @@ logs: %1, %2
 
 Pane commands take argument arrays.
 
+## Own a session on a running server
+
+`Server.open` borrows the running tmux daemon. `with_session` creates a
+session for its block and removes that session when the block exits.
+
+<!-- example: default_session -->
+```ruby
+# frozen_string_literal: true
+
+require "libtmux"
+require "securerandom"
+
+LibTmux::Server.open do |server|
+  server.with_session(name: "ruby-example-#{SecureRandom.hex(4)}", command: ["/bin/cat"]) do |session|
+    puts "session windows: #{session.list_windows.length}"
+  end
+end
+```
+<!-- /example -->
+
+See [lifecycle operations](docs/lifecycle.md) for explicit adoption, bounded
+discovery and created or reused resources.
+
 ## Drive a pane
 
 ### [`Pane#split`][pane-split]: split a pane, type into it, resize it

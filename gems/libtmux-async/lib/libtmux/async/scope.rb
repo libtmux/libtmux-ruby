@@ -304,7 +304,7 @@ module LibTmux
         @waiting << ticket
         @queued_bytes += bytes
         ticket.execution = ProcessDriver.new(self, ticket, argv.map { |arg| arg.dup.freeze }.freeze,
-          input.b.freeze, deadline, cancel, @limits, stdout_tail: stdout_tail)
+          input.b.freeze, deadline, cancel, @limits, environment: @server.endpoint.environment, stdout_tail: stdout_tail)
         ticket.task = ::Async::Task.new(@parent) do
           begin
             ticket.result = ticket.execution.call
