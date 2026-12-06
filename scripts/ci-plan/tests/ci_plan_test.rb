@@ -20,9 +20,9 @@ class CIPlanTest < Minitest::Test
   UNSUPPORTED = MANIFEST.fetch("unsupported")
   DEVELOPMENT = MANIFEST.fetch("development")
   GOOD_NEEDS = {
-    "plan" => {"result" => "success", "outputs" => {"release_artifacts" => "true", "run_cells" => "true",
+    "plan" => {"result" => "success", "outputs" => {"run_checks" => "true", "run_cells" => "true",
                                                     "run_unsupported" => "false", "run_development" => "false"}},
-    "release_artifacts" => {"result" => "success"}, "cell" => {"result" => "success"},
+    "checks" => {"result" => "success"}, "cell" => {"result" => "success"},
     "unsupported" => {"result" => "skipped"}, "development" => {"result" => "skipped"}
   }.freeze
 
@@ -79,7 +79,7 @@ class CIPlanTest < Minitest::Test
     assert_equal UNSUPPORTED.map { |entry| [entry["tmux"], entry["check"]] }, result.fetch("unsupported").map { |leg| leg.values_at("tmux", "check") }
     assert_equal DEVELOPMENT.map { |entry| entry["commit"] }, result.fetch("development").map { |leg| leg.fetch("ref") }
     assert_equal [NEWEST_RUBY], (result.fetch("unsupported") + result.fetch("development")).map { |leg| leg.fetch("ruby") }.uniq
-    assert_equal CIPlan::FIXED_JOBS + result.values_at("cells", "unsupported", "development").sum(&:length), result.fetch("expected_jobs")
+    assert_equal CIPlan::FIXED_JOBS + 1 + result.values_at("cells", "unsupported", "development").sum(&:length), result.fetch("expected_jobs")
   end
 
   def check_an_explicit_scope_beats_the_event
@@ -203,10 +203,37 @@ class CIPlanTest < Minitest::Test
 
   def check_the_job_count_adds_up
     [plan("push"), plan("workflow_dispatch", scope: "full"), plan("push", scope: "full"),
+      plan("pull_request", changed_files: ["REVIEW.md", "docs/index.md"]),
       plan("workflow_dispatch", scope: "custom", tmux_ref: "master,#{NEWEST},3.3")].each do |result|
       assert_equal CIPlan.job_names(result).length, result.fetch("expected_jobs")
     end
     assert_equal RUBIES.length * 2 + 3, plan("push").fetch("expected_jobs")
+  end
+
+  def check_unit_runs_once_per_ruby_on_the_newest_tmux_cell
+    [plan("push"), plan("workflow_dispatch", scope: "full")].each do |result|
+      unit_cells = result.fetch("cells").select { |cell| cell.fetch("unit") }
+      assert_equal RUBIES.sort, unit_cells.map { |cell| cell.fetch("ruby") }.sort
+      assert_equal [NEWEST], unit_cells.map { |cell| cell.fetch("tmux") }.uniq
+    end
+  end
+
+  def check_docs_only_pr_skips_cells_and_release_artifacts
+    result = plan("pull_request", changed_files: ["REVIEW.md", "docs/benchmark.md", "gems/libtmux/CHANGELOG.md"])
+    assert_equal true, result.fetch("docs_only")
+    assert_equal true, result.fetch("run_checks")
+    assert_equal false, result.fetch("release_artifacts")
+    assert_empty result.fetch("cells")
+    assert_equal 3, result.fetch("expected_jobs")
+
+    %w[README.md gems/libtmux/README.md docs/recipes.md docs/reference/api.md .github/workflows/compatibility.yml].each do |path|
+      non_docs = plan("pull_request", changed_files: ["REVIEW.md", path])
+      assert_equal false, non_docs.fetch("docs_only"), path
+      refute_empty non_docs.fetch("cells"), path
+    end
+
+    assert_equal false, plan("push", changed_files: ["REVIEW.md"]).fetch("docs_only")
+    assert_equal false, plan("workflow_dispatch", changed_files: ["REVIEW.md"]).fetch("docs_only")
   end
 
   def check_the_matrix_is_never_empty
@@ -216,7 +243,7 @@ class CIPlanTest < Minitest::Test
 
   def check_the_report_needs_the_plan_and_every_planned_job
     assert_equal [], CIPlan.check_needs(GOOD_NEEDS)
-    %w[plan release_artifacts cell].each do |job|
+    %w[plan checks cell].each do |job|
       %w[failure cancelled skipped].each do |result|
         refute_empty CIPlan.check_needs(GOOD_NEEDS.merge(job => GOOD_NEEDS.fetch(job).merge("result" => result))), [job, result].inspect
       end
@@ -279,6 +306,9 @@ class CIPlanTest < Minitest::Test
     ["the dry run ignores a given scope", :release_artifacts?, ->(event, _scope) { %w[push pull_request].include?(event) }, :check_the_dry_run_follows_the_event],
     ["every custom ref is built from source", :custom_legs, ->(manifest, refs, _cell_rubies, source_rubies) { {"cells" => [], "unsupported" => [], "development" => refs.product(source_rubies).map { |ref, ruby| CIPlan.source_leg(manifest, ref, ruby) }} }, :check_custom_names_resolve_to_their_job],
     ["the job names omit the legs", :job_names, ->(_result) { ["plan"] }, :check_the_job_count_adds_up],
+    ["unit assignment skips rubies", :assign_unit_cells, ->(_cells) {}, :check_unit_runs_once_per_ruby_on_the_newest_tmux_cell],
+    ["docs-only gating ignores path allowlist", :docs_only_path?, ->(_path) { true }, :check_docs_only_pr_skips_cells_and_release_artifacts],
+    ["docs-only gating triggers outside pull_request", :docs_only_change?, ->(_event, scope, files) { scope.to_s.empty? && !files.empty? }, :check_docs_only_pr_skips_cells_and_release_artifacts],
     ["the report ignores the plan", :check_needs, ->(needs) { NEEDS_RULE.call(needs.merge("plan" => {"result" => "success", "outputs" => needs.dig("plan", "outputs")})) }, :check_the_report_needs_the_plan_and_every_planned_job],
     ["the report accepts a skip for a planned job", :check_needs, ->(needs) { NEEDS_RULE.call(needs).reject { |problem| problem.include?("finished skipped, not success") } }, :check_the_report_needs_the_plan_and_every_planned_job],
     ["the report accepts a job the plan left out running", :check_needs, ->(needs) { NEEDS_RULE.call(needs).reject { |problem| problem.end_with?("not skipped") } }, :check_a_job_the_plan_left_out_must_not_have_run],
@@ -328,12 +358,14 @@ class CIPlanTest < Minitest::Test
   def test_the_outputs_are_single_line_json_and_flags
     result = plan("push")
     outputs = CIPlan.outputs(result)
-    assert_equal %w[scope os release_artifacts cells run_cells ids unsupported run_unsupported development run_development expected_jobs], outputs.keys
+    assert_equal %w[scope os newest_ruby run_checks docs_only release_artifacts cells run_cells ids unit_ids unsupported run_unsupported development run_development expected_jobs], outputs.keys
     outputs.each_value { |value| refute_includes value, "\n" }
     assert_equal result.fetch("cells"), JSON.parse(outputs.fetch("cells")).fetch("include")
-    assert_equal %w[true false false true], outputs.values_at("run_cells", "run_unsupported", "run_development", "release_artifacts")
+    assert_equal %w[true false true true false false],
+      outputs.values_at("run_checks", "docs_only", "release_artifacts", "run_cells", "run_unsupported", "run_development")
     assert_equal result.fetch("cells").map { |cell| cell["id"] }.join(","), outputs.fetch("ids")
-    assert_equal "9", outputs.fetch("expected_jobs")
+    assert_equal result.fetch("cells").select { |cell| cell["unit"] }.map { |cell| cell["id"] }.join(","), outputs.fetch("unit_ids")
+    assert_equal (RUBIES.length * 2 + 3).to_s, outputs.fetch("expected_jobs")
   end
 
   def test_the_command_writes_outputs_and_exits_nonzero_on_a_refused_plan

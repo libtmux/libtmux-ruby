@@ -183,11 +183,51 @@ class MatrixTest < Minitest::Test
     end
   end
 
+  def test_integration_suite_mode_requires_one_suite_summary
+    skip "the matrix runs on Linux only" unless RUBY_PLATFORM.include?("linux")
+    cell = CompatibilityMatrix.cells.find { |item| item.fetch("id") == "linux/4.0.7/3.7c" }
+    Dir.mktmpdir("libtmux-ruby-matrix-suite-") do |directory|
+      ruby, tmux, = fake_toolchain(directory, false, suites: 1)
+      result = CompatibilityMatrix.execute(cell, {"4.0.7" => ruby}, {"3.7c" => tmux}, directory, suite: "integration")
+      assert_equal "PASS", result.fetch("status")
+      assert_equal "integration", result.fetch("suite")
+      assert_equal 1, result.fetch("suites").length
+      assert CompatibilityMatrix.valid_pass?(result, cell, suite: "integration")
+      refute CompatibilityMatrix.valid_pass?(result, cell, suite: "outer")
+
+      report = {"source_digest" => CompatibilityMatrix.digest, "cells" => [result]}
+      File.write(File.join(directory, "matrix.json"), JSON.generate(report))
+      status = nil
+      output, = capture_io do
+        status = CompatibilityMatrix.run(["--merge", directory, "--suite", "integration", "--only", cell.fetch("id"),
+          "--output", File.join(directory, "merged")])
+      end
+      assert_equal 0, status, output
+      assert_equal "PASS", JSON.parse(output).fetch("status")
+
+      bad_status = nil
+      bad_output, = capture_io do
+        bad_status = CompatibilityMatrix.run(["--merge", directory, "--suite", "outer", "--only", cell.fetch("id"),
+          "--output", File.join(directory, "bad")])
+      end
+      assert_equal 1, bad_status, bad_output
+      assert_equal "INVALID_EVIDENCE", JSON.parse(bad_output).fetch("cells").first.fetch("status")
+
+      unit_status = nil
+      unit_output, = capture_io do
+        unit_status = CompatibilityMatrix.run(["--merge", directory, "--suite", "integration",
+          "--unit-cells", cell.fetch("id"), "--only", cell.fetch("id"), "--output", File.join(directory, "unit_bad")])
+      end
+      assert_equal 1, unit_status, unit_output
+      assert_equal "INVALID_EVIDENCE", JSON.parse(unit_output).fetch("cells").first.fetch("status")
+    end
+  end
+
   private
 
   # Returns paths of a Ruby and a tmux that stand in for a cell's toolchain,
   # the log of the tmux commands, and the log of the sandboxes the Ruby saw.
-  def fake_toolchain(directory, leaks)
+  def fake_toolchain(directory, leaks, suites: 3)
     ruby, tmux, tmuxes, sandboxes = %w[ruby tmux tmux.log sandboxes].map { |name| File.join(directory, name) }
     File.write(tmuxes, "")
     File.write(ruby, <<~RUBY, perm: 0o755)
@@ -199,7 +239,7 @@ class MatrixTest < Minitest::Test
       require "socket"
       File.write("#{sandboxes}", ENV.fetch("TMUX_TMPDIR") + "\n", mode: "a")
       #{'UNIXServer.new(File.join(ENV.fetch("TMUX_TMPDIR"), "custom.sock"))' if leaks}
-      3.times { puts "1 runs, 1 assertions, 0 failures, 0 errors, 0 skips" }
+      #{suites}.times { puts "1 runs, 1 assertions, 0 failures, 0 errors, 0 skips" }
     RUBY
     LibTmuxTest::StubExecutable.write(tmux, <<~'STUB', LOG: tmuxes)
       if ARGV.first == "-V"
