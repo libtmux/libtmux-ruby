@@ -259,8 +259,7 @@ class CompatibilityWorkflowTest < Minitest::Test
     "a macOS runner is added" => [->(w, _r) { w["jobs"]["extra"] = {"runs-on" => "macos-15"} }, "must not run on macOS"],
     "the release stops calling compatibility" => [->(_w, r) { r["jobs"]["compatibility"]["uses"] = "./.github/workflows/docs.yml" }, "a job must call compatibility.yml"],
     "the release asks for the edges" => [->(_w, r) { r["jobs"]["compatibility"]["with"]["scope"] = "edges" }, "must ask for scope full"],
-    "the release prepares without waiting" => [->(_w, r) { r["jobs"]["prepare"].delete("needs") }, "prepare must wait for the full compatibility run"],
-    "the upload skips the preparation" => [->(_w, r) { r["jobs"]["publish"]["needs"] = [] }, "publish must wait for the full compatibility run"]
+    "the upload skips compatibility" => [->(_w, r) { r["jobs"]["publish"]["needs"] = [] }, "publish must wait for the full compatibility run"]
   }.freeze
 
   SESSION_MUTATIONS = {
@@ -339,16 +338,19 @@ class CompatibilityWorkflowTest < Minitest::Test
   end
 
   def test_the_release_workflow_keeps_its_own_dry_run_and_the_push_check
-    prepare = RELEASE.fetch("jobs").fetch("prepare")
-    runs = prepare.fetch("steps").map { |step| step["run"].to_s }
+    publish = RELEASE.fetch("jobs").fetch("publish")
+    runs = publish.fetch("steps").map { |step| step["run"].to_s }
     assert_includes runs.join("\n"), "scripts/release/release-ci check"
     assert_includes runs.join("\n"), "release:dry_run"
+    assert_includes runs.join("\n"), "release:verify"
+    assert_includes runs.join("\n"), "release:publish"
+    assert_includes runs.join("\n"), "release:github"
   end
 
   # The retry logic lives in scripts/release/release-ci, where a test covers it,
   # so the step is one command and the workflow holds no gh call of its own.
   def test_the_release_retry_step_runs_the_tested_script_and_no_gh_call
-    steps = RELEASE.fetch("jobs").fetch("prepare").fetch("steps")
+    steps = RELEASE.fetch("jobs").fetch("publish").fetch("steps")
     restore = steps.find { |step| step["id"] == "restore" }
     refute_nil restore
     assert_equal "bundle exec scripts/release/release-ci restore pkg/release", restore.fetch("run")
@@ -357,6 +359,14 @@ class CompatibilityWorkflowTest < Minitest::Test
     end
     gate = steps.find { |step| step.dig("with", "name") == ReleaseCI::ARTIFACT && step["uses"].to_s.start_with?("actions/upload-artifact@") }
     assert_equal "steps.restore.outputs.retained != 'true'", gate.fetch("if")
+    dry_run_index = steps.index { |step| step["run"].to_s.include?("release:dry_run") }
+    upload_index = steps.index(gate)
+    verify_index = steps.index { |step| step["run"].to_s.include?("release:verify") }
+    creds_index = steps.index { |step| step["uses"].to_s.start_with?("rubygems/configure-rubygems-credentials@") }
+    publish_index = steps.index { |step| step["name"] == ReleaseCI::PUBLISH_STEP }
+    github_index = steps.index { |step| step["run"].to_s.include?("release:github") }
+    assert dry_run_index < upload_index && upload_index < verify_index && verify_index < creds_index &&
+      creds_index < publish_index && publish_index < github_index
   end
 
   def test_the_names_the_retry_script_looks_for_are_the_workflows
