@@ -200,6 +200,7 @@ jobs:
         with:
           name: matrix-${{ matrix.system }}-${{ matrix.ruby }}-${{ matrix.tmux }}
           path: build/matrix/
+          overwrite: true
           if-no-files-found: warn
       - name: Open a tmate session after a failure
         if: ${{ failure() && github.event_name == 'workflow_dispatch' && matrix.tmate == 'on-failure' }}
@@ -360,4 +361,5 @@ jobs:
         with:
           name: compatibility-report
           path: build/matrix/matrix.json
+          overwrite: true
           if-no-files-found: warn
