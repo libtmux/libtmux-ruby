@@ -119,12 +119,12 @@ $ git push origin refs/tags/v<version>
 
 The [Release workflow](../.github/workflows/release.yml) validates the tag,
 runs the full compatibility scope on its exact commit (every supported tmux
-release on every Ruby, the refusal jobs and the development build), requires
-the master push check above, tests the entire artifact set and retains it
-before requesting credentials. It uploads core,
-Async, MCP and workspace in that order, then creates a GitHub release with
-the same files. Publishing does not change versions or create tags.
-Releases run serially; an active publication is not cancelled by a newer tag.
+release on every Ruby, the refusal jobs and the development build), then in its
+publish job requires the master push check above, tests and retains the artifact
+set before requesting credentials, uploads core, Async, MCP and workspace in
+that order, and creates a GitHub release with the same files. Publishing does
+not change versions or create tags. Releases run serially; an active
+publication is not cancelled by a newer tag.
 
 Verify all four version pages on RubyGems and the GitHub release. The
 publisher compares each registry SHA-256 with `release.json` after upload;
