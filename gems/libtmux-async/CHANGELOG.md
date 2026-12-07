@@ -11,6 +11,10 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.3 (2026-12-06)
+
+No entries for `libtmux-async`.
+
 ## 0.1.4.alpha.2 (2026-12-06)
 
 No entries for `libtmux-async`.

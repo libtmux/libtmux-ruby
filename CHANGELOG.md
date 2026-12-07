@@ -15,6 +15,11 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.3 (2026-12-06)
+
+- Ignore the active run attempt and queued publish steps in `release-ci`
+  `restore` after consolidating `release.yml` publication into one job. (#207)
+
 ## 0.1.4.alpha.2 (2026-12-06)
 
 - Ignore replay test scratch directories in `.gitignore` so parallel unit tests
