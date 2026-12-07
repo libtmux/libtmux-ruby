@@ -39,13 +39,34 @@ module CIPlan
   # The plan and the report, which every run has.
   FIXED_JOBS = 2
 
+  DOCS_ONLY_FILES = %w[
+    AGENTS.md CITATION.cff CLAUDE.md CHANGELOG.md LICENSE REVIEW.md
+    .github/CONTRIBUTING.md .github/PULL_REQUEST_TEMPLATE.md .github/SCRIPTS.md .github/WRITING.md
+  ].freeze
+  DOCS_ONLY_EXCLUDED = %w[docs/recipes.md].freeze
+  DOCS_ONLY_EXCLUDED_PREFIXES = %w[docs/reference/].freeze
+
   # Each conditional job and the plan output that says whether it runs.
   PLANNED_JOBS = {
-    "release_artifacts" => "release_artifacts",
+    "checks" => "run_checks",
     "cell" => "run_cells",
     "unsupported" => "run_unsupported",
     "development" => "run_development"
   }.freeze
+
+  def self.docs_only_path?(path)
+    return false if path.to_s.empty? || DOCS_ONLY_EXCLUDED.include?(path)
+    return false if DOCS_ONLY_EXCLUDED_PREFIXES.any? { |prefix| path.start_with?(prefix) }
+
+    DOCS_ONLY_FILES.include?(path) ||
+      path.start_with?("docs/") ||
+      path.match?(%r{\Agems/[^/]+/CHANGELOG\.md\z})
+  end
+
+  def self.docs_only_change?(event, scope, changed_files)
+    event == "pull_request" && scope.to_s.empty? && !changed_files.empty? &&
+      changed_files.all? { |path| docs_only_path?(path) }
+  end
 
   def self.split_list(value)
     value.to_s.split(",").map(&:strip).reject(&:empty?).uniq
@@ -104,10 +125,10 @@ module CIPlan
     %w[push pull_request].include?(event) && scope.to_s.empty?
   end
 
-  def self.cell(manifest, ruby, tmux)
+  def self.cell(manifest, ruby, tmux, unit: false)
     system = manifest.fetch("systems").first
     {"id" => [system, ruby, tmux].join("/"), "system" => system, "ruby" => ruby, "tmux" => tmux,
-     "tmate" => "off"}
+     "unit" => unit, "tmate" => "off"}
   end
 
   def self.suffix(ruby, default)
@@ -163,7 +184,7 @@ module CIPlan
     all.first["tmate"] = mode
   end
 
-  def self.plan(manifest, event:, scope: "", tmux_ref: "", ruby: "", os: "", tmate: "")
+  def self.plan(manifest, event:, scope: "", tmux_ref: "", ruby: "", os: "", tmate: "", changed_files: [])
     chosen = resolve_scope(event, scope)
     check_scope_inputs(chosen, tmux_ref)
     image = choose_image(os)
@@ -172,37 +193,55 @@ module CIPlan
     cell_rubies = requested.empty? ? rubies : requested
     source_rubies = requested.empty? ? [rubies.last] : requested
     supported = CIManifest.supported(manifest)
+    docs_only = docs_only_change?(event, scope, changed_files)
 
-    legs =
-      if chosen == "custom"
-        refs = custom_refs(tmux_ref)
-        planned = custom_legs(manifest, refs, cell_rubies, source_rubies)
-        total = planned.values.sum(&:length)
-        raise Error, "this run would have #{total} jobs; at most #{MAX_CUSTOM_LEGS} fit a custom run" if total > MAX_CUSTOM_LEGS
+    if docs_only
+      assign_tmate(event, tmate.to_s.empty? ? "off" : tmate, {"cells" => [], "unsupported" => [], "development" => []})
+      legs = {"cells" => [], "unsupported" => [], "development" => []}
+      artifacts = false
+    else
+      legs =
+        if chosen == "custom"
+          refs = custom_refs(tmux_ref)
+          planned = custom_legs(manifest, refs, cell_rubies, source_rubies)
+          total = planned.values.sum(&:length)
+          raise Error, "this run would have #{total} jobs; at most #{MAX_CUSTOM_LEGS} fit a custom run" if total > MAX_CUSTOM_LEGS
 
-        planned
-      else
-        versions = (chosen == "full") ? supported : edge_versions(supported)
-        {"cells" => cell_rubies.product(versions).map { |r, tmux| cell(manifest, r, tmux) },
-         "unsupported" => [], "development" => []}.tap do |full|
-          next unless chosen == "full"
+          planned
+        else
+          versions = (chosen == "full") ? supported : edge_versions(supported)
+          {"cells" => cell_rubies.product(versions).map { |r, tmux| cell(manifest, r, tmux) },
+           "unsupported" => [], "development" => []}.tap do |full|
+            next unless chosen == "full"
 
-          manifest.fetch("unsupported").product(source_rubies).each { |entry, r| full["unsupported"] << unsupported_leg(manifest, entry, r) }
-          manifest.fetch("development").product(source_rubies).each { |entry, r| full["development"] << development_leg(manifest, entry, r) }
+            manifest.fetch("unsupported").product(source_rubies).each { |entry, r| full["unsupported"] << unsupported_leg(manifest, entry, r) }
+            manifest.fetch("development").product(source_rubies).each { |entry, r| full["development"] << development_leg(manifest, entry, r) }
+          end
         end
-      end
-    require_legs(legs)
-    assign_tmate(event, tmate.to_s.empty? ? "off" : tmate, legs)
+      require_legs(legs)
+      assign_tmate(event, tmate.to_s.empty? ? "off" : tmate, legs)
+      assign_unit_cells(legs.fetch("cells"))
+      artifacts = release_artifacts?(event, scope)
+    end
 
-    artifacts = release_artifacts?(event, scope)
-    legs.merge("scope" => chosen, "os" => image, "release_artifacts" => artifacts,
-      "expected_jobs" => FIXED_JOBS + (artifacts ? 1 : 0) + legs.values.sum(&:length))
+    run_checks = true
+    legs.merge("scope" => chosen, "os" => image, "newest_ruby" => rubies.last,
+      "run_checks" => run_checks, "docs_only" => docs_only,
+      "release_artifacts" => artifacts,
+      "expected_jobs" => FIXED_JOBS + (run_checks ? 1 : 0) + legs.values.sum(&:length))
+  end
+
+  def self.assign_unit_cells(cells)
+    by_ruby = {}
+    cells.each { |entry| by_ruby[entry.fetch("ruby")] = entry }
+    by_ruby.each_value { |entry| entry["unit"] = true }
   end
 
   def self.job_names(result)
     names = ["plan", "All required cells"]
-    names << "Release artifacts (no publishing)" if result.fetch("release_artifacts")
-    names + result.fetch("cells").map { |c| "#{c["system"]} / Ruby #{c["ruby"]} / tmux #{c["tmux"]}" } +
+    names << "Static checks and docs" if result.fetch("run_checks")
+    names +
+      result.fetch("cells").map { |c| "#{c["system"]} / Ruby #{c["ruby"]} / tmux #{c["tmux"]}" } +
       result.fetch("unsupported").map { |leg| leg.fetch("name") } + result.fetch("development").map { |leg| leg.fetch("name") }
   end
 
@@ -225,9 +264,13 @@ module CIPlan
   def self.outputs(result)
     compact = ->(legs) { JSON.generate("include" => legs) }
     {"scope" => result.fetch("scope"), "os" => result.fetch("os"),
+     "newest_ruby" => result.fetch("newest_ruby"),
+     "run_checks" => result.fetch("run_checks").to_s,
+     "docs_only" => result.fetch("docs_only").to_s,
      "release_artifacts" => result.fetch("release_artifacts").to_s,
      "cells" => compact.call(result.fetch("cells")), "run_cells" => (!result.fetch("cells").empty?).to_s,
      "ids" => result.fetch("cells").map { |c| c.fetch("id") }.join(","),
+     "unit_ids" => result.fetch("cells").select { |c| c.fetch("unit") }.map { |c| c.fetch("id") }.join(","),
      "unsupported" => compact.call(result.fetch("unsupported")), "run_unsupported" => (!result.fetch("unsupported").empty?).to_s,
      "development" => compact.call(result.fetch("development")), "run_development" => (!result.fetch("development").empty?).to_s,
      "expected_jobs" => result.fetch("expected_jobs").to_s}
@@ -255,6 +298,7 @@ module CIPlan
       args.on("--ruby VERSIONS") { |value| options[:ruby] = value }
       args.on("--os IMAGE") { |value| options[:os] = value }
       args.on("--tmate MODE") { |value| options[:tmate] = value }
+      args.on("--changed-files FILE") { |value| options[:changed_files] = value }
       args.on("--github-output FILE") { |value| options[:github_output] = value }
       args.on("--summary FILE") { |value| options[:summary] = value }
       args.on("--version VERSION") { |value| options[:version] = value }
@@ -275,8 +319,13 @@ module CIPlan
     when "plan"
       raise OptionParser::MissingArgument, "--event" unless options[:event]
 
+      changed_files = if options[:changed_files] && File.file?(options[:changed_files])
+        File.readlines(options[:changed_files], chomp: true).reject(&:empty?)
+      else
+        []
+      end
       result = plan(CIManifest.load, event: options[:event], scope: options[:scope].to_s, tmux_ref: options[:tmux_ref].to_s,
-        ruby: options[:ruby].to_s, os: options[:os].to_s, tmate: options[:tmate].to_s)
+        ruby: options[:ruby].to_s, os: options[:os].to_s, tmate: options[:tmate].to_s, changed_files: changed_files)
       puts JSON.pretty_generate(result)
       File.open(options[:github_output], "a") { |file| outputs(result).each { |key, value| file.puts("#{key}=#{value}") } } if options[:github_output]
       File.open(options[:summary], "a") { |file| file.write(summary(result)) } if options[:summary]

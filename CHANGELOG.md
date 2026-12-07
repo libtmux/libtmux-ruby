@@ -15,9 +15,13 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Split static checks and packaging dry runs into a single `checks` job, run
+  unit tests once per Ruby, gate docs-only PRs, move `plan` and `report` to
+  `ubuntu-slim`, and limit `runtime-dependencies.yml` to dependency/workflow
+  changes with PR cancelation.
 - Parallelize `scripts/check` unit and integration suites across isolated
   worker sandboxes, switch `compatibility.yml` tmux cells to prebuilt
-  binaries, and pass `--no-install-recommends` to `apt-get` installs.
+  binaries, and pass `--no-install-recommends` to `apt-get` installs. (#199)
 - Isolate documentation build concurrency from publication, enable event-scoped
   Ruby and pnpm caches on `docs.yml`, run `identity` on `ubuntu-slim`, and
   switch `docs-preview-cleanup.yml` to same-repository `pull_request` close

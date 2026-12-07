@@ -60,15 +60,19 @@ jobs:
   # full test the whole table.
   plan:
     name: plan
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
       scope: ${{ steps.plan.outputs.scope }}
       os: ${{ steps.plan.outputs.os }}
+      newest_ruby: ${{ steps.plan.outputs.newest_ruby }}
+      run_checks: ${{ steps.plan.outputs.run_checks }}
+      docs_only: ${{ steps.plan.outputs.docs_only }}
       release_artifacts: ${{ steps.plan.outputs.release_artifacts }}
       cells: ${{ steps.plan.outputs.cells }}
       run_cells: ${{ steps.plan.outputs.run_cells }}
       ids: ${{ steps.plan.outputs.ids }}
+      unit_ids: ${{ steps.plan.outputs.unit_ids }}
       unsupported: ${{ steps.plan.outputs.unsupported }}
       run_unsupported: ${{ steps.plan.outputs.run_unsupported }}
       development: ${{ steps.plan.outputs.development }}
@@ -78,6 +82,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: scripts
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
           ruby-version: '4.0.7'
@@ -91,6 +96,11 @@ jobs:
           IMAGE: ${{ inputs.os }}
           TMATE: ${{ inputs.tmate }}
         run: |
+          changed_arg=()
+          if [ "$EVENT" = pull_request ] && git rev-parse --verify -q HEAD^2 >/dev/null; then
+            git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files.txt"
+            changed_arg=(--changed-files "$RUNNER_TEMP/changed-files.txt")
+          fi
           ruby scripts/ci-plan/ci-plan plan \
             --event "$EVENT" \
             --scope "$SCOPE" \
@@ -98,14 +108,15 @@ jobs:
             --ruby "$RUBY" \
             --os "$IMAGE" \
             --tmate "$TMATE" \
+            "${changed_arg[@]}" \
             --github-output "$GITHUB_OUTPUT" \
             --summary "$GITHUB_STEP_SUMMARY"
 
-  release_artifacts:
-    name: Release artifacts (no publishing)
+  checks:
+    name: Static checks and docs
     needs: plan
-    if: needs.plan.outputs.release_artifacts == 'true'
-    runs-on: ubuntu-24.04
+    if: needs.plan.outputs.run_checks == 'true'
+    runs-on: ${{ needs.plan.outputs.os }}
     timeout-minutes: 10
     env:
       BUNDLE_FROZEN: 'true'
@@ -115,14 +126,18 @@ jobs:
           persist-credentials: false
       - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # v1.345.0
         with:
-          ruby-version: '4.0.7'
+          ruby-version: ${{ needs.plan.outputs.newest_ruby }}
           bundler-cache: true
+      - name: Run static checks, RBS validation, and docs build
+        run: bundle exec scripts/check static
       - name: Install consumer test prerequisites
+        if: needs.plan.outputs.release_artifacts == 'true'
         uses: libtmux/.github/actions/apt-get@30f81842b1e639ea4e25f93f1f2543504178e228
         with:
           update: 'true'
           args: install --no-install-recommends --yes tmux zsh
       - name: Build and test the prospective release without credentials
+        if: needs.plan.outputs.release_artifacts == 'true'
         run: bundle exec rake release:dry_run
 
   cell:
@@ -174,6 +189,7 @@ jobs:
           TMUX_BINARY: ${{ steps.tmux.outputs.binary }}
         run: >-
           bundle exec scripts/matrix/matrix
+          --suite "${{ matrix.unit && 'unit+integration' || 'integration' }}"
           --cell "$MATRIX_SYSTEM/$RUBY_VERSION/$TMUX_VERSION"
           --ruby "$RUBY_VERSION=$(ruby -e 'print Gem.ruby')"
           --tmux "$TMUX_VERSION=$TMUX_BINARY"
@@ -305,8 +321,8 @@ jobs:
   report:
     name: All required cells
     if: ${{ always() }}
-    needs: [plan, release_artifacts, cell, unsupported, development]
-    runs-on: ubuntu-24.04
+    needs: [plan, checks, cell, unsupported, development]
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -329,7 +345,15 @@ jobs:
         if: ${{ always() && needs.plan.outputs.run_cells == 'true' }}
         env:
           CELLS: ${{ needs.plan.outputs.ids }}
-        run: scripts/matrix/matrix --merge build/matrix-input --require-all --only "$CELLS" --output build/matrix
+          UNIT_CELLS: ${{ needs.plan.outputs.unit_ids }}
+        run: >-
+          scripts/matrix/matrix
+          --merge build/matrix-input
+          --suite integration
+          --unit-cells "$UNIT_CELLS"
+          --require-all
+          --only "$CELLS"
+          --output build/matrix
       - name: Retain the combined report
         if: ${{ always() && needs.plan.outputs.run_cells == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

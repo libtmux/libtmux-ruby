@@ -11,8 +11,8 @@ root = File.expand_path("..", __dir__)
 Dir.chdir(root)
 
 mode = ARGV.shift || "mid"
-unless %w[unit mid integration packaging types outer].include?(mode)
-  abort "usage: scripts/check [unit|mid|integration|packaging|types|outer] [test files]"
+unless %w[unit mid integration packaging types static unit+integration outer].include?(mode)
+  abort "usage: scripts/check [unit|mid|integration|packaging|types|static|unit+integration|outer] [test files]"
 end
 abort "test file arguments require unit mode" if mode != "unit" && !ARGV.empty?
 
@@ -20,7 +20,7 @@ run = lambda do |*command|
   system(*command) || exit($?.exitstatus || 1)
 end
 
-if %w[mid outer].include?(mode)
+if %w[mid static outer].include?(mode)
   scripts = RubyScripts.find(root)
   files = Dir["{gems,test,examples}/**/*.rb", "gems/*/*.gemspec"] + %w[Gemfile Rakefile] + scripts
   files.each { |file| RubyVM::InstructionSequence.compile_file(file) }
@@ -31,13 +31,14 @@ if %w[mid outer].include?(mode)
   run.call(Gem.ruby, "scripts/examples/examples", "--check")
 end
 
-run.call(Gem.ruby, "scripts/types", "--check") if %w[mid types outer].include?(mode)
-run.call(Gem.ruby, "scripts/export-docs/export-docs", "--check") if %w[types outer].include?(mode)
+run.call(Gem.ruby, "scripts/types", "--check") if %w[mid types static outer].include?(mode)
+run.call(Gem.ruby, "scripts/export-docs/export-docs", "--check") if %w[types static outer].include?(mode)
 
 suites = case mode
 when "unit", "mid" then ["unit"]
+when "unit+integration" then %w[unit integration]
 when "outer" then %w[unit integration packaging]
-when "types" then []
+when "types", "static" then []
 else [mode]
 end
 
@@ -128,9 +129,9 @@ suites.each do |suite|
   run_suite.call(suite, files)
 end
 
-if %w[types outer].include?(mode)
+if %w[types static outer].include?(mode)
   paths = Dir["gems/*/sig"].sort.flat_map { |path| ["-I", path] }
   run.call(Gem.ruby, Gem.bin_path("rbs", "rbs"), *paths, "validate")
 end
 
-run.call(Gem.ruby, "scripts/docs/docs") if mode == "outer"
+run.call(Gem.ruby, "scripts/docs/docs") if %w[static outer].include?(mode)

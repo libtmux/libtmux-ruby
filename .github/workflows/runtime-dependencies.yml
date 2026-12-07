@@ -1,12 +1,27 @@
 name: Runtime dependency updates
 on:
   pull_request:
+    paths:
+      - Gemfile
+      - Gemfile.lock
+      - 'gems/*/*.gemspec'
+      - .github/workflows/runtime-dependencies.yml
   push:
     branches: [master]
+    paths:
+      - Gemfile
+      - Gemfile.lock
+      - 'gems/*/*.gemspec'
+      - .github/workflows/runtime-dependencies.yml
+  workflow_dispatch:
   schedule:
     - cron: '19 6 * * 1'
 permissions:
   contents: read
+
+concurrency:
+  group: runtime-deps-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   latest:

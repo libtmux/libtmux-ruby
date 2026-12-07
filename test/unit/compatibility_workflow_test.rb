@@ -17,7 +17,7 @@ class CompatibilityWorkflowTest < Minitest::Test
   MANIFEST = CIManifest.load
 
   MATRIX_OUTPUTS = {"cell" => "cells", "unsupported" => "unsupported", "development" => "development"}.freeze
-  FLAGS = {"release_artifacts" => "release_artifacts", "cell" => "run_cells", "unsupported" => "run_unsupported",
+  FLAGS = {"checks" => "run_checks", "cell" => "run_cells", "unsupported" => "run_unsupported",
            "development" => "run_development"}.freeze
 
   def self.copy(object)
@@ -80,15 +80,25 @@ class CompatibilityWorkflowTest < Minitest::Test
       found << "#{name}: the matrix is listed in the workflow" if job.dig("strategy", "matrix").is_a?(Hash)
     end
 
+    checks = jobs.fetch("checks")
+    found << "checks: must run on the image the plan chose" unless checks.fetch("runs-on") == "${{ needs.plan.outputs.os }}"
+    found << "checks: must run static checks" unless steps_of(checks).any? { |step| step["run"].to_s.include?("scripts/check static") }
+    dry_run = steps_of(checks).find { |step| step["run"].to_s.include?("release:dry_run") }
+    found << "checks: dry_run must run only when release_artifacts is true" unless dry_run && dry_run["if"] == "needs.plan.outputs.release_artifacts == 'true'"
+
+    cell_run = steps_of(jobs.fetch("cell")).find { |step| step["run"].to_s.include?("scripts/matrix/matrix") }
+    found << "cell: must pass unit+integration when matrix.unit is true" unless cell_run && cell_run["run"].include?("matrix.unit && 'unit+integration' || 'integration'")
+
     report = jobs.fetch("report")
     found << "report: keeps its name, All required cells" unless report["name"] == "All required cells"
     found << "report: must run when a job it waits for failed" unless report["if"].to_s.delete(" ") == "${{always()}}"
     found << "report: must wait for every other job" unless needs(report).sort == (jobs.keys - ["report"]).sort
     verify = steps_of(report).find { |step| step["run"].to_s.include?("scripts/ci-plan/ci-plan verify") }
     found << "report: must verify the needs context with the plan script" unless verify && verify.dig("env", "NEEDS") == "${{ toJSON(needs) }}"
-    merge = steps_of(report).find { |step| step["run"].to_s.include?("scripts/matrix/matrix --merge") }
+    merge = steps_of(report).find { |step| step["run"].to_s.include?("scripts/matrix/matrix") && step["run"].to_s.include?("--merge") }
     found << "report: must require the planned cells" unless merge && merge["run"].include?("--require-all") && merge["run"].include?('--only "$CELLS"') &&
-      merge.dig("env", "CELLS") == "${{ needs.plan.outputs.ids }}"
+      merge["run"].include?("--suite integration") && merge["run"].include?('--unit-cells "$UNIT_CELLS"') &&
+      merge.dig("env", "CELLS") == "${{ needs.plan.outputs.ids }}" && merge.dig("env", "UNIT_CELLS") == "${{ needs.plan.outputs.unit_ids }}"
 
     group = workflow.fetch("concurrency")
     # A dispatch and a call carry a scope, and a push and a pull request do not.
@@ -224,14 +234,18 @@ class CompatibilityWorkflowTest < Minitest::Test
     "a matrix reads another output" => [->(w, _r) { w["jobs"]["unsupported"]["strategy"]["matrix"] = "${{ fromJSON(needs.plan.outputs.cells) }}" }, "unsupported: the matrix must come from the plan"],
     "a job runs on a fixed image" => [->(w, _r) { w["jobs"]["cell"]["runs-on"] = "ubuntu-24.04" }, "must run on the image the plan chose"],
     "a job stops waiting for the plan" => [->(w, _r) { w["jobs"]["development"].delete("needs") }, "development: must wait for the plan"],
-    "a job runs on an event instead of the plan" => [->(w, _r) { w["jobs"]["release_artifacts"]["if"] = "github.event_name != 'workflow_dispatch'" }, "release_artifacts: runs when the plan says so"],
+    "a job runs on an event instead of the plan" => [->(w, _r) { w["jobs"]["checks"]["if"] = "github.event_name != 'workflow_dispatch'" }, "checks: runs when the plan says so"],
+    "the checks job skips static checks" => [->(w, _r) { w["jobs"]["checks"]["steps"].reject! { |s| s["run"].to_s.include?("scripts/check static") } }, "checks: must run static checks"],
+    "the checks dry run ignores release_artifacts" => [->(w, _r) { w["jobs"]["checks"]["steps"].find { |s| s["run"].to_s.include?("release:dry_run") }.delete("if") }, "checks: dry_run must run only when release_artifacts is true"],
+    "the cell skips unit tests" => [->(w, _r) { w["jobs"]["cell"]["steps"].find { |s| s["run"].to_s.include?("scripts/matrix/matrix") }["run"].sub!("matrix.unit && 'unit+integration' || 'integration'", "integration") }, "cell: must pass unit+integration"],
     "a job runs when another flag says so" => [->(w, _r) { w["jobs"]["unsupported"]["if"] = "needs.plan.outputs.run_cells == 'true'" }, "unsupported: runs when the plan says so"],
     "the report is renamed" => [->(w, _r) { w["jobs"]["report"]["name"] = "Report" }, "keeps its name"],
     "the report is skipped after a failure" => [->(w, _r) { w["jobs"]["report"].delete("if") }, "must run when a job it waits for failed"],
     "the report forgets a job" => [->(w, _r) { w["jobs"]["report"]["needs"] -= ["development"] }, "must wait for every other job"],
     "a job is added that the report does not wait for" => [->(w, _r) { w["jobs"]["extra"] = {"runs-on" => "ubuntu-24.04", "steps" => []} }, "must wait for every other job"],
     "the report stops verifying the plan" => [->(w, _r) { w["jobs"]["report"]["steps"].reject! { |s| s["run"].to_s.include?("ci-plan verify") } }, "must verify the needs context"],
-    "the report requires every cell again" => [->(w, _r) { w["jobs"]["report"]["steps"].find { |s| s["run"].to_s.include?("matrix --merge") }["run"].sub!(' --only "$CELLS"', "") }, "must require the planned cells"],
+    "the report requires every cell again" => [->(w, _r) { w["jobs"]["report"]["steps"].find { |s| s["run"].to_s.include?("scripts/matrix/matrix") }["run"].sub!(' --only "$CELLS"', "") }, "must require the planned cells"],
+    "the report stops verifying unit cells" => [->(w, _r) { w["jobs"]["report"]["steps"].find { |s| s["run"].to_s.include?("scripts/matrix/matrix") }["run"].sub!(' --unit-cells "$UNIT_CELLS"', "") }, "must require the planned cells"],
     "a dispatch shares its group with the push" => [->(w, _r) { w["concurrency"]["group"] = w["concurrency"]["group"].sub("inputs.scope && github.run_id || ", "") }, "must have its own concurrency group"],
     "a pull request shares one group with every other" => [->(w, _r) { w["concurrency"]["group"] = w["concurrency"]["group"].sub("github.event_name == 'pull_request' && github.ref || ", "") }, "must keep their groups"],
     "every run cancels its predecessor" => [->(w, _r) { w["concurrency"]["cancel-in-progress"] = true }, "only a pull request may cancel"],

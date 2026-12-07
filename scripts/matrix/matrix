@@ -46,7 +46,7 @@ module CompatibilityMatrix
     environment.merge!(LibTmuxTest::Sandbox.overlay(environment, directory: sandbox))
   end
 
-  def self.execute(cell, rubies, tmuxes, directory)
+  def self.execute(cell, rubies, tmuxes, directory, suite: "outer")
     host = RUBY_PLATFORM.include?("linux") ? "linux" : "unsupported"
     return cell.merge("status" => "MISSING_RUNNER") unless host == cell.fetch("os")
 
@@ -61,7 +61,7 @@ module CompatibilityMatrix
     # whole matrix after every cell was marked.
     sandbox, = LibTmuxTest::Sandbox.prepare({})
     begin
-      result = run_cell(cell, ruby, tmux, directory, sandbox)
+      result = run_cell(cell, ruby, tmux, directory, sandbox, suite: suite)
     ensure
       released = LibTmuxTest::Sandbox.release(sandbox, tmux: tmux)
     end
@@ -72,7 +72,9 @@ module CompatibilityMatrix
     cell.merge("status" => "FAIL", "error_class" => error.class.name)
   end
 
-  def self.run_cell(cell, ruby, tmux, directory, sandbox)
+  SUITE_COUNTS = {"outer" => 3, "unit+integration" => 2, "integration" => 1}.freeze
+
+  def self.run_cell(cell, ruby, tmux, directory, sandbox, suite: "outer")
     base = defined?(Bundler) ? Bundler.unbundled_env : ENV.to_h
     environment = cell_environment(base, ruby, tmux, sandbox)
     executor = LibTmux::Internal::ProcessExecutor.new(stdout_limit: 16 << 20, stderr_limit: 4 << 20)
@@ -83,19 +85,20 @@ module CompatibilityMatrix
     unless ruby_probe.success? && tmux_probe.success? && ruby_identity == cell.fetch("ruby") && tmux_identity == "tmux #{cell.fetch("tmux")}"
       return cell.merge("status" => "WRONG_TOOLCHAIN", "observed_ruby" => ruby_identity, "observed_tmux" => tmux_identity)
     end
-    result = executor.run([ruby, "-S", "bundle", "exec", ruby, "scripts/check", "outer"], env: environment, timeout: 290)
+    result = executor.run([ruby, "-S", "bundle", "exec", ruby, "scripts/check", suite], env: environment, timeout: 290)
     log = cell.fetch("id").tr("/", "-") + ".log"
     File.binwrite(File.join(directory, log), result.stdout + result.stderr)
     summaries = result.stdout.scan(/(\d+) runs, (\d+) assertions, (\d+) failures, (\d+) errors, (\d+) skips/)
+    expected_suites = SUITE_COUNTS.fetch(suite)
     skipped = summaries.any? { |row| row.last.to_i.positive? }
     status = if !result.success?
       "FAIL"
     elsif skipped
       "INCOMPLETE"
     else
-      (summaries.length < 3) ? "INCOMPLETE" : "PASS"
+      (summaries.length < expected_suites) ? "INCOMPLETE" : "PASS"
     end
-    cell.merge("status" => status, "exit_status" => result.status.exitstatus, "log" => log,
+    cell.merge("status" => status, "suite" => suite, "exit_status" => result.status.exitstatus, "log" => log,
       "observed_ruby" => ruby_identity, "observed_tmux" => tmux_identity,
       "ruby_sha256" => Digest::SHA256.file(ruby).hexdigest, "tmux_sha256" => Digest::SHA256.file(tmux).hexdigest,
       "suites" => summaries.map { |row| %w[tests assertions failures errors skips].zip(row.map(&:to_i)).to_h },
@@ -104,21 +107,24 @@ module CompatibilityMatrix
     cell.merge("status" => "FAIL", "error_class" => error.class.name)
   end
 
-  def self.valid_pass?(item, cell)
+  def self.valid_pass?(item, cell, suite: "outer", unit_cells: [])
+    cell_suite = unit_cells.include?(cell.fetch("id")) ? "unit+integration" : suite
+    expected_suites = SUITE_COUNTS.fetch(cell_suite)
     item["status"] == "PASS" && item["exit_status"] == 0 &&
+      (cell_suite == "outer" || item["suite"] == cell_suite) &&
       item.values_at("os", "ruby", "tmux") == cell.values_at("os", "ruby", "tmux") &&
       item["process_bound_mcp"] == cell.fetch("process_bound_mcp") &&
       item["observed_ruby"] == cell.fetch("ruby") && item["observed_tmux"] == "tmux #{cell.fetch("tmux")}" &&
       %w[ruby_sha256 tmux_sha256].all? { |key| item[key].is_a?(String) && item[key].match?(/\A[a-f0-9]{64}\z/) } &&
       item["whole_monotonic_seconds"].is_a?(Numeric) && item["whole_monotonic_seconds"].finite? && item["whole_monotonic_seconds"].positive? &&
-      item["suites"].is_a?(Array) && item["suites"].length == 3 && item["suites"].all? do |suite|
-        suite.is_a?(Hash) && %w[tests assertions].all? { |key| suite[key].is_a?(Integer) && suite[key].positive? } &&
-          suite.values_at("failures", "errors", "skips") == [0, 0, 0]
+      item["suites"].is_a?(Array) && item["suites"].length == expected_suites && item["suites"].all? do |suite_summary|
+        suite_summary.is_a?(Hash) && %w[tests assertions].all? { |key| suite_summary[key].is_a?(Integer) && suite_summary[key].positive? } &&
+          suite_summary.values_at("failures", "errors", "skips") == [0, 0, 0]
       end
   end
 
   def self.run(arguments)
-    options = {rubies: {}, tmuxes: {}, directory: File.join(ROOT, "build/matrix")}
+    options = {rubies: {}, tmuxes: {}, directory: File.join(ROOT, "build/matrix"), suite: "outer", unit_cells: []}
     parser = OptionParser.new do |args|
       args.banner = "Usage: scripts/matrix/matrix [--plan | --run | --merge DIR] [options]"
       args.on("--plan", "Print every required cell without executing") { options[:plan] = true }
@@ -135,6 +141,8 @@ module CompatibilityMatrix
         key, path = value.split("=", 2)
         options[:tmuxes][key] = path && File.expand_path(path)
       }
+      args.on("--suite SUITE", "Check suite to run/verify: outer (default), integration, or unit+integration") { |value| options[:suite] = value }
+      args.on("--unit-cells IDS", "Comma-separated cell IDs expected to report unit+integration") { |value| options[:unit_cells] = value.split(",") }
       args.on("--output DIR", "JSON report and per-cell logs") { |value| options[:directory] = File.expand_path(value) }
       args.on("--merge DIR", "Merge cell reports without omitting missing or failed cells") { |value| options[:merge] = File.expand_path(value) }
       args.on("--require-all", "Exit unsuccessfully unless every required cell passes") { options[:require_all] = true }
@@ -142,10 +150,12 @@ module CompatibilityMatrix
     end
     parser.parse!(arguments)
     raise ArgumentError, "unexpected arguments" unless arguments.empty?
+    raise ArgumentError, "unknown suite" unless SUITE_COUNTS.key?(options[:suite])
     raise ArgumentError, "unknown cell" if options[:cell] && !cells.any? { |cell| cell.fetch("id") == options[:cell] }
     raise ArgumentError, "unknown Ruby version" unless (options[:rubies].keys - RUBIES).empty?
     raise ArgumentError, "unknown tmux version" unless (options[:tmuxes].keys - TMUXES).empty?
     raise ArgumentError, "unknown cell in --only" unless (options[:only].to_a - cells.map { |cell| cell.fetch("id") }).empty?
+    raise ArgumentError, "unknown cell in --unit-cells" unless (options[:unit_cells] - cells.map { |cell| cell.fetch("id") }).empty?
     raise ArgumentError, "--only names no cell" if options[:only] && options[:only].empty?
     selected = options[:only] ? cells.select { |cell| options[:only].include?(cell.fetch("id")) } : cells
     fingerprint = digest
@@ -157,7 +167,7 @@ module CompatibilityMatrix
         evidence = inputs.flat_map { |input| input.fetch("cells") }.select do |item|
           item.fetch("id") == cell.fetch("id") && item.fetch("status") != "UNVERIFIED"
         end.map do |item|
-          (item.fetch("status") == "PASS" && !valid_pass?(item, cell)) ? item.merge("status" => "INVALID_EVIDENCE") : item
+          (item.fetch("status") == "PASS" && !valid_pass?(item, cell, suite: options[:suite], unit_cells: options[:unit_cells])) ? item.merge("status" => "INVALID_EVIDENCE") : item
         end
         evidence.find { |item| item.fetch("status") != "PASS" } || evidence.first || cell
       end
@@ -165,7 +175,7 @@ module CompatibilityMatrix
       FileUtils.mkdir_p(options[:directory])
       Dir.chdir(ROOT) do
         report_cells = report_cells.map do |cell|
-          (options[:cell] && cell.fetch("id") != options[:cell]) ? cell : execute(cell, options[:rubies], options[:tmuxes], options[:directory])
+          (options[:cell] && cell.fetch("id") != options[:cell]) ? cell : execute(cell, options[:rubies], options[:tmuxes], options[:directory], suite: options[:suite])
         end
       end
     end
