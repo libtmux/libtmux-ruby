@@ -330,6 +330,12 @@ other supported release, the refusal jobs and the development build. The
 it publishes anything. The `All required cells` job is the one check to require:
 it passes when every planned job succeeded and every other job was skipped.
 
+Static checks and packaging validation run once in `checks` (`Static checks and
+docs`), and unit tests run once per Ruby on its newest planned tmux cell rather
+than repeating across every cell. Documentation- and policy-only pull requests
+run `checks` (excluding `release:dry_run`) and skip the compatibility matrix
+while still passing `All required cells`.
+
 Run the workflow on any branch, against any tmux version, tag, branch or full
 commit of github.com/tmux/tmux. Put the comma-separated list in `tmux-ref`,
 with `scope=custom`:
