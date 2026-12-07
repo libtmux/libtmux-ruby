@@ -223,6 +223,14 @@ class MatrixTest < Minitest::Test
     end
   end
 
+  def test_replay_scratch_directory_does_not_alter_source_digest
+    before = CompatibilityMatrix.digest
+    Dir.mktmpdir("-libtmux-ruby-replay-", CompatibilityMatrix::ROOT) do |directory|
+      File.write(File.join(directory, "fixture.rb"), "puts :probe\n")
+      assert_equal before, CompatibilityMatrix.digest
+    end
+  end
+
   private
 
   # Returns paths of a Ruby and a tmux that stand in for a cell's toolchain,

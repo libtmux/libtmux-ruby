@@ -3,6 +3,7 @@
 /dist/
 /coverage/
 /tmp/
+/-libtmux-ruby-replay-*/
 /docs/_build/
 *.log
 
