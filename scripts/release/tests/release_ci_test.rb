@@ -116,6 +116,19 @@ class ReleaseCITest < Minitest::Test
     end
   end
 
+  def test_a_retry_ignores_its_own_in_progress_publish_job
+    skipped_attempt = {"name" => ReleaseCI::PUBLISH_JOB, "run_attempt" => 1, "status" => "completed",
+                       "conclusion" => "skipped", "steps" => []}
+    current_attempt = {"name" => ReleaseCI::PUBLISH_JOB, "run_attempt" => 2, "status" => "in_progress",
+                       "conclusion" => nil, "steps" => [
+                         {"name" => "Restore artifacts on a workflow retry", "status" => "in_progress", "conclusion" => nil},
+                         {"name" => ReleaseCI::PUBLISH_STEP, "status" => "queued", "conclusion" => nil}
+                       ]}
+    run = Run.new(jobs: [skipped_attempt, current_attempt])
+    refute run.restore(2)
+    assert_empty run.downloads
+  end
+
   def test_the_upload_step_is_found_on_a_later_page_of_jobs
     filler = Array.new(100) { |index| {"name" => "job #{index}", "steps" => []} }
     run = Run.new(jobs: filler + [publish_job("success")])
