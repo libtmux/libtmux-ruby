@@ -54,7 +54,7 @@ class ReleaseCI
       @downloader.call(run_id, ARTIFACT, directory)
       return true
     end
-    if attempt > 1 && publication_attempted?(repository, run_id)
+    if attempt > 1 && publication_attempted?(repository, run_id, attempt)
       raise Error, "Release artifacts are missing after publication was attempted; recover the original files."
     end
 
@@ -82,10 +82,13 @@ class ReleaseCI
 
   private
 
-  def publication_attempted?(repository, run_id)
+  def publication_attempted?(repository, run_id, attempt)
     jobs(repository, run_id).any? do |job|
+      next false if job["run_attempt"] == attempt
+
       job["name"] == PUBLISH_JOB && Array(job["steps"]).any? do |step|
-        step["name"] == PUBLISH_STEP && step["conclusion"] != "skipped"
+        step["name"] == PUBLISH_STEP && step["conclusion"] != "skipped" &&
+          !%w[queued pending].include?(step["status"])
       end
     end
   end
