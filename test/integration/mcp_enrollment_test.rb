@@ -43,12 +43,18 @@ class MCPEnrollmentTest < Minitest::Test
   def test_partial_editor_refuses_without_changing_input_and_pregrant_cancel_has_no_authorization
     with_shell do |registry, pane, _channel, _scope, _source|
       pane.send_text('unfinished-input')
+      pane.wait_for_text('unfinished-input', interval: 0.01, timeout: 0.5)
       failure = assert_raises(LibTmux::UnsupportedFeatureError) do
         registry.prepare(pane.ref, script_digest: Digest::SHA256.hexdigest('exit 0'), timeout: 0.5)
       end
       assert_equal :not_sent, failure.delivery
       assert_includes pane.capture.text, 'unfinished-input'
       pane.send_keys('C-u')
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.5
+      while pane.capture.text.include?('unfinished-input')
+        flunk 'C-u did not clear unfinished-input' if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+        sleep 0.01
+      end
       prepared = registry.prepare(pane.ref, script_digest: Digest::SHA256.hexdigest('exit 0'), timeout: 0.5)
       token = LibTmux::Internal::Cancellation.new
       token.cancel
