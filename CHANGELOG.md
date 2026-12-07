@@ -15,8 +15,10 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.1 (2026-12-06)
+
 - Consolidate `release.yml` post-compatibility `prepare`, `publish`, and
-  `github_release` into a single `publish` job under `environment: release`.
+  `github_release` into a single `publish` job under `environment: release`. (#202)
 - Split static checks and packaging dry runs into a single `checks` job, run
   unit tests once per Ruby, gate docs-only PRs, move `plan` and `report` to
   `ubuntu-slim`, and limit `runtime-dependencies.yml` to dependency/workflow

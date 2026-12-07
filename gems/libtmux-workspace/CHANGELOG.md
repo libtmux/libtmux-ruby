@@ -11,6 +11,10 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.1 (2026-12-06)
+
+No entries for `libtmux-workspace`.
+
 ## 0.1.3 (2026-12-05)
 
 - Workspace load errors identify the pane and failed directory check without
