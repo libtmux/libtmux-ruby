@@ -15,6 +15,13 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.2 (2026-12-06)
+
+- Ignore replay test scratch directories in `.gitignore` so parallel unit tests
+  do not alter `CompatibilityMatrix.digest`. (#204)
+- Overwrite compatibility cell and report artifacts on workflow reruns and
+  synchronize ZLE input in `MCPEnrollmentTest`. (#205)
+
 ## 0.1.4.alpha.1 (2026-12-06)
 
 - Consolidate `release.yml` post-compatibility `prepare`, `publish`, and
