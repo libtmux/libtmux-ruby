@@ -221,7 +221,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: libtmux/docs
-          ref: 6e47aa143726238d3e276161e012073c5d1b08ed # main
+          ref: ef7b9f523eb550a79af9c09f0aa5053babb58a31 # main
           path: docs
           persist-credentials: false
 
@@ -317,7 +317,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@6e47aa143726238d3e276161e012073c5d1b08ed # main
+    uses: libtmux/docs/.github/workflows/reusable-deploy.yml@ef7b9f523eb550a79af9c09f0aa5053babb58a31 # main
     with:
       path-prefix: ruby/${{ matrix.version }}
       artifact: docs-ruby-${{ matrix.version }}
