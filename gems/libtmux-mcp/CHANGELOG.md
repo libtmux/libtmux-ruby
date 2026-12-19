@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.5 (unreleased)
 
+## 0.1.5.alpha.3 (2026-12-19)
+
 - Read `/proc/self/status` via libc `read` in `MCP::ProcessIdentity` to avoid
   Ruby 4.0's `IO::Buffer` warning under `Async`, route `with_bound_endpoint`
   through `LibTmux::Internal::ServerOps`, and add `_Cancellation` RBS typing on
