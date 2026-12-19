@@ -12,4 +12,13 @@ module RubyScripts
       end.sort
     end
   end
+
+  def self.lint_targets(root)
+    Dir.chdir(root) do
+      gem_files = Dir["gems/**/*.rb", "gems/**/*.gemspec", "gems/*/exe/*", "gems/*/libexec/*"].select do |path|
+        File.file?(path) && (path.end_with?(".rb", ".gemspec") || File.open(path, &:gets).to_s.start_with?(SHEBANG))
+      end
+      (find(root) + gem_files).uniq.sort
+    end
+  end
 end

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "libtmux/interrupt_guard"
 require "io/console"
 require "libtmux/server"
 require "libtmux/child"
@@ -59,7 +60,7 @@ module LibTmux
         raise ArgumentError, "term must name a terminal type"
       end
       raise ArgumentError, "read_only must be Boolean" unless [true, false].include?(read_only)
-      unless timeout.nil? || (timeout.is_a?(Numeric) && timeout.finite? && timeout.positive?)
+      if !(timeout.nil? || (timeout.is_a?(Numeric) && timeout.finite? && timeout.positive?))
         raise ArgumentError, "terminal timeout must be positive and finite, or nil"
       end
       argv = @pin.command_prefix + ["attach-session", "-E", *(read_only ? ["-r"] : []), "-t", session_id]
@@ -81,32 +82,30 @@ module LibTmux
       def call
         failure = result = nil
         begin
-          Thread.handle_interrupt(Exception => :never) do
+          Internal::InterruptGuard.defer do
+            check_cancel
+            check_deadline
+            @tty = @terminal.dup
+            @tty.close_on_exec = true
+            @mode = @tty.console_mode
+            @child = OwnedChild.new
             begin
-              check_cancel
-              check_deadline
-              @tty = @terminal.dup
-              @tty.close_on_exec = true
-              @mode = @tty.console_mode
-              @child = OwnedChild.new
-              begin
-                @pid = Process.spawn({"TMUX" => nil, "TMUX_PANE" => nil, "TERM" => @term},
-                  *@argv, in: @tty, out: @tty, err: @tty, close_others: true)
-              rescue SystemCallError, IOError => error
-                raise TransportError.new("terminal client could not start (#{error.class})", **details(:spawn)), cause: nil
-              ensure
-                @child.spawned(@pid)
-              end
-              Thread.handle_interrupt(Exception => :immediate) { result = await_exit }
-            rescue Exception => error
-              failure = error
+              @pid = Process.spawn({"TMUX" => nil, "TMUX_PANE" => nil, "TERM" => @term},
+                *@argv, in: @tty, out: @tty, err: @tty, close_others: true)
+            rescue SystemCallError, IOError => error
+              raise TransportError.new("terminal client could not start (#{error.class})", **details(:spawn)), cause: nil
             ensure
-              errors = retire
-              if failure.is_a?(Error)
-                failure.__send__(:attach_cleanup_errors, errors)
-              elsif !failure && !errors.empty?
-                failure = TransportError.new("terminal cleanup failed", **details(:retire), cleanup_errors: errors)
-              end
+              @child.spawned(@pid)
+            end
+            Internal::InterruptGuard.allow { result = await_exit }
+          rescue Exception => error
+            failure = error
+          ensure
+            errors = retire
+            if failure.is_a?(Error)
+              failure.__send__(:attach_cleanup_errors, errors)
+            elsif !failure && !errors.empty?
+              failure = TransportError.new("terminal cleanup failed", **details(:retire), cleanup_errors: errors)
             end
           end
         rescue Exception => deferred

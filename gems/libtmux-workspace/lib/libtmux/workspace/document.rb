@@ -122,7 +122,7 @@ module LibTmux
         end
         validate_tree(value)
         value
-      rescue JSON::ParserError, JSON::NestingError, Psych::Exception, EncodingError
+      rescue JSON::ParserError, Psych::Exception, EncodingError
         raise ConfigError.new("invalid workspace syntax", path: "$", expected: "data-only bounded JSON or YAML"), cause: nil
       end
 

@@ -349,6 +349,30 @@ class ProcessExecutorTest < Minitest::Test
     end
   end
 
+  def test_interrupt_guard_defers_and_allows_interrupts
+    guard = LibTmux::Internal::InterruptGuard
+    assert_equal 42, guard.defer { 42 }
+    assert_equal 99, guard.on_blocking { 99 }
+    assert_equal 7, guard.allow { 7 }
+
+    deferred = false
+    raised_in_allow = false
+    thread = Thread.new do
+      guard.defer do
+        Thread.current.raise(Interrupt, "stop")
+        deferred = true
+        begin
+          guard.allow { nil }
+        rescue Interrupt
+          raised_in_allow = true
+        end
+      end
+    end
+    assert thread.join(1.0)
+    assert deferred, "interrupt fired inside InterruptGuard.defer"
+    assert raised_in_allow, "pending interrupt did not fire inside InterruptGuard.allow"
+  end
+
   def test_shared_child_owner_reaps_only_after_final_signal_handoff
     assert LibTmux::Internal.const_defined?(:OwnedChild), "shared child owner is missing"
     child = LibTmux::Internal::OwnedChild.new

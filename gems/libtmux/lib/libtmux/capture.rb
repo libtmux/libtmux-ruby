@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
 require "securerandom"
-require "set"
 require_relative "snapshot"
 require_relative "metadata"
 require_relative "process"
+require_relative "server_ops"
 require_relative "tmux_version"
 
 module LibTmux
@@ -62,7 +62,7 @@ module LibTmux
         if cancel && !(cancel.respond_to?(:cancelled?) && cancel.respond_to?(:reader))
           raise ArgumentError, "cancel must be a cancellation token"
         end
-        unless pane_filter.nil? || (pane_filter.is_a?(String) && !pane_filter.empty?)
+        if !(pane_filter.nil? || (pane_filter.is_a?(String) && !pane_filter.empty?))
           raise ArgumentError, "pane_filter must be a nonempty String or nil"
         end
       end
@@ -273,8 +273,7 @@ module LibTmux
 
       def acquire_filtered_ids(budget, pane_filter)
         remaining = check_budget(budget)
-        result = @server.__send__(:execute_typed,
-          ["list-panes", "-a", "-f", pane_filter, "-F", framing(["pane_id"])],
+        result = ServerOps.execute_typed(@server, ["list-panes", "-a", "-f", pane_filter, "-F", framing(["pane_id"])],
           timeout: remaining, cancel: budget.fetch(:cancel))
         budget[:bytes] += result.stdout.bytesize
         capacity("capture exceeds its total byte limit") if budget.fetch(:bytes) > budget.fetch(:max_bytes)
@@ -294,7 +293,7 @@ module LibTmux
       def read(budget, source, attempt, argv, field_count)
         started_at = monotonic
         remaining = check_budget(budget)
-        result = @server.__send__(:execute_typed, argv, timeout: remaining, cancel: budget.fetch(:cancel))
+        result = ServerOps.execute_typed(@server, argv, timeout: remaining, cancel: budget.fetch(:cancel))
         finished_at = monotonic
         budget[:bytes] += result.stdout.bytesize
         capacity("capture exceeds its total byte limit") if budget.fetch(:bytes) > budget.fetch(:max_bytes)

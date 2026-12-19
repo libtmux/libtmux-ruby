@@ -109,7 +109,7 @@ module LibTmux
       # effect and the version travels in the error text.
       def connected(prefix)
         marker = "libtmux-version-#{SecureRandom.hex(16)}-"
-        result = yield(prefix + [PROBE_COMMAND, "-C", marker + '#{version}'])
+        result = yield(prefix + [PROBE_COMMAND, "-C", marker + "\#{version}"])
         stderr = result.stderr.dup.force_encoding(Encoding::UTF_8)
         if !result.success? && result.stdout.empty? && (match = /\Aunknown command: #{Regexp.escape(marker)}([^\n]+)\n\z/.match(stderr))
           return require_supported(match[1])
@@ -231,7 +231,7 @@ module LibTmux
       # delivery is forced; the error keeps its own phase.
       def not_sent(error)
         details = {delivery: :not_sent, phase: error.phase, pid: error.pid, cleanup_errors: error.cleanup_errors,
-          expected: error.expected}
+                   expected: error.expected}
         return error.class.new(error.message, result: error.result, **details) if error.is_a?(CommandError)
 
         error.class.new(error.message, **details)

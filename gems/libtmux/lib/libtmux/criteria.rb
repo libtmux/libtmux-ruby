@@ -72,7 +72,7 @@ module LibTmux
 
       schema = Internal::Catalog.entity(entity)
       new(entity, Normalizer.new(entity, wire: true).normalize(schema, data["where"]))
-    rescue JSON::ParserError, JSON::NestingError, EncodingError
+    rescue JSON::ParserError, EncodingError
       raise InvalidFilterError.new(expected: "bounded UTF-8 JSON object"), cause: nil
     end
 
@@ -99,7 +99,7 @@ module LibTmux
       preflight([record])
       matches(record, @tree)
     end
-    alias === call
+    alias_method :===, :call
 
     def to_proc
       method(:call).to_proc
@@ -167,7 +167,7 @@ module LibTmux
             relation = schema.relations.fetch(name)
             require_complete(record, :relation, name, child_path)
             value = record.__send__(:read_relation, name)
-            children = relation.cardinality == :many ? value : [value].compact
+            children = (relation.cardinality == :many) ? value : [value].compact
             condition.each_pair do |operator, child_tree|
               next if child_tree.nil?
 
@@ -248,7 +248,7 @@ module LibTmux
     end
 
     def wire_scalar(condition)
-      condition.to_h { |op, value| [OPERATORS.fetch(op), op == :not ? wire_scalar(value) : duplicate_value(value)] }
+      condition.to_h { |op, value| [OPERATORS.fetch(op), (op == :not) ? wire_scalar(value) : duplicate_value(value)] }
     end
 
     def duplicate_value(value)
@@ -341,7 +341,7 @@ module LibTmux
       def relation(relation, input, path, depth)
         visit(path, depth)
         fail_at(path, "nonempty relation operator object") unless input.is_a?(Hash) && !input.empty?
-        allowed = relation.cardinality == :many ? %i[some every none] : %i[is is_not]
+        allowed = (relation.cardinality == :many) ? %i[some every none] : %i[is is_not]
         output = {}
         input.each do |key, value|
           op = operator(key)
@@ -374,7 +374,7 @@ module LibTmux
 
         case field.type
         when :integer
-          unless value.is_a?(Integer) && (!field.min || value >= field.min) && (!field.max || value <= field.max)
+          if !(value.is_a?(Integer) && (!field.min || value >= field.min) && (!field.max || value <= field.max))
             fail_at(path, "integer within catalog bounds")
           end
           value

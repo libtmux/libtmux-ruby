@@ -26,6 +26,8 @@ Gem::Specification.new do |spec|
     lib/libtmux/support.rb
     lib/libtmux/capabilities.rb
     lib/libtmux/errors.rb
+    lib/libtmux/interrupt_guard.rb
+    lib/libtmux/server_ops.rb
     lib/libtmux/process.rb
     lib/libtmux/child.rb
     lib/libtmux/endpoint.rb

@@ -9,16 +9,16 @@ module LibTmux
       PANE = (COMMON + %w[focus split size]).freeze
       LAYOUTS = %w[even-horizontal even-vertical main-horizontal main-vertical tiled].freeze
       SESSION_OPTIONS = {"base-index" => :index, "status" => :boolean, "mouse" => :boolean,
-        "renumber-windows" => :boolean, "history-limit" => :index,
-        "status-interval" => :index, "status-position" => %w[top bottom],
-        "status-justify" => %w[left centre right absolute-centre],
-        "default-terminal" => :unsupported}.freeze
+                         "renumber-windows" => :boolean, "history-limit" => :index,
+                         "status-interval" => :index, "status-position" => %w[top bottom],
+                         "status-justify" => %w[left centre right absolute-centre],
+                         "default-terminal" => :unsupported}.freeze
       WINDOW_OPTIONS = {"automatic-rename" => :boolean, "allow-rename" => :boolean,
-        "remain-on-exit" => :boolean, "synchronize-panes" => :boolean,
-        "aggressive-resize" => :boolean, "pane-base-index" => :pane_index,
-        "main-pane-width" => :index, "main-pane-height" => :index,
-        "window-status-format" => :text, "window-status-current-format" => :text,
-        "pane-border-status" => %w[off top bottom]}.freeze
+                        "remain-on-exit" => :boolean, "synchronize-panes" => :boolean,
+                        "aggressive-resize" => :boolean, "pane-base-index" => :pane_index,
+                        "main-pane-width" => :index, "main-pane-height" => :index,
+                        "window-status-format" => :text, "window-status-current-format" => :text,
+                        "pane-border-status" => %w[off top bottom]}.freeze
       BLANK_PANE = %w[blank pane].freeze
       private_constant :COMMON, :ROOT, :WINDOW, :PANE, :LAYOUTS, :SESSION_OPTIONS, :WINDOW_OPTIONS, :BLANK_PANE
 
@@ -139,7 +139,7 @@ module LibTmux
         before = parent.fetch("shell_command_before") + commands(input.fetch("shell_command_before", []), "#{path}.shell_command_before")
         command = input.key?("shell_command") ? commands(input["shell_command"], "#{path}.shell_command") : parent.fetch("shell_command")
         result = {"start_directory" => directory, "environment" => inherited_environment,
-          "shell_command_before" => before, "shell_command" => command}
+                  "shell_command_before" => before, "shell_command" => command}
         account(result, path)
         result
       end
@@ -209,7 +209,10 @@ module LibTmux
         @normalized_nodes += 1
         fail_at(path, "bounded normalized node count") if @normalized_nodes > @limits.fetch(:max_nodes)
         case value
-        when Hash then value.each { |key, child| account(key, path); account(child, path) }
+        when Hash then value.each { |key, child|
+          account(key, path)
+          account(child, path)
+        }
         when Array then value.each { |child| account(child, path) }
         when String
           @normalized_bytes += value.bytesize
@@ -220,7 +223,7 @@ module LibTmux
       def text(value, path, empty: true)
         fail_at(path, "UTF-8 text") unless value.is_a?(String)
         result = value.dup.force_encoding(Encoding::UTF_8)
-        unless result.valid_encoding? && !result.include?("\0") && (empty || !result.empty?) && result.bytesize <= @limits.fetch(:max_string_bytes)
+        if !(result.valid_encoding? && !result.include?("\0") && (empty || !result.empty?) && result.bytesize <= @limits.fetch(:max_string_bytes))
           fail_at(path, "bounded UTF-8 text without NUL")
         end
         result

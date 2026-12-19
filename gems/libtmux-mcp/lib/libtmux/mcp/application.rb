@@ -69,12 +69,12 @@ module LibTmux
         @server, @endpoint = server, endpoint_name.dup.freeze
         @enabled = Catalog::NAMES.select { |name| enabled_tools.include?(name) }.freeze
         @limits = {"max_captures" => max_captures, "max_capture_bytes" => max_capture_bytes,
-          "capture_ttl_seconds" => capture_ttl, "request_timeout_seconds" => request_timeout,
-          "max_response_bytes" => max_response_bytes, "max_mutation_bytes" => Catalog::MUTATION_BYTES,
-          "max_observers" => max_captures,
-          "max_enrollments" => 8, "default_enrollment_seconds" => 60, "max_enrollment_seconds" => 300,
-          "max_script_bytes" => 65_536, "default_run_output_bytes" => 65_536, "max_run_output_bytes" => 262_144,
-          "min_mutation_response_bytes" => Catalog::MIN_MUTATION_RESPONSE_BYTES}.freeze
+                   "capture_ttl_seconds" => capture_ttl, "request_timeout_seconds" => request_timeout,
+                   "max_response_bytes" => max_response_bytes, "max_mutation_bytes" => Catalog::MUTATION_BYTES,
+                   "max_observers" => max_captures,
+                   "max_enrollments" => 8, "default_enrollment_seconds" => 60, "max_enrollment_seconds" => 300,
+                   "max_script_bytes" => 65_536, "default_run_output_bytes" => 65_536, "max_run_output_bytes" => 262_144,
+                   "min_mutation_response_bytes" => Catalog::MIN_MUTATION_RESPONSE_BYTES}.freeze
         @thread, @pid, @scheduler = Thread.current, Process.pid, Fiber.scheduler
         @captures, @retained_bytes = {}, 0
         @observers, @retiring = [], []
@@ -164,10 +164,10 @@ module LibTmux
         failure_response("stale_cursor", "The cursor is unknown, expired, or outside its captured result.")
       rescue LibTmux::Error, SystemCallError, IOError, ArgumentError, JSON::JSONError, ::MCP::Tool::OutputSchema::ValidationError => error
         code = {InvalidFilterError => "invalid_filter", FieldDecodeError => "decode_error",
-          IncompleteSnapshotError => "incomplete_snapshot", Cancelled => "cancelled",
-          DeadlineExceeded => "deadline", CapacityError => "capacity", TargetNotFoundError => "stale_target",
-          CommandError => "command_failed", UnsupportedFeatureError => "unsupported", ClosedError => "closed",
-          Observation::LostObservation => "observation_lost", Observation::PaneDied => "pane_died"}.fetch(error.class, "transport_error")
+                IncompleteSnapshotError => "incomplete_snapshot", Cancelled => "cancelled",
+                DeadlineExceeded => "deadline", CapacityError => "capacity", TargetNotFoundError => "stale_target",
+                CommandError => "command_failed", UnsupportedFeatureError => "unsupported", ClosedError => "closed",
+                Observation::LostObservation => "observation_lost", Observation::PaneDied => "pane_died"}.fetch(error.class, "transport_error")
         delivery = if error.respond_to?(:delivery)
           mutation ? mutation.delivery(error) : error.delivery
         else
@@ -178,11 +178,19 @@ module LibTmux
           receipt = result && result["authorization"] || (error.run_receipt if error.respond_to?(:run_receipt))
           delivery = error.run_delivery || delivery if error.respond_to?(:run_delivery)
           completion = result && result["completion"] || (error.run_completion if error.respond_to?(:run_completion))
-          {"state" => receipt ? "known" : delivery == :not_sent ? "none" : "unknown", "authorization" => receipt,
-            "completion" => completion || {"state" => "unobserved"}}
+          {"state" => if receipt
+                        "known"
+                      else
+                        (delivery == :not_sent) ? "none" : "unknown"
+                      end, "authorization" => receipt,
+           "completion" => completion || {"state" => "unobserved"}}
         elsif Catalog::MUTATIONS.include?(name)
           created = result && result["created"]
-          {"state" => created ? "known" : delivery == :not_sent ? "none" : "unknown", "created" => created || []}
+          {"state" => if created
+                        "known"
+                      else
+                        (delivery == :not_sent) ? "none" : "unknown"
+                      end, "created" => created || []}
         end
         message = if delivery == :not_sent && LibTmux::Internal::TmuxVersion.refusal?(error)
           LibTmux::Internal::TmuxVersion.hint
@@ -211,12 +219,10 @@ module LibTmux
         interrupted = nil
         deadline = clock + 0.5
         @calls.keys.each do |token|
-          begin
-            token.cancel
-          rescue Exception => error
-            interrupted ||= error if error.is_a?(::Async::Cancel)
-            errors << "request cancellation failed (#{error.class})"
-          end
+          token.cancel
+        rescue Exception => error
+          interrupted ||= error if error.is_a?(::Async::Cancel)
+          errors << "request cancellation failed (#{error.class})"
         end
         until @calls.empty? || clock >= deadline
           begin
@@ -237,22 +243,18 @@ module LibTmux
           end
         end
         @captures.keys.each do |key|
-          begin
-            evict(key)
-          rescue Exception => error
-            interrupted ||= error if error.is_a?(::Async::Cancel)
-            errors << "capture retirement failed (#{error.class})"
-          end
+          evict(key)
+        rescue Exception => error
+          interrupted ||= error if error.is_a?(::Async::Cancel)
+          errors << "capture retirement failed (#{error.class})"
         end
         @retiring.dup.each do |resource|
-          begin
-            resource.is_a?(Observation) ? resource.close(timeout: [deadline - clock, 0].max) : resource.close
-            @observers.delete(resource)
-            @retiring.delete(resource)
-          rescue Exception => error
-            interrupted ||= error if error.is_a?(::Async::Cancel)
-            errors << "observation retirement failed (#{error.class})"
-          end
+          resource.is_a?(Observation) ? resource.close(timeout: [deadline - clock, 0].max) : resource.close
+          @observers.delete(resource)
+          @retiring.delete(resource)
+        rescue Exception => error
+          interrupted ||= error if error.is_a?(::Async::Cancel)
+          errors << "observation retirement failed (#{error.class})"
         end
         if interrupted
           ProcessIdentity.attach_cleanup(interrupted, errors) unless errors.empty?
@@ -326,15 +328,15 @@ module LibTmux
         result = shell_registry.run(reference, script: arguments.fetch("script"), timeout: @limits.fetch("request_timeout_seconds"),
           cancel: token, stdout_limit: stdout_limit, stderr_limit: stderr_limit)
         {"target" => target, "authorization" => result.receipt,
-          "completion" => {"state" => result.signal ? "signaled" : "exited", "exit_status" => result.exit_status, "signal" => result.signal},
-          "stdout" => run_bytes(result.stdout), "stderr" => run_bytes(result.stderr)}
+         "completion" => {"state" => result.signal ? "signaled" : "exited", "exit_status" => result.exit_status, "signal" => result.signal},
+         "stdout" => run_bytes(result.stdout), "stderr" => run_bytes(result.stderr)}
       end
 
       def run_bytes(bytes)
         text = bytes.dup.force_encoding(Encoding::UTF_8)
         valid = text.valid_encoding?
         {"encoding" => valid ? "utf-8" : "base64", "data" => valid ? text : [bytes].pack("m0"),
-          "bytes" => bytes.bytesize, "truncated" => false}
+         "bytes" => bytes.bytesize, "truncated" => false}
       end
 
       def observation(arguments, cancel)
@@ -385,14 +387,12 @@ module LibTmux
         primary = $!
         errors = []
         [observer, entry].compact.each do |resource|
-          begin
-            resource.is_a?(Observation) ? resource.close(timeout: resource.cleanup_remaining) : resource.close
-            @observers.delete(resource)
-            @retiring.delete(resource)
-          rescue Exception => error
-            errors << "observation cleanup failed (#{error.class})"
-            @retiring << resource unless @retiring.include?(resource)
-          end
+          resource.is_a?(Observation) ? resource.close(timeout: resource.cleanup_remaining) : resource.close
+          @observers.delete(resource)
+          @retiring.delete(resource)
+        rescue Exception => error
+          errors << "observation cleanup failed (#{error.class})"
+          @retiring << resource unless @retiring.include?(resource)
         end
         return if errors.empty?
 
@@ -412,7 +412,7 @@ module LibTmux
 
       def identity(snapshot)
         {"generation" => snapshot.binding_key, "pid" => snapshot.server_info.fetch(:pid),
-          "start_time" => snapshot.server_info.fetch(:start_time), "tmux_version" => snapshot.server_info.fetch(:version)}
+         "start_time" => snapshot.server_info.fetch(:start_time), "tmux_version" => snapshot.server_info.fetch(:version)}
       end
 
       def capabilities(cancel)
@@ -427,10 +427,10 @@ module LibTmux
           "owns_daemon" => false, "resource_subscriptions" => false,
           "observation" => observation,
           "authored_run" => {"availability" => observation.fetch("process_cursor"),
-            "shell_profile" => "zsh-5.9-zle", "enrollment" => "explicit_source",
-            "authorization" => "exact_generation_at_queue_grant", "stdin" => "closed",
-            "persistent_shell_changes" => false, "descendant_termination" => "unobserved",
-            "requirements" => observation.fetch("requirements") + ["explicit idle/empty ZLE enrollment", "installed Ruby/core helper dependencies"]})
+                             "shell_profile" => "zsh-5.9-zle", "enrollment" => "explicit_source",
+                             "authorization" => "exact_generation_at_queue_grant", "stdin" => "closed",
+                             "persistent_shell_changes" => false, "descendant_termination" => "unobserved",
+                             "requirements" => observation.fetch("requirements") + ["explicit idle/empty ZLE enrollment", "installed Ruby/core helper dependencies"]})
       end
 
       def snapshot(arguments, cancel)
@@ -453,7 +453,7 @@ module LibTmux
 
         snapshot = acquire(cancel)
         selection = snapshot.public_send({session: :sessions, window: :windows, pane: :panes,
-          window_link: :window_links, client: :clients}.fetch(entity)).where(expression)
+                                          window_link: :window_links, client: :clients}.fetch(entity)).where(expression)
         bytes = 0
         rows = selection.map do |record|
           fields = Internal::Catalog.entity(entity).fields.values.to_h { |field| [field.wire_name, record.public_send(field.name)] }
@@ -473,9 +473,9 @@ module LibTmux
           row
         end
         metadata = {"capture_id" => snapshot.capture_id, "server_identity" => identity(snapshot),
-          "entity" => entity.to_s, "coverage" => Internal::Catalog.kinds.to_h { |kind| [kind.to_s, "complete"] },
-          "interval" => {"clock" => "monotonic_seconds", "started" => snapshot.started_at,
-            "finished" => snapshot.finished_at, "reads" => snapshot.reads.length}}
+                    "entity" => entity.to_s, "coverage" => Internal::Catalog.kinds.to_h { |kind| [kind.to_s, "complete"] },
+                    "interval" => {"clock" => "monotonic_seconds", "started" => snapshot.started_at,
+                                   "finished" => snapshot.finished_at, "reads" => snapshot.reads.length}}
         bytes += JSON.generate(metadata).bytesize
         raise CapacityError.new("capture exceeds retention bytes", delivery: :observed) if bytes > @limits.fetch("max_capture_bytes")
         key = SecureRandom.hex(16)
@@ -519,7 +519,10 @@ module LibTmux
 
       def freeze_tree(value)
         case value
-        when Hash then value.each { |key, child| key.freeze; freeze_tree(child) }
+        when Hash then value.each { |key, child|
+          key.freeze
+          freeze_tree(child)
+        }
         when Array then value.each { |child| freeze_tree(child) }
         end
         value.freeze

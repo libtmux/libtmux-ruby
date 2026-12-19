@@ -209,10 +209,12 @@ class TmuxVersionTest < Minitest::Test
     {"next-3.5" => false, "3.5-rc" => false, "3.4" => false, "3.5" => true, "3.5a" => true, "next-3.9" => true, "3.8" => true}.each do |release, allowed|
       calls = []
       server = Object.new
-      server.define_singleton_method(:operation_budget) { |*| Struct.new(:options).new({}) }
       server.define_singleton_method(:tmux_release) { LibTmux::Internal::TmuxVersion.parse(release) }
       server.define_singleton_method(:target) { |*| "@1" }
-      server.define_singleton_method(:execute_typed) { |argv, **| calls << argv }
+      server.define_singleton_method(:run) do |argv, **|
+        calls << argv
+        Struct.new(:success?).new(true)
+      end
       window = LibTmux::Window.send(:new, server, ref)
       if allowed
         window.select_layout(:main_vertical_mirrored)
@@ -232,10 +234,12 @@ class TmuxVersionTest < Minitest::Test
     {"3.7c" => false, "3.7d" => false, "3.8" => true, "next-3.9" => true}.each do |release, allowed|
       calls = []
       server = Object.new
-      server.define_singleton_method(:operation_budget) { |*| Struct.new(:options).new({}) }
       server.define_singleton_method(:tmux_release) { LibTmux::Internal::TmuxVersion.parse(release) }
       server.define_singleton_method(:target) { |*| "@1" }
-      server.define_singleton_method(:execute_typed) { |argv, **| calls << argv }
+      server.define_singleton_method(:run) do |argv, **|
+        calls << argv
+        Struct.new(:success?).new(true)
+      end
       window = LibTmux::Window.send(:new, server, ref)
       if allowed
         window.select_layout(json)

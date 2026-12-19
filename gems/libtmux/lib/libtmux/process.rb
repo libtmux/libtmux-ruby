@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "libtmux/errors"
+require "libtmux/interrupt_guard"
 require "libtmux/child"
 
 module LibTmux
@@ -180,21 +181,19 @@ module LibTmux
           error = nil
           result = nil
           begin
-            Thread.handle_interrupt(Exception => :never) do
-              begin
-                check_deadline(:admission)
-                check_cancel(:admission)
-                spawn
-                Thread.handle_interrupt(Exception => :immediate) { result = communicate }
-              rescue Exception => failure
-                error = failure
-              ensure
-                cleanup_errors = retire
-                if error.is_a?(Error)
-                  error.send(:attach_cleanup_errors, cleanup_errors)
-                elsif error.nil? && !cleanup_errors.empty?
-                  error = TransportError.new("command cleanup failed", **details(:retire), cleanup_errors: cleanup_errors)
-                end
+            Internal::InterruptGuard.defer do
+              check_deadline(:admission)
+              check_cancel(:admission)
+              spawn
+              Internal::InterruptGuard.allow { result = communicate }
+            rescue Exception => failure
+              error = failure
+            ensure
+              cleanup_errors = retire
+              if error.is_a?(Error)
+                error.send(:attach_cleanup_errors, cleanup_errors)
+              elsif error.nil? && !cleanup_errors.empty?
+                error = TransportError.new("command cleanup failed", **details(:retire), cleanup_errors: cleanup_errors)
               end
             end
           rescue Exception => deferred
@@ -249,7 +248,11 @@ module LibTmux
             return result if @status && reading.empty?
 
             @drain_deadline ||= monotonic + @drain_timeout if @child.observed?
-            phase = @drain_deadline ? :drain : (@input_writer.closed? ? :read : :write)
+            phase = if @drain_deadline
+              :drain
+            else
+              (@input_writer.closed? ? :read : :write)
+            end
             check_cancel(phase) unless @status
             check_deadline(phase)
             readers = reading.keys
@@ -315,7 +318,11 @@ module LibTmux
         end
 
         def details(phase)
-          {delivery: @status ? :observed : (@pid ? :possibly_sent : :not_sent), phase: phase, pid: @pid}
+          {delivery: if @status
+                       :observed
+                     else
+                       (@pid ? :possibly_sent : :not_sent)
+                     end, phase: phase, pid: @pid}
         end
 
         def result
@@ -351,7 +358,7 @@ module LibTmux
           errors << "command exit observation failed (#{@child.observation_error.class})" if @child.observation_error
           errors << "command fallback reap failed (#{@child.retirement_error.class})" if @child.retirement_error
           errors
-        rescue StandardError => error
+        rescue => error
           errors << "command waiter failed (#{error.class})"
           errors
         end

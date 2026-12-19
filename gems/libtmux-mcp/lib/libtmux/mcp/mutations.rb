@@ -13,7 +13,10 @@ module LibTmux
           case value
           when String then bytes += value.bytesize
           when Array then value.each { |item| visit.call(item) }
-          when Hash then value.each { |key, item| visit.call(key); visit.call(item) }
+          when Hash then value.each { |key, item|
+            visit.call(key)
+            visit.call(item)
+          }
           end
           raise CapacityError.new("MCP mutation input exceeds its byte limit", phase: :admission) if bytes > Catalog::MUTATION_BYTES
         end
@@ -104,7 +107,7 @@ module LibTmux
           [created]
         end
         {"entity" => reference(entities.first), "created" => entities.map { |entity| reference(entity) },
-          "delivery" => "observed", "program_completion" => "unobserved"}
+         "delivery" => "observed", "program_completion" => "unobserved"}
       end
 
       def reference(entity)

@@ -20,9 +20,9 @@ module LibTmux
       def initialize(arguments, input, output, error, environment = ENV)
         @arguments, @input, @output, @error, @environment = arguments.dup, input, output, error, environment
         @options = {endpoint_name: "local", executable: "tmux", tools: Catalog::READ_ONLY.dup,
-          timeout: 5.0, concurrency: 4, max_requests: 32, max_frame_bytes: 1 << 20,
-          max_output_bytes: 1 << 22, max_response_bytes: 1 << 20,
-          enrollments: [], enrollment_timeout: 60.0}
+                    timeout: 5.0, concurrency: 4, max_requests: 32, max_frame_bytes: 1 << 20,
+                    max_output_bytes: 1 << 22, max_response_bytes: 1 << 20,
+                    enrollments: [], enrollment_timeout: 60.0}
         @setup_files, @enrollment_tasks = [], []
       end
       private_class_method :new
@@ -36,26 +36,24 @@ module LibTmux
         validate_arguments
         endpoint = build_endpoint
         Async do |task|
-          begin
-            serve(endpoint, task)
-            0
-          rescue Interrupt, LibTmux::Cancelled => error
-            report("MCP interrupted; dispatched effects may remain.", 130, failure: error)
-          rescue StartError => error
-            report("MCP #{error.message}.", 1, failure: error)
-          rescue StandardError => error
-            if error.is_a?(LibTmux::UnsupportedFeatureError) && error.phase == :admission && error.delivery == :not_sent
-              report("MCP refused to start: #{error.message}.", 1, failure: error)
-            else
-              report("MCP execution failed (#{error.class}); dispatched effects may remain.", 1, failure: error)
-            end
+          serve(endpoint, task)
+          0
+        rescue Interrupt, LibTmux::Cancelled => error
+          report("MCP interrupted; dispatched effects may remain.", 130, failure: error)
+        rescue StartError => error
+          report("MCP #{error.message}.", 1, failure: error)
+        rescue => error
+          if error.is_a?(LibTmux::UnsupportedFeatureError) && error.phase == :admission && error.delivery == :not_sent
+            report("MCP refused to start: #{error.message}.", 1, failure: error)
+          else
+            report("MCP execution failed (#{error.class}); dispatched effects may remain.", 1, failure: error)
           end
         end.wait
       rescue OptionParser::ParseError, ArgumentError => error
         report(@invalid_endpoint || "Invalid arguments; use --help for supported options.", 2, failure: error)
       rescue Interrupt, LibTmux::Cancelled => error
         report("MCP interrupted; dispatched effects may remain.", 130, failure: error)
-      rescue StandardError => error
+      rescue => error
         report("MCP startup failed (#{error.class}).", 1, failure: error)
       end
 
@@ -117,18 +115,16 @@ module LibTmux
         argv = [endpoint.executable, "-S", endpoint.socket_path, "-f", File::NULL, "new-session", "-d", "-s", name]
         result = Internal::ProcessExecutor.new.run(argv, timeout: @options.fetch(:timeout), discard_stdout: true)
         reason = result.stderr.dup.force_encoding(Encoding::UTF_8).scrub.lines.first.to_s.gsub(/[[:cntrl:]]/, " ").strip.byteslice(0, 200).to_s.scrub
-        failure = StartError.new("could not start session #{name}: #{reason.empty? ? 'tmux started no server' : reason}")
+        failure = StartError.new("could not start session #{name}: #{reason.empty? ? "tmux started no server" : reason}")
         raise failure unless result.success?
 
         begin
           Server.open(endpoint: endpoint) do |server|
-            begin
-              server_pid(server)
-            rescue Exception
-              # Started moments ago: a failure here must not leave it running.
-              server.kill(timeout: @options.fetch(:timeout))
-              raise
-            end
+            server_pid(server)
+          rescue Exception
+            # Started moments ago: a failure here must not leave it running.
+            server.kill(timeout: @options.fetch(:timeout))
+            raise
           end
         rescue TargetNotFoundError
           # tmux 3.7c and older exit with status 0 when they cannot create the socket.
@@ -143,7 +139,7 @@ module LibTmux
       end
 
       def server_pid(server, timeout: @options.fetch(:timeout))
-        server.display('#{pid}', timeout: timeout).text.strip
+        server.display("\#{pid}", timeout: timeout).text.strip
       end
 
       # Stops the server this process started, and only that one: when the
@@ -223,15 +219,13 @@ module LibTmux
               failure = error
             ensure
               [-> { transport&.close }, -> { close_enrollments }, -> { app.close }].each do |cleanup|
-                begin
-                  cleanup.call
-                rescue Exception => error
-                  if failure
-                    ProcessIdentity.attach_cleanup(failure, ["MCP cleanup failed (#{error.class})"])
-                    diagnostic("MCP cleanup also failed (#{error.class}).", failure: failure)
-                  end
-                  failure ||= error
+                cleanup.call
+              rescue Exception => error
+                if failure
+                  ProcessIdentity.attach_cleanup(failure, ["MCP cleanup failed (#{error.class})"])
+                  diagnostic("MCP cleanup also failed (#{error.class}).", failure: failure)
                 end
+                failure ||= error
               end
             end
             raise failure if failure
@@ -254,17 +248,15 @@ module LibTmux
 
             "'#{value.gsub("'") { %q('\'') }}'"
           end
-          owned = publish_setup_file(path, "source #{arguments.join(' ')}\n")
+          owned = publish_setup_file(path, "source #{arguments.join(" ")}\n")
           child = ::Async::Task.new(task) do
-            begin
-              app.accept_shell(invitation)
-            rescue LibTmux::Cancelled, ::Async::Cancel => error
-              diagnostic("Shell enrollment was cancelled.", failure: error) unless @enrollment_stopping
-            rescue StandardError => error
-              diagnostic("Shell enrollment failed (#{error.class}).", failure: error) unless @enrollment_stopping
-            ensure
-              remove_setup_file(owned)
-            end
+            app.accept_shell(invitation)
+          rescue LibTmux::Cancelled, ::Async::Cancel => error
+            diagnostic("Shell enrollment was cancelled.", failure: error) unless @enrollment_stopping
+          rescue => error
+            diagnostic("Shell enrollment failed (#{error.class}).", failure: error) unless @enrollment_stopping
+          ensure
+            remove_setup_file(owned)
           end
           @enrollment_tasks << child
           child.run
@@ -274,7 +266,7 @@ module LibTmux
       def publish_setup_file(path, command)
         temporary = File.join(File.dirname(path), ".libtmux-ruby-shell-#{SecureRandom.hex(16)}")
         owned = staging = nil
-        Thread.handle_interrupt(Exception => :never) do
+        LibTmux::Internal::InterruptGuard.defer do
           File.open(temporary, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
             staging = [temporary, file.stat]
             @setup_files << staging
@@ -314,15 +306,13 @@ module LibTmux
         end
         actions.concat(@setup_files.dup.map { |owned| -> { remove_setup_file(owned) } })
         actions.each do |action|
-          begin
-            action.call
-          rescue ::Async::Cancel => error
-            interrupted ||= error
-            retry if Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
-            errors << "shell setup retirement was interrupted"
-          rescue Exception => error
-            errors << "shell setup retirement failed (#{error.class})"
-          end
+          action.call
+        rescue ::Async::Cancel => error
+          interrupted ||= error
+          retry if Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+          errors << "shell setup retirement was interrupted"
+        rescue Exception => error
+          errors << "shell setup retirement failed (#{error.class})"
         end
         @enrollment_tasks.reject!(&:finished?)
         errors << "shell enrollment tasks remain active" unless @enrollment_tasks.empty?

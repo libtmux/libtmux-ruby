@@ -11,6 +11,11 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Add `Internal::InterruptGuard` (`defer`, `allow`, `on_blocking`) to replace
+  repeated `Thread.handle_interrupt` blocks, and add `Internal::ServerOps` to
+  centralize shared `Server` helpers and reduce `__send__` dispatch. (#226)
+- Conform to StandardRB across `gems/libtmux`, preserving `StopIteration`
+  propagation in `ControlSubscription#next`. (#226)
 - Preload `where-v1.json` at require time in `FilterExpr` to avoid blocking
   `File.binread` inside `Async`'s fiber scheduler and eliminate Ruby 4.0's
   `IO::Buffer` warning during unit runs. (#224)

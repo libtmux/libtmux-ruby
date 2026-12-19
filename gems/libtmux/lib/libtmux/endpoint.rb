@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "libtmux/interrupt_guard"
 require "tmpdir"
 require "securerandom"
 require_relative "errors"
@@ -56,7 +57,7 @@ module LibTmux
     def ==(other)
       other.is_a?(Endpoint) && executable == other.executable && socket_path == other.socket_path
     end
-    alias eql? ==
+    alias_method :eql?, :==
 
     def hash
       [self.class, executable, socket_path].hash
@@ -140,31 +141,29 @@ module LibTmux
         error = nil
         cleanup_attempted = false
         begin
-          Thread.handle_interrupt(Exception => :never) do
-            begin
-              source = File.realpath(endpoint.socket_path)
-              unless File.lstat(source).socket?
-                raise TargetNotFoundError.new("the selected endpoint is not a Unix socket", phase: :bind)
-              end
-              make_route(source)
-              @stat = File.lstat(@route)
-              unless @stat.socket?
-                raise TargetNotFoundError.new("the endpoint changed while binding", phase: :bind)
-              end
-              @prefix = [endpoint.executable, "-u", "-N", "-S", @route].map(&:freeze).freeze
-              Thread.handle_interrupt(Exception => :immediate) { nil }
-            rescue Exception => failure
-              error = binding_error(failure)
-              cleanup_after_failure(error)
-              cleanup_attempted = true
+          Internal::InterruptGuard.defer do
+            source = File.realpath(endpoint.socket_path)
+            unless File.lstat(source).socket?
+              raise TargetNotFoundError.new("the selected endpoint is not a Unix socket", phase: :bind)
             end
+            make_route(source)
+            @stat = File.lstat(@route)
+            unless @stat.socket?
+              raise TargetNotFoundError.new("the endpoint changed while binding", phase: :bind)
+            end
+            @prefix = [endpoint.executable, "-u", "-N", "-S", @route].map(&:freeze).freeze
+            Internal::InterruptGuard.allow { nil }
+          rescue Exception => failure
+            error = binding_error(failure)
+            cleanup_after_failure(error)
+            cleanup_attempted = true
           end
         rescue Exception => deferred
           error ||= binding_error(deferred)
         end
         if error
           begin
-            Thread.handle_interrupt(Exception => :never) { cleanup_after_failure(error) } unless cleanup_attempted
+            Internal::InterruptGuard.defer { cleanup_after_failure(error) } unless cleanup_attempted
           rescue Exception
             # A second deferred cancellation cannot replace the original failure.
           end
@@ -193,7 +192,7 @@ module LibTmux
       end
 
       def close
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
           @mutex.synchronize do
             return if @closed
             # A fork inherits references, not permission to retire the parent's route.
@@ -205,7 +204,7 @@ module LibTmux
       end
 
       def inspect
-        "#<#{self.class} #{@closed ? 'closed' : 'bound'}>"
+        "#<#{self.class} #{@closed ? "closed" : "bound"}>"
       end
 
       private
@@ -242,7 +241,7 @@ module LibTmux
           end
           begin
             File.link(source, @route)
-            return
+            break
           rescue Errno::EXDEV
             remove_route
             raise if index == roots.length - 1

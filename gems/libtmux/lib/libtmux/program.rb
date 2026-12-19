@@ -72,7 +72,7 @@ module LibTmux
     private_constant :HISTORY_LINES, :SCREEN_TAIL, :CHILD
 
     def self.run_with(factory, argv, timeout: 5.0, cancel: nil, **options)
-      budget = Server.__send__(:operation_budget, timeout, cancel)
+      budget = Internal::ServerOps.operation_budget(timeout, cancel)
       factory.start_program(argv, **options, **budget.options) { |program| program.wait(**budget.options) }
     end
     private_class_method :run_with
@@ -84,7 +84,7 @@ module LibTmux
       unless history_lines.is_a?(Integer) && (0..HISTORY_LINES).cover?(history_lines)
         raise ArgumentError, "history_lines must be between 0 and #{HISTORY_LINES}"
       end
-      budget = Server.__send__(:operation_budget, timeout, cancel)
+      budget = Internal::ServerOps.operation_budget(timeout, cancel)
       owned = Server.start(executable: executable, **budget.options) unless server
       source = server || owned
       scope = adapter&.call(source)
@@ -158,7 +158,7 @@ module LibTmux
     # Each wait has its own deadline. All successful waits return the same result.
     def wait(timeout: 5.0, cancel: nil)
       ensure_open
-      budget = @server.__send__(:operation_budget, timeout, cancel)
+      budget = Internal::ServerOps.operation_budget(timeout, cancel)
       loop do
         options = budget.options
         result = @result_lock.synchronize { @result }
@@ -199,7 +199,7 @@ module LibTmux
       raise ArgumentError, "enter must be Boolean" unless [true, false].include?(enter)
 
       if enter
-        budget = @server.__send__(:operation_budget, timeout, cancel)
+        budget = Internal::ServerOps.operation_budget(timeout, cancel)
         native = @server.method(:tmux_command)
         yes = "#{native.call([@names.fetch("send-keys"), "-l", "-t", @pane.id, "--", text])} ; #{native.call([@names.fetch("send-keys"), "-t", @pane.id, "--", "Enter"])}"
         return guarded_command(yes, **budget.options)
@@ -275,7 +275,7 @@ module LibTmux
 
     def retire_pane
       if @pending_listener
-        cleanup = @server.__send__(:operation_budget, 0.5, nil)
+        cleanup = Internal::ServerOps.operation_budget(0.5, nil)
         claim_pending(cleanup)
         retire_guarded_pane(@pending_target, pid: @pending_pid, **cleanup.options)
       elsif @pid
@@ -323,8 +323,8 @@ module LibTmux
     end
 
     def launch(argv, cwd, environment, width, height, budget)
-      @server.__send__(:pane_command, argv)
-      @server.__send__(:creation_options, cwd: cwd, environment: environment)
+      Internal::ServerOps.pane_command(argv)
+      Internal::ServerOps.creation_options(cwd: cwd, environment: environment)
       if argv.sum { |argument| argument.bytesize + 1 } > 262_144
         raise ArgumentError, "program argv exceeds 256 KiB"
       end
@@ -333,7 +333,7 @@ module LibTmux
       temporary_root = (Dir.tmpdir.bytesize <= 40) ? Dir.tmpdir : "/tmp"
       @directory = Dir.mktmpdir("libtmux-ruby-program-", temporary_root)
       File.open(File.join(@directory, "argv"), "wb", 0o600) { |io| io.write(argv.map(&:b).join("\0".b)) }
-      @names = @server.__send__(:builtin_spellings, "if-shell", "display-message", "set-option", "kill-pane",
+      @names = Internal::ServerOps.builtin_spellings(@server, "if-shell", "display-message", "set-option", "kill-pane",
         "capture-pane", "send-keys", "resize-window", budget: budget)
       helper = [RbConfig.ruby, "--disable=rubyopt,gems", CHILD, @directory]
       session_name = "program-#{@nonce}"
@@ -453,7 +453,7 @@ module LibTmux
       guard = "\#{&&:#{guard},\#{==:\#{window_id},#{window}}}" if window
       marker = "libtmux-replaced-#{SecureRandom.hex(12)}"
       no = native.call([@names.fetch("display-message"), "-p", "--", marker])
-      result = @server.__send__(:execute_typed, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, no], **options)
+      result = Internal::ServerOps.execute_typed(@server, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, no], **options)
       return result unless result.stdout == "#{marker}\n"
 
       raise TargetNotFoundError.new("terminal program target changed", phase: :command, delivery: :observed)

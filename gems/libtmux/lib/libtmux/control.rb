@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "libtmux/interrupt_guard"
 require "libtmux/endpoint"
 require "libtmux/child"
 require "libtmux/process"
@@ -99,6 +100,7 @@ module LibTmux
 
   class ControlSubscription
     include Enumerable
+
     attr_reader :generation
 
     def initialize(max_bytes: 1 << 20, max_events: 1024, mode: :reliable, pane_id: nil, generation: nil)
@@ -116,12 +118,12 @@ module LibTmux
 
     def next(timeout: nil)
       ensure_owner
-      unless timeout.nil? || (timeout.is_a?(Numeric) && timeout.finite? && timeout >= 0)
+      if !(timeout.nil? || (timeout.is_a?(Numeric) && timeout.finite? && timeout >= 0))
         raise ArgumentError, "timeout must be finite and nonnegative"
       end
       deadline = timeout && clock + timeout
       @mutex.synchronize do
-        while true
+        loop do
           if @gap
             gap, @gap = @gap, nil
             return gap
@@ -132,7 +134,7 @@ module LibTmux
             return event
           end
           raise @failure if @failure
-          raise StopIteration if @closed
+          break if @closed
 
           remaining = deadline && deadline - clock
           raise DeadlineExceeded.new("control event deadline elapsed", phase: :subscription) if remaining && remaining <= 0
@@ -140,16 +142,19 @@ module LibTmux
           @changed.wait(@mutex, remaining)
         end
       end
+      raise StopIteration
     end
 
     def each
       return enum_for(__method__) unless block_given?
 
-      while true
+      done = false
+      until done
         event = begin
           self.next
         rescue StopIteration
-          break
+          done = true
+          next
         end
         yield event
       end
@@ -178,14 +183,14 @@ module LibTmux
       ensure_owner
       @mutex.synchronize do
         {queued_events: @queue.length, retained_event_bytes: @bytes,
-          gap_pending: !@gap.nil?, overflowed: @failure.is_a?(SubscriptionOverflow),
-          closed: @closed, mode: @mode,
-          limits: {max_bytes: @max_bytes, max_events: @max_events}.freeze}.freeze
+         gap_pending: !@gap.nil?, overflowed: @failure.is_a?(SubscriptionOverflow),
+         closed: @closed, mode: @mode,
+         limits: {max_bytes: @max_bytes, max_events: @max_events}.freeze}.freeze
       end
     end
 
     def inspect
-      "#<#{self.class} mode=#{@mode} #{@closed ? 'closed' : 'open'}>"
+      "#<#{self.class} mode=#{@mode} #{@closed ? "closed" : "open"}>"
     end
 
     private
@@ -307,7 +312,7 @@ module LibTmux
           raise ProtocolError.new("malformed control output event", phase: :read)
         elsif (match = /\A%(pause|continue) (%[0-9]+)\n\z/n.match(line))
           ControlEvent.new(kind: :gap, raw: line, pane_id: match[2],
-            reason: match[1] == "pause" ? :pause : :resume, dropped_bytes: nil)
+            reason: (match[1] == "pause") ? :pause : :resume, dropped_bytes: nil)
         elsif line.start_with?("%pause ", "%continue ")
           raise ProtocolError.new("malformed control flow event", phase: :read)
         else
@@ -354,19 +359,17 @@ module LibTmux
 
       connection = result = error = nil
       begin
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
+          connection = new(**options)
+          Internal::InterruptGuard.allow { result = yield connection }
+        rescue Exception => failure
+          error = failure
+        ensure
           begin
-            connection = new(**options)
-            Thread.handle_interrupt(Exception => :immediate) { result = yield connection }
-          rescue Exception => failure
-            error = failure
-          ensure
-            begin
-              connection&.close
-            rescue Exception => cleanup
-              attach_cleanup_details(error, ["control cleanup failed (#{cleanup.class})"]) if error
-              error ||= cleanup
-            end
+            connection&.close
+          rescue Exception => cleanup
+            attach_cleanup_details(error, ["control cleanup failed (#{cleanup.class})"]) if error
+            error ||= cleanup
           end
         end
       rescue Exception => deferred
@@ -402,41 +405,42 @@ module LibTmux
         max_stderr_bytes: max_stderr_bytes, max_subscriptions: max_subscriptions)
       error = nil
       begin
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
+          process_wait = Internal::ProcessWait.new
+          prefix = binding.command_prefix
+          release = binding.release || Internal::TmuxVersion.connected(prefix) do |probe|
+            Internal::ProcessExecutor.new.run(probe, timeout: 5.0)
+          end
+          Internal::TmuxVersion.require_control(release)
+          @release = release
+          @pin = Internal::SocketIdentity.new(Endpoint.new(socket_path: prefix.last, executable: prefix.first))
+          @wake_reader, @wake_writer = pipe
+          input_reader, @input = pipe
+          @output, output_writer = pipe
+          @error_output, error_writer = pipe
+          @child = Internal::OwnedChild.new(process_wait)
+          @exit_reader = @child.reader
+          @resources << @exit_reader
           begin
-            process_wait = Internal::ProcessWait.new
-            prefix = binding.command_prefix
-            release = binding.release || Internal::TmuxVersion.connected(prefix) do |probe|
-              Internal::ProcessExecutor.new.run(probe, timeout: 5.0)
-            end
-            Internal::TmuxVersion.require_control(release)
-            @release = release
-            @pin = Internal::SocketIdentity.new(Endpoint.new(socket_path: prefix.last, executable: prefix.first))
-            @wake_reader, @wake_writer = pipe
-            input_reader, @input = pipe
-            @output, output_writer = pipe
-            @error_output, error_writer = pipe
-            @child = Internal::OwnedChild.new(process_wait)
-            @exit_reader = @child.reader
-            @resources << @exit_reader
-            begin
-              @pid = Process.spawn({"TMUX" => nil, "TMUX_PANE" => nil},
-                *@pin.command_prefix, "-C", "attach-session", "-t", session_id,
-                in: input_reader, out: output_writer, err: error_writer, close_others: true)
-            ensure
-              @child.spawned(@pid)
-            end
-            [input_reader, output_writer, error_writer].each(&:close)
-            @worker = Thread.new { run }
-            Thread.handle_interrupt(Exception => :immediate) { nil }
-          rescue Exception => failure
-            error = failure
-            if @worker
-              @mutex.synchronize { @stopping = true; wake(@wake_writer) }
-              @worker.join(0.5)
-            else
-              cleanup
-            end
+            @pid = Process.spawn({"TMUX" => nil, "TMUX_PANE" => nil},
+              *@pin.command_prefix, "-C", "attach-session", "-t", session_id,
+              in: input_reader, out: output_writer, err: error_writer, close_others: true)
+          ensure
+            @child.spawned(@pid)
+          end
+          [input_reader, output_writer, error_writer].each(&:close)
+          @worker = Thread.new { run }
+          Internal::InterruptGuard.allow { nil }
+        rescue Exception => failure
+          error = failure
+          if @worker
+            @mutex.synchronize {
+              @stopping = true
+              wake(@wake_writer)
+            }
+            @worker.join(0.5)
+          else
+            cleanup
           end
         end
       rescue Exception => deferred
@@ -465,42 +469,40 @@ module LibTmux
       Internal::NativeGuard.check_line(line, @release)
       deadline, request, result, error = clock + timeout, nil, nil, nil
       begin
-        Thread.handle_interrupt(Exception => :never) do
-          begin
-            request = admit(line, cancel, flow: flow)
-            Thread.handle_interrupt(Exception => :immediate) do
-              loop do
-                result, error = @mutex.synchronize { [request.result, request.error] }
-                break if result || error
+        Internal::InterruptGuard.defer do
+          request = admit(line, cancel, flow: flow)
+          Internal::InterruptGuard.allow do
+            loop do
+              result, error = @mutex.synchronize { [request.result, request.error] }
+              break if result || error
 
-                if cancel&.cancelled?
-                  abort_request(request, Cancelled, "control request cancelled")
-                  next
-                end
-                remaining = deadline - clock
-                if remaining <= 0
-                  abort_request(request, DeadlineExceeded, "control request deadline elapsed")
-                  next
-                end
-                IO.select([request.reader, cancel&.reader].compact, nil, nil, remaining)
+              if cancel&.cancelled?
+                abort_request(request, Cancelled, "control request cancelled")
+                next
               end
+              remaining = deadline - clock
+              if remaining <= 0
+                abort_request(request, DeadlineExceeded, "control request deadline elapsed")
+                next
+              end
+              IO.select([request.reader, cancel&.reader].compact, nil, nil, remaining)
             end
-          rescue Exception => failure
-            error ||= failure
-          ensure
-            if request
-              begin
-                abort_request(request, Cancelled, "control request interrupted")
-              rescue Exception => cleanup
-                self.class.send(:attach_cleanup_details, error, ["control request cleanup failed (#{cleanup.class})"]) if error
-                error ||= cleanup
-              ensure
-                @mutex.synchronize do
-                  [request.reader, request.writer].each { |io| io.close unless io.closed? }
-                  @request_pipes.delete(request.id)
-                  @queued_bytes -= request.wire.bytesize
-                  @retained_reply_bytes -= request.bytes
-                end
+          end
+        rescue Exception => failure
+          error ||= failure
+        ensure
+          if request
+            begin
+              abort_request(request, Cancelled, "control request interrupted")
+            rescue Exception => cleanup
+              self.class.send(:attach_cleanup_details, error, ["control request cleanup failed (#{cleanup.class})"]) if error
+              error ||= cleanup
+            ensure
+              @mutex.synchronize do
+                [request.reader, request.writer].each { |io| io.close unless io.closed? }
+                @request_pipes.delete(request.id)
+                @queued_bytes -= request.wire.bytesize
+                @retained_reply_bytes -= request.bytes
               end
             end
           end
@@ -523,7 +525,7 @@ module LibTmux
 
     def subscribe(pane_id: nil, mode: :reliable, max_bytes: 1 << 20, max_events: 1024)
       ensure_owner
-      unless pane_id.nil? || (pane_id.is_a?(String) && /\A%[0-9]+\z/.match?(pane_id))
+      if !(pane_id.nil? || (pane_id.is_a?(String) && /\A%[0-9]+\z/.match?(pane_id)))
         raise ArgumentError, "pane subscription must use an exact pane ID"
       end
       @mutex.synchronize do
@@ -552,7 +554,7 @@ module LibTmux
       end
       failure = nil
       begin
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
           request_close
           unless !@worker || @worker.join(timeout)
             failure = TransportError.new("control reader did not retire within its cleanup deadline", phase: :cleanup, pid: @pid)
@@ -581,17 +583,17 @@ module LibTmux
       ensure_owner
       @mutex.synchronize do
         {admitted_requests: @request_pipes.length, incomplete_requests: @requests.length,
-          queued_requests: @queue.length, writing_requests: @writing ? 1 : 0,
-          awaiting_reply: @replies.length, reserved_wire_bytes: @queued_bytes,
-          retained_reply_bytes: @retained_reply_bytes, stderr_received_bytes: @stderr_bytes,
-          subscription_count: @subscriptions.length, stopping: !!@stopping,
-          finished: !!@finished, cleanup_error_count: @cleanup_errors.length,
-          limits: @diagnostic_limits}.freeze
+         queued_requests: @queue.length, writing_requests: @writing ? 1 : 0,
+         awaiting_reply: @replies.length, reserved_wire_bytes: @queued_bytes,
+         retained_reply_bytes: @retained_reply_bytes, stderr_received_bytes: @stderr_bytes,
+         subscription_count: @subscriptions.length, stopping: !!@stopping,
+         finished: !!@finished, cleanup_error_count: @cleanup_errors.length,
+         limits: @diagnostic_limits}.freeze
       end
     end
 
     def inspect
-      "#<#{self.class} pid=#{@pid} generation=#{@generation} #{@stopping || @finished ? 'closed' : 'open'}>"
+      "#<#{self.class} pid=#{@pid} generation=#{@generation} #{(@stopping || @finished) ? "closed" : "open"}>"
     end
 
     private
@@ -628,9 +630,9 @@ module LibTmux
       @max_requests, @max_command, @max_queue = max_requests, max_command_bytes, max_queue_bytes
       @max_reply, @max_stderr, @max_subscriptions = max_reply_bytes, max_stderr_bytes, max_subscriptions
       @diagnostic_limits = {max_requests: max_requests, max_command_bytes: max_command_bytes,
-        max_queue_bytes: max_queue_bytes, max_line_bytes: max_line_bytes,
-        max_reply_bytes: max_reply_bytes, max_stderr_bytes: max_stderr_bytes,
-        max_subscriptions: max_subscriptions}.freeze
+                            max_queue_bytes: max_queue_bytes, max_line_bytes: max_line_bytes,
+                            max_reply_bytes: max_reply_bytes, max_stderr_bytes: max_stderr_bytes,
+                            max_subscriptions: max_subscriptions}.freeze
       @parser = Internal::ControlParser.new(max_line_bytes: max_line_bytes, max_frame_bytes: max_reply_bytes)
       @stderr_bytes, @cleanup_errors = 0, [].freeze
       @events = subscribe
@@ -644,7 +646,7 @@ module LibTmux
       unless pane_id.is_a?(String) && /\A%[0-9]+\z/.match?(pane_id)
         raise ArgumentError, "control output target must be an exact pane ID"
       end
-      flow = [pane_id.dup.freeze, state == "pause" ? :pause : :resume].freeze
+      flow = [pane_id.dup.freeze, (state == "pause") ? :pause : :resume].freeze
       exchange_request("refresh-client -A '#{pane_id}:#{state}'", timeout: timeout, cancel: cancel, flow: flow)
     end
 
@@ -657,12 +659,18 @@ module LibTmux
     end
 
     def pipe
-      IO.pipe.tap { |pair| @resources.concat(pair); pair.each(&:binmode) }
+      IO.pipe.tap { |pair|
+        @resources.concat(pair)
+        pair.each(&:binmode)
+      }
     end
 
     def request_close
       ensure_owner
-      @mutex.synchronize { @stopping = true; wake(@wake_writer) }
+      @mutex.synchronize {
+        @stopping = true
+        wake(@wake_writer)
+      }
       nil
     end
 
@@ -724,7 +732,7 @@ module LibTmux
 
       if request.flow && !request.flow_reported && request.offset.positive?
         publish_event(ControlEvent.new(kind: :gap, raw: "".b, pane_id: request.flow.first,
-          reason: request.flow.last == :pause ? :pause_requested : :resume_requested, dropped_bytes: nil))
+          reason: (request.flow.last == :pause) ? :pause_requested : :resume_requested, dropped_bytes: nil))
         request.flow_reported = true
       end
 
@@ -783,7 +791,7 @@ module LibTmux
     rescue Exception => error
       failure = error.is_a?(Error) ? error : TransportError.new("control transport failed (#{error.class})", phase: :read)
     ensure
-      Thread.handle_interrupt(Exception => :never) do
+      Internal::InterruptGuard.defer do
         @mutex.synchronize do
           @stopping = true
           @requests.values.each do |request|

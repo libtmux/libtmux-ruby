@@ -43,13 +43,11 @@ module LibTmux
         def close
           errors = []
           @ios.dup.each do |io|
-            begin
-              io.close unless io.closed?
-            rescue Exception => error
-              errors << "native observer close failed (#{error.class})"
-            ensure
-              @ios.delete(io) if io.closed?
-            end
+            io.close unless io.closed?
+          rescue Exception => error
+            errors << "native observer close failed (#{error.class})"
+          ensure
+            @ios.delete(io) if io.closed?
           end
           raise TransportError.new("native observer cleanup failed", phase: :retire, cleanup_errors: errors) unless errors.empty?
 

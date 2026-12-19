@@ -26,7 +26,7 @@ module LibTmux
         @concurrency, @max_requests, @max_queue, @max_output = concurrency, max_requests, max_queue_bytes, max_output_bytes
         @controls, @max_controls = [], max_controls
         @limits = {stdout: stdout_limit, stderr: stderr_limit, input: input_limit, argv: argv_limit,
-          cleanup_timeout: cleanup_timeout, drain_timeout: drain_timeout}.freeze
+                   cleanup_timeout: cleanup_timeout, drain_timeout: drain_timeout}.freeze
         @requests, @waiting, @maps = [], [], []
         @active = @queued_bytes = @output_bytes = 0
         @changed = ::Async::Notification.new
@@ -46,13 +46,11 @@ module LibTmux
         @requests.dup.each { |request| cancel_task(request.task, deadline, errors) }
         @maps.flatten.each { |task| join_task(task, deadline, errors) }
         @controls.dup.each do |control|
-          begin
-            control.close(timeout: (deadline - clock).clamp(0, 0.5))
-            @controls.delete(control)
-          rescue Exception => error
-            errors << "control close failed (#{error.class})"
-            errors.concat(error.cleanup_errors) if error.is_a?(Error)
-          end
+          control.close(timeout: (deadline - clock).clamp(0, 0.5))
+          @controls.delete(control)
+        rescue Exception => error
+          errors << "control close failed (#{error.class})"
+          errors.concat(error.cleanup_errors) if error.is_a?(Error)
         end
         @requests.dup.each do |request|
           begin
@@ -89,16 +87,16 @@ module LibTmux
       def diagnostics
         ensure_owner
         {transport: :async_process, closed: !!@closed, admitted_requests: @requests.length,
-          reserved_process_slots: @requests.length,
-          waiting_requests: @waiting.length, active_process_slots: @active,
-          reserved_request_bytes: @queued_bytes, retained_output_bytes: @output_bytes,
-          control_connections: @controls.count { |control| !control.__send__(:retired?) }, maps: @maps.length,
-          limits: {concurrency: @concurrency, max_requests: @max_requests, max_controls: @max_controls,
-            max_queue_bytes: @max_queue, max_output_bytes: @max_output,
-            stdout_limit: @limits.fetch(:stdout), stderr_limit: @limits.fetch(:stderr),
-            input_limit: @limits.fetch(:input), argv_limit: @limits.fetch(:argv),
-            cleanup_timeout: @limits.fetch(:cleanup_timeout), drain_timeout: @limits.fetch(:drain_timeout),
-            close_timeout: @limits.fetch(:cleanup_timeout) * 2}.freeze}.freeze
+         reserved_process_slots: @requests.length,
+         waiting_requests: @waiting.length, active_process_slots: @active,
+         reserved_request_bytes: @queued_bytes, retained_output_bytes: @output_bytes,
+         control_connections: @controls.count { |control| !control.__send__(:retired?) }, maps: @maps.length,
+         limits: {concurrency: @concurrency, max_requests: @max_requests, max_controls: @max_controls,
+                  max_queue_bytes: @max_queue, max_output_bytes: @max_output,
+                  stdout_limit: @limits.fetch(:stdout), stderr_limit: @limits.fetch(:stderr),
+                  input_limit: @limits.fetch(:input), argv_limit: @limits.fetch(:argv),
+                  cleanup_timeout: @limits.fetch(:cleanup_timeout), drain_timeout: @limits.fetch(:drain_timeout),
+                  close_timeout: @limits.fetch(:cleanup_timeout) * 2}.freeze}.freeze
       end
 
       def map(values, concurrency: @concurrency, max_items: 1024, max_bytes: @max_output, result_bytes: nil)
@@ -120,38 +118,36 @@ module LibTmux
         begin
           concurrency.times do
             task = ::Async::Task.new(@parent) do
-              begin
-                loop do
-                  break if failure
-                  value = begin
-                    source.next
-                  rescue StopIteration
-                    break
-                  end
-                  index = next_index
-                  raise CapacityError.new("ordered map item limit reached", phase: :admission) if index >= max_items
+              loop do
+                break if failure
+                value = begin
+                  source.next
+                rescue StopIteration
+                  break
+                end
+                index = next_index
+                raise CapacityError.new("ordered map item limit reached", phase: :admission) if index >= max_items
 
-                  next_index += 1
-                  result = yield value
-                  bytes = result_bytes ? result_bytes.call(result) : retained_bytes(result)
-                  unless bytes.is_a?(Integer) && bytes >= 0
-                    raise ArgumentError, "result_bytes must return a nonnegative Integer"
-                  end
-                  if retained + bytes > max_bytes || @output_bytes + bytes > @max_output
-                    raise CapacityError.new("ordered map retained output limit reached", phase: :read, delivery: :observed)
-                  end
-                  retained += bytes
-                  @output_bytes += bytes
-                  results[index] = result
+                next_index += 1
+                result = yield value
+                bytes = result_bytes ? result_bytes.call(result) : retained_bytes(result)
+                unless bytes.is_a?(Integer) && bytes >= 0
+                  raise ArgumentError, "result_bytes must return a nonnegative Integer"
                 end
-              rescue Exception => error
-                if failure && error.is_a?(Error)
-                  Async.__send__(:attach_cleanup, failure, error.cleanup_errors)
+                if retained + bytes > max_bytes || @output_bytes + bytes > @max_output
+                  raise CapacityError.new("ordered map retained output limit reached", phase: :read, delivery: :observed)
                 end
-                failure ||= error
-              ensure
-                notify
+                retained += bytes
+                @output_bytes += bytes
+                results[index] = result
               end
+            rescue Exception => error
+              if failure && error.is_a?(Error)
+                Async.__send__(:attach_cleanup, failure, error.cleanup_errors)
+              end
+              failure ||= error
+            ensure
+              notify
             end
             tasks << task
             task.run
@@ -306,13 +302,11 @@ module LibTmux
         ticket.execution = ProcessDriver.new(self, ticket, argv.map { |arg| arg.dup.freeze }.freeze,
           input.b.freeze, deadline, cancel, @limits, stdout_tail: stdout_tail)
         ticket.task = ::Async::Task.new(@parent) do
-          begin
-            ticket.result = ticket.execution.call
-          rescue Exception => error
-            ticket.error = error
-          ensure
-            notify
-          end
+          ticket.result = ticket.execution.call
+        rescue Exception => error
+          ticket.error = error
+        ensure
+          notify
         end
         begin
           ticket.task.run
@@ -332,8 +326,9 @@ module LibTmux
 
         ticket.result
       ensure
-        if ticket && (!ticket.task || (ticket.task.finished? && ticket.execution.retired?))
-          release(ticket)
+        if ticket
+          task = ticket.task
+          release(ticket) if task.nil? || (task.finished? && ticket.execution.retired?)
         end
       end
 

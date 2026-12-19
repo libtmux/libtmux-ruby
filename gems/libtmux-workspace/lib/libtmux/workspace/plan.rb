@@ -30,11 +30,11 @@ module LibTmux
 
       def to_h
         {"profile" => PROFILE, "version" => CONFIG_VERSION, "mode" => mode.to_s,
-          "preconditions" => preconditions,
-          "steps" => steps.map do |step|
-            {"id" => step.id, "operation" => step.operation.to_s, "target" => step.target,
-              "arguments" => step.arguments, "produces" => step.produces, "effect" => step.effect.to_s}
-          end}
+         "preconditions" => preconditions,
+         "steps" => steps.map do |step|
+           {"id" => step.id, "operation" => step.operation.to_s, "target" => step.target,
+            "arguments" => step.arguments, "produces" => step.produces, "effect" => step.effect.to_s}
+         end}
       end
 
       def inspect
@@ -73,7 +73,7 @@ module LibTmux
             next if pane_position.zero?
             add(:split_pane, "pane:#{position}:#{pane_position - 1}",
               {"direction" => pane.fetch("split"), "size" => pane["size"], "cwd" => pane.fetch("start_directory"),
-                "environment" => pane.fetch("environment"), "focus" => false},
+               "environment" => pane.fetch("environment"), "focus" => false},
               produces: ["pane:#{position}:#{pane_position}"], effect: :creation)
           end
         end

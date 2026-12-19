@@ -16,24 +16,24 @@ module LibTmux
     # ambiguous.
     module NativeGuard
       COMMANDS = [
-      "attach-session", "bind-key", "break-pane", "capture-pane", "choose-buffer",
-      "choose-client", "choose-tree", "clear-history", "clear-prompt-history", "clock-mode",
-      "command-prompt", "confirm-before", "copy-mode", "customize-mode", "delete-buffer",
-      "detach-client", "display-menu", "display-message", "display-popup", "display-panes",
-      "find-window", "has-session", "if-shell", "join-pane", "kill-pane", "kill-server",
-      "kill-session", "kill-window", "last-pane", "last-window", "link-window", "list-buffers",
-      "list-clients", "list-commands", "list-keys", "list-panes", "list-sessions",
-      "list-windows", "load-buffer", "lock-client", "lock-server", "lock-session", "move-pane",
-      "move-window", "new-pane", "new-session", "new-window", "next-layout", "next-window",
-      "paste-buffer", "pipe-pane", "previous-layout", "previous-window", "refresh-client",
-      "rename-session", "rename-window", "resize-pane", "resize-window", "respawn-pane",
-      "respawn-window", "rotate-window", "run-shell", "save-buffer", "select-layout",
-      "select-pane", "select-window", "send-keys", "send-prefix", "server-access",
-      "set-buffer", "set-environment", "set-hook", "set-option", "set-window-option",
-      "show-buffer", "show-environment", "show-hooks", "show-messages", "show-options",
-      "show-prompt-history", "show-window-options", "source-file", "split-window",
-      "start-server", "suspend-client", "swap-pane", "swap-window", "switch-client",
-      "switch-mode", "unbind-key", "unlink-window", "wait-for"
+        "attach-session", "bind-key", "break-pane", "capture-pane", "choose-buffer",
+        "choose-client", "choose-tree", "clear-history", "clear-prompt-history", "clock-mode",
+        "command-prompt", "confirm-before", "copy-mode", "customize-mode", "delete-buffer",
+        "detach-client", "display-menu", "display-message", "display-popup", "display-panes",
+        "find-window", "has-session", "if-shell", "join-pane", "kill-pane", "kill-server",
+        "kill-session", "kill-window", "last-pane", "last-window", "link-window", "list-buffers",
+        "list-clients", "list-commands", "list-keys", "list-panes", "list-sessions",
+        "list-windows", "load-buffer", "lock-client", "lock-server", "lock-session", "move-pane",
+        "move-window", "new-pane", "new-session", "new-window", "next-layout", "next-window",
+        "paste-buffer", "pipe-pane", "previous-layout", "previous-window", "refresh-client",
+        "rename-session", "rename-window", "resize-pane", "resize-window", "respawn-pane",
+        "respawn-window", "rotate-window", "run-shell", "save-buffer", "select-layout",
+        "select-pane", "select-window", "send-keys", "send-prefix", "server-access",
+        "set-buffer", "set-environment", "set-hook", "set-option", "set-window-option",
+        "show-buffer", "show-environment", "show-hooks", "show-messages", "show-options",
+        "show-prompt-history", "show-window-options", "source-file", "split-window",
+        "start-server", "suspend-client", "swap-pane", "swap-window", "switch-client",
+        "switch-mode", "unbind-key", "unlink-window", "wait-for"
       ].freeze
       ALIASES = {
         "attach" => "attach-session",
@@ -129,6 +129,7 @@ module LibTmux
       }.freeze
       PRESETS = %w[even-horizontal even-vertical main-horizontal main-vertical tiled].freeze
       private_constant :COMMANDS, :ALIASES, :OPTIONS, :PRESETS
+
       module_function
 
       # +repaired_break+ marks a typed break-pane that renames its window after
@@ -222,7 +223,7 @@ module LibTmux
             depth += 1 if char == "{"
             depth -= 1 if char == "}"
           elsif quote == "'"
-            char == "'" ? quote = nil : word << char
+            (char == "'") ? quote = nil : word << char
           elsif quote == '"'
             if char == '"'
               quote = nil
@@ -271,7 +272,7 @@ module LibTmux
         return ALIASES.fetch(name) if ALIASES.key?(name)
 
         matches = COMMANDS.select { |command| command.start_with?(name) }
-        matches.length == 1 ? matches.first : nil
+        (matches.length == 1) ? matches.first : nil
       end
 
       def flags(item, command)

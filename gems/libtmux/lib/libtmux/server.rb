@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "libtmux/interrupt_guard"
 require_relative "endpoint"
 require_relative "process"
 require_relative "metadata"
@@ -154,11 +155,11 @@ module LibTmux
       failure = nil
       result = nil
       begin
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
           server = nil
           begin
             server = new(**options)
-            Thread.handle_interrupt(Exception => :immediate) { result = yield server }
+            Internal::InterruptGuard.allow { result = yield server }
           rescue Exception => error
             failure = error
           ensure
@@ -262,7 +263,7 @@ module LibTmux
         return nil
       end
 
-      Thread.handle_interrupt(Exception => :never) do
+      Internal::InterruptGuard.defer do
         @mutex.synchronize do
           if @requests.value?(Thread.current)
             raise ClosedError.new("cannot close a server from its active request", phase: :retire)
@@ -294,9 +295,9 @@ module LibTmux
       ensure_owner
       @mutex.synchronize do
         {admitted_requests: @requests.length, reserved_process_slots: @requests.length,
-          control_connections: @controls.length, closed: @closed,
-          limits: {max_requests: @max_requests, max_controls: @max_controls,
-            close_timeout: @close_timeout}.freeze}.freeze
+         control_connections: @controls.length, closed: @closed,
+         limits: {max_requests: @max_requests, max_controls: @max_controls,
+                  close_timeout: @close_timeout}.freeze}.freeze
       end
     end
 
@@ -360,35 +361,33 @@ module LibTmux
       connection = nil
       keep = false
       begin
-        Thread.handle_interrupt(Exception => :never) do
-          begin
-            @mutex.synchronize do
-              ensure_open
-              @controls.reject!(&:closed?)
-              if @controls.length >= @max_controls
-                raise CapacityError.new("server control capacity is exhausted", phase: :admission)
-              end
-              connection = ControlConnection.__send__(:new, binding: @pin, session_id: session_id, **options)
-              @controls << connection
+        Internal::InterruptGuard.defer do
+          @mutex.synchronize do
+            ensure_open
+            @controls.reject!(&:closed?)
+            if @controls.length >= @max_controls
+              raise CapacityError.new("server control capacity is exhausted", phase: :admission)
             end
-            if block_given?
-              Thread.handle_interrupt(Exception => :immediate) { result = yield connection }
-            else
-              Thread.handle_interrupt(Exception => :immediate) { nil }
-              result = connection
-              keep = true
-            end
-          rescue Exception => error
-            failure = error
-          ensure
-            if connection && !keep
-              begin
-                connection.close(timeout: [@close_timeout, 0.5].min)
-                @mutex.synchronize { @controls.delete(connection) }
-              rescue Exception => cleanup
-                failure.__send__(:attach_cleanup_errors, ["control close failed (#{cleanup.class})"]) if failure.is_a?(Error)
-                failure ||= cleanup
-              end
+            connection = ControlConnection.__send__(:new, binding: @pin, session_id: session_id, **options)
+            @controls << connection
+          end
+          if block_given?
+            Internal::InterruptGuard.allow { result = yield connection }
+          else
+            Internal::InterruptGuard.allow { nil }
+            result = connection
+            keep = true
+          end
+        rescue Exception => error
+          failure = error
+        ensure
+          if connection && !keep
+            begin
+              connection.close(timeout: [@close_timeout, 0.5].min)
+              @mutex.synchronize { @controls.delete(connection) }
+            rescue Exception => cleanup
+              failure.__send__(:attach_cleanup_errors, ["control close failed (#{cleanup.class})"]) if failure.is_a?(Error)
+              failure ||= cleanup
             end
           end
         end
@@ -435,38 +434,13 @@ module LibTmux
       {timeout: timeout}
     end
 
-    class OperationBudget
-      def initialize(timeout, cancel, clock)
-        raise ArgumentError, "timeout must be finite" unless timeout.is_a?(Numeric) && timeout.finite?
-        if cancel && (!cancel.respond_to?(:reader) || !cancel.respond_to?(:cancelled?))
-          raise ArgumentError, "cancel must provide a cancellation reader and state"
-        end
-        @clock, @cancel = clock, cancel
-        @deadline = clock.call + timeout
-        @dispatched = false
-      end
-
-      def options
-        delivery = @dispatched ? :possibly_sent : :not_sent
-        raise Cancelled.new("operation was cancelled", phase: :admission, delivery: delivery) if @cancel&.cancelled?
-
-        remaining = @deadline - @clock.call
-        unless remaining.positive?
-          raise DeadlineExceeded.new("operation deadline elapsed", phase: :admission, delivery: delivery)
-        end
-        @dispatched = true
-        {timeout: remaining, cancel: @cancel}
-      end
-    end
-    private_constant :OperationBudget
-
     def self.operation_budget(timeout, cancel)
-      OperationBudget.new(timeout, cancel, -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) })
+      Internal::ServerOps.operation_budget(timeout, cancel)
     end
     private_class_method :operation_budget
 
     def operation_budget(timeout, cancel)
-      OperationBudget.new(timeout, cancel, method(:monotonic))
+      Internal::ServerOps.operation_budget(timeout, cancel, method(:monotonic))
     end
 
     class CancellationView
@@ -517,7 +491,7 @@ module LibTmux
       failure = nil
       result = nil
       begin
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
           owned = nil
           watcher = nil
           begin
@@ -539,7 +513,7 @@ module LibTmux
               end
             end
             view = CancellationView.new(owned, cancel)
-            Thread.handle_interrupt(Exception => :immediate) do
+            Internal::InterruptGuard.allow do
               result = yield view
             end
           rescue Exception => error
@@ -590,11 +564,7 @@ module LibTmux
       raise ClosedError.new("server is closed", phase: :admission) if @closed
     end
 
-    def validate_argv(argv)
-      unless argv.is_a?(Array) && !argv.empty? && argv.all? { |value| value.is_a?(String) && !value.include?("\0") }
-        raise ArgumentError, "argv must be a nonempty Array of Strings without NUL"
-      end
-    end
+    def validate_argv(argv) = Internal::ServerOps.validate_argv(argv)
 
     def bound_daemon_identity(timeout:, cancel:)
       arguments, marker = Internal::TmuxVersion.daemon_identity_argv
@@ -624,61 +594,15 @@ module LibTmux
     end
 
     def execute_typed(arguments, repaired_break: false, stdout_tail: nil, **options)
-      arguments = encode_arguments(arguments)
-      result = if repaired_break || stdout_tail
-        dispatch(arguments, repaired_break: repaired_break, stdout_tail: stdout_tail, **options)
-      else
-        run(arguments, **options)
-      end
-      check_command_result(arguments.first, result)
+      Internal::ServerOps.execute_typed(self, arguments, repaired_break: repaired_break, stdout_tail: stdout_tail, **options)
     end
 
-    def check_command_result(command, result)
-      unless result.success?
-        message = "tmux #{command} failed"
-        line = result.stderr.byteslice(0, 240).partition(/[\r\n]/).first
-        reason = line.force_encoding(Encoding::UTF_8).scrub("?").gsub(/[[:cntrl:]\p{Cf}\p{Zl}\p{Zp}]/, "?")
-        message += ": #{reason}" unless reason.empty?
-        raise CommandError.new(message, result: result, phase: :command)
-      end
-
-      result
-    end
-
-    def encode_arguments(arguments)
-      validate_argv(arguments)
-      # cmd_parse_from_arguments consumes one backslash before a final ';'.
-      arguments.map { |value| value.end_with?(";") ? value[0...-1] + "\\;" : value }
-    end
-
-    def literal_name(name)
-      unless name.is_a?(String) && !name.empty? && !name.include?("\0")
-        raise ArgumentError, "name must be a nonempty String without NUL"
-      end
-      # Exact tmux 3.7 rejects these in session and window names, so the
-      # refusal comes before any effect.
-      if Internal::Capabilities.workaround("name-separators-rejected").applies?(@release) && name.match?(/[:.]/)
-        raise UnsupportedFeatureError.new("tmux 3.7 rejects ':' and '.' in session and window names",
-          phase: :admission, delivery: :not_sent)
-      end
-      name.gsub("#", "##")
-    end
-
-    def creation_command(command)
-      command.nil? ? [] : ["--", *pane_command(command)]
-    end
-
-    def pane_command(command)
-      validate_argv(command)
-      raise ArgumentError, "command executable must not be empty" if command.first.empty?
-
-      # A single tmux argument would invoke $SHELL -c instead of execvp.
-      command.length == 1 ? ["/usr/bin/env", "--", *command] : command
-    end
-
-    def reject_block!(method_name, block)
-      raise ArgumentError, "#{method_name} does not accept a block" if block
-    end
+    def check_command_result(command, result) = Internal::ServerOps.check_command_result(command, result)
+    def encode_arguments(arguments) = Internal::ServerOps.encode_arguments(arguments)
+    def literal_name(name) = Internal::ServerOps.literal_name(name, @release)
+    def creation_command(command) = Internal::ServerOps.creation_command(command)
+    def pane_command(command) = Internal::ServerOps.pane_command(command)
+    def reject_block!(method_name, block) = Internal::ServerOps.reject_block!(method_name, block)
 
     def coerce_ref(value, expected_kind = nil)
       case value
@@ -718,21 +642,23 @@ module LibTmux
       entity_class(kind).__send__(:new, self, ref)
     end
 
-    def id_format(kind)
-      "\#{n:#{kind}_id}:\#{#{kind}_id}"
-    end
+    def id_format(kind) = Internal::ServerOps.id_format(kind)
 
     def creation_format(kind, receipt)
       raise ArgumentError, "receipt must be Boolean" unless [true, false].include?(receipt)
       return id_format(kind) unless receipt
 
-      kinds = kind == :session ? %i[session window pane] : %i[window pane]
+      kinds = (kind == :session) ? %i[session window pane] : %i[window pane]
       kinds.map { |child| id_format(child) }.join
     end
 
     def create_entity(kind, arguments, receipt: false, **options)
       result = execute_typed(arguments, **options)
-      kinds = receipt ? (kind == :session ? %i[session window pane] : %i[window pane]) : [kind]
+      kinds = if receipt
+        (kind == :session) ? %i[session window pane] : %i[window pane]
+      else
+        [kind]
+      end
       rows = Internal::Metadata.decode(result.stdout, fields: kinds.length, max_rows: 1)
       raise ProtocolError.new("tmux did not return the created #{kind} ID", delivery: :observed, phase: :decode) unless rows.length == 1
 
@@ -757,33 +683,11 @@ module LibTmux
       [].freeze
     end
 
-    def creation_options(cwd:, environment:)
-      arguments = []
-      if cwd
-        unless cwd.is_a?(String) && !cwd.empty? && !cwd.include?("\0")
-          raise ArgumentError, "cwd must be a nonempty String without NUL"
-        end
-        directory = File.expand_path(cwd)
-        raise ArgumentError, "cwd must name an existing accessible directory" unless File.directory?(directory) && File.executable?(directory)
-
-        # tmux expands -c as a format, while -e values are literal.
-        arguments.concat(["-c", directory.gsub("#", "##")])
-      end
-      raise ArgumentError, "environment must be a Hash" unless environment.is_a?(Hash)
-
-      environment.each do |name, value|
-        environment_name(name)
-        unless value.is_a?(String) && !value.include?("\0")
-          raise ArgumentError, "environment values must be Strings without NUL"
-        end
-        arguments.concat(["-e", "#{name}=#{value}"])
-      end
-      arguments
-    end
+    def creation_options(cwd:, environment:) = Internal::ServerOps.creation_options(cwd: cwd, environment: environment)
 
     def create_window(ref, name:, command:, index: nil, cwd: nil, environment: {}, focus: false, receipt: false, timeout: 5.0, cancel: nil)
       budget = operation_budget(timeout, cancel)
-      unless index.nil? || (index.is_a?(Integer) && index.between?(0, (1 << 31) - 1))
+      if !(index.nil? || (index.is_a?(Integer) && index.between?(0, (1 << 31) - 1)))
         raise ArgumentError, "index must be a nonnegative 32-bit Integer"
       end
       raise ArgumentError, "focus must be boolean" unless [true, false].include?(focus)
@@ -801,8 +705,8 @@ module LibTmux
       flag = {horizontal: "-h", vertical: "-v"}.fetch(direction) do
         raise ArgumentError, "direction must be :horizontal or :vertical"
       end
-      unless size.nil? || (size.is_a?(Integer) && size.between?(1, (1 << 31) - 1)) ||
-          (size.is_a?(String) && size.match?(/\A(?:[1-9][0-9]?|100)%\z/))
+      if !(size.nil? || (size.is_a?(Integer) && size.between?(1, (1 << 31) - 1)) ||
+          (size.is_a?(String) && size.match?(/\A(?:[1-9][0-9]?|100)%\z/)))
         raise ArgumentError, "size must be positive cells or a percentage from 1% to 100%"
       end
       raise ArgumentError, "focus must be boolean" unless [true, false].include?(focus)

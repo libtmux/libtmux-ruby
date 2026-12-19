@@ -6,6 +6,7 @@ module LibTmux
   # Replayable captured membership. Snapshot construction owns record values.
   class Selection
     include Enumerable
+
     OMITTED = Object.new.freeze
     private_constant :OMITTED
 
@@ -28,8 +29,8 @@ module LibTmux
 
       derive(@records.select { |record| yield record })
     end
-    alias filter select
-    alias find_all select
+    alias_method :filter, :select
+    alias_method :find_all, :select
 
     def reject
       return enum_for(:reject) { @records.length } unless block_given?
@@ -44,7 +45,7 @@ module LibTmux
     def size
       @records.length
     end
-    alias length size
+    alias_method :length, :size
 
     def empty?
       @records.empty?

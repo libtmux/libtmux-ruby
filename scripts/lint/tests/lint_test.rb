@@ -20,6 +20,15 @@ class LintTest < Minitest::Test
     refute_includes found, "scripts/lint/README.md"
   end
 
+  def test_lint_targets_include_gems_and_scripts
+    targets = RubyScripts.lint_targets(File.expand_path("../../..", __dir__))
+
+    assert_includes targets, "scripts/lint/lint"
+    assert_includes targets, "gems/libtmux/lib/libtmux.rb"
+    assert_includes targets, "gems/libtmux/libtmux.gemspec"
+    refute_includes targets, "scripts/lint/README.md"
+  end
+
   def test_a_clean_file_passes
     Dir.mktmpdir do |dir|
       file = File.join(dir, "clean.rb")

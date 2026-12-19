@@ -41,7 +41,7 @@ module LibTmux
       other.is_a?(CapturedRecord) && entity_kind == other.__send__(:entity_kind) &&
         capture_id == other.capture_id && identity == other.__send__(:identity)
     end
-    alias eql? ==
+    alias_method :eql?, :==
 
     def hash
       [capture_id, entity_kind, identity].hash
@@ -95,13 +95,13 @@ module LibTmux
     def field_coverage(name)
       Internal::Catalog.entity(entity_kind).fields.fetch(name)
       state = @coverage.fetch(:fields, {}).fetch(name) { @raw_values.key?(name) ? :complete : :unloaded }
-      state == :complete && !@raw_values.key?(name) ? :unloaded : state
+      (state == :complete && !@raw_values.key?(name)) ? :unloaded : state
     end
 
     def relation_coverage(name)
       relation = Internal::Catalog.entity(entity_kind).relations.fetch(name)
       state = @coverage.fetch(:relations, {}).fetch(name, :complete)
-      state == :complete ? @graph.__send__(:relation_coverage, self, relation) : state
+      (state == :complete) ? @graph.__send__(:relation_coverage, self, relation) : state
     end
 
     def read_field(name)
@@ -255,7 +255,7 @@ module LibTmux
       unless ref.is_a?(EntityRef) && ref.binding_key == binding_key
         raise TargetNotFoundError, "reference does not belong to this capture binding"
       end
-      key = ref.kind == :window_link ? [ref.session_id, ref.index, ref.id] : ref.id
+      key = (ref.kind == :window_link) ? [ref.session_id, ref.index, ref.id] : ref.id
       @indexes.fetch(ref.kind, {}).fetch(key) { raise TargetNotFoundError, "reference is absent from capture" }
     end
 
@@ -303,7 +303,8 @@ module LibTmux
         [raw[:session_id], raw[:index]&.to_i, raw[:window_id]]
       elsif kind == :client
         [raw[:name], raw[:pid]&.to_i, raw[:created]&.to_i]
-      else raw[:id]
+      else
+        raw[:id]
       end
       local = spec.fetch(:records, {}).fetch(key, {})
       %i[fields relations].to_h { |name| [name, spec.fetch(name, {}).merge(local.fetch(name, {})).freeze] }.freeze

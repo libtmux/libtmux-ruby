@@ -2,6 +2,8 @@
 
 require "libtmux/version"
 require "libtmux/errors"
+require "libtmux/interrupt_guard"
+require "libtmux/server_ops"
 require "libtmux/process"
 require "libtmux/endpoint"
 require "libtmux/metadata"

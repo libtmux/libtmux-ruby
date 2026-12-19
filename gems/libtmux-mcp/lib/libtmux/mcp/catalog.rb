@@ -54,10 +54,11 @@ module LibTmux
           "criteria" => {"oneOf" => criteria.fetch("oneOf")},
           "limit" => {"type" => "integer", "minimum" => 1, "maximum" => 200},
           "cursor" => {"type" => "string", "pattern" => "^[a-f0-9]{32}:[0-9]{1,10}$", "maxLength" => 43}}, []).merge(
-          "$defs" => criteria.fetch("$defs"), "oneOf" => [
-            {"required" => ["entity"], "not" => {"required" => ["cursor"]}},
-            {"required" => ["cursor"], "not" => {"anyOf" => %w[entity criteria limit].map { |key| {"required" => [key]} }}}
-          ])
+            "$defs" => criteria.fetch("$defs"), "oneOf" => [
+              {"required" => ["entity"], "not" => {"required" => ["cursor"]}},
+              {"required" => ["cursor"], "not" => {"anyOf" => %w[entity criteria limit].map { |key| {"required" => [key]} }}}
+            ]
+          )
       end
 
       def self.identity
@@ -85,8 +86,8 @@ module LibTmux
 
       def self.capture_limits
         {"max_lines" => {"type" => "integer", "minimum" => 1, "maximum" => 1000},
-          "max_bytes" => {"type" => "integer", "minimum" => 1, "maximum" => 262144},
-          "history_lines" => {"type" => "integer", "minimum" => 0, "maximum" => 1000}}
+         "max_bytes" => {"type" => "integer", "minimum" => 1, "maximum" => 262144},
+         "history_lines" => {"type" => "integer", "minimum" => 0, "maximum" => 1000}}
       end
 
       def self.observation_input(name)
@@ -103,12 +104,12 @@ module LibTmux
 
       def self.capture_output
         common = {"target" => reference("pane"), "capture_id" => text,
-          "process_generation" => {"type" => ["string", "null"]},
-          "encoding" => {"enum" => %w[utf-8 base64]}, "row_count" => {"type" => "integer", "minimum" => 0, "maximum" => 1000},
-          "bytes" => {"type" => "integer", "minimum" => 0, "maximum" => 262144},
-          "truncated" => {"type" => "boolean"}, "history_continuity" => {"const" => "unknown"},
-          "interval" => object({"clock" => {"const" => "monotonic_seconds"}, "started" => {"type" => "number"}, "finished" => {"type" => "number"}}),
-          "scope" => object(capture_limits), "next_cursor" => text}
+                  "process_generation" => {"type" => ["string", "null"]},
+                  "encoding" => {"enum" => %w[utf-8 base64]}, "row_count" => {"type" => "integer", "minimum" => 0, "maximum" => 1000},
+                  "bytes" => {"type" => "integer", "minimum" => 0, "maximum" => 262144},
+                  "truncated" => {"type" => "boolean"}, "history_continuity" => {"const" => "unknown"},
+                  "interval" => object({"clock" => {"const" => "monotonic_seconds"}, "started" => {"type" => "number"}, "finished" => {"type" => "number"}}),
+                  "scope" => object(capture_limits), "next_cursor" => text}
         rows = {"type" => "array", "maxItems" => 1000, "items" => text}
         required = common.keys - ["next_cursor"]
         {"oneOf" => [object(common.merge("mode" => {"const" => "snapshot"}, "rows" => rows), required + %w[mode rows]),
@@ -128,10 +129,10 @@ module LibTmux
         {"oneOf" => kinds.map do |entity|
           prefix = {"session" => "\\$", "window" => "@", "pane" => "%", "window_link" => "@"}.fetch(entity)
           properties = {"generation" => text.merge("minLength" => 1, "maxLength" => 128), "kind" => {"const" => entity},
-            "id" => text.merge("pattern" => "^#{prefix}[0-9]+$", "maxLength" => 32)}
+                        "id" => text.merge("pattern" => "^#{prefix}[0-9]+$", "maxLength" => 32)}
           if entity == "window_link"
-            properties.merge!("session_id" => text.merge("pattern" => "^\\$[0-9]+$", "maxLength" => 32),
-              "index" => {"type" => "integer", "minimum" => 0})
+            properties["session_id"] = text.merge("pattern" => "^\\$[0-9]+$", "maxLength" => 32)
+            properties["index"] = {"type" => "integer", "minimum" => 0}
           end
           object(properties)
         end}
@@ -147,16 +148,16 @@ module LibTmux
           {"oneOf" => [object({"target" => reference("pane"), "input" => {"oneOf" => [
             object({"type" => {"const" => "text"}, "text" => mutation_text}),
             object({"type" => {"const" => "keys"}, "keys" => {"type" => "array", "minItems" => 1, "maxItems" => 256,
-              "items" => mutation_text.merge("minLength" => 1)}})
+                                                              "items" => mutation_text.merge("minLength" => 1)}})
           ]}})]}
         when "tmux_close"
           {"oneOf" => [object({"target" => {"oneOf" => %w[session window pane].flat_map { |kind| reference(kind).fetch("oneOf") }}})]}
         when "tmux_create"
           common = {"argv" => {"type" => "array", "minItems" => 1, "maxItems" => 256,
-            "prefixItems" => [mutation_text.merge("minLength" => 1)], "items" => mutation_text},
-            "cwd" => mutation_text.merge("minLength" => 1),
-            "environment" => {"type" => "object", "maxProperties" => 128,
-              "propertyNames" => {"pattern" => "^[A-Za-z_][A-Za-z0-9_]*$"}, "additionalProperties" => mutation_text}}
+                               "prefixItems" => [mutation_text.merge("minLength" => 1)], "items" => mutation_text},
+                    "cwd" => mutation_text.merge("minLength" => 1),
+                    "environment" => {"type" => "object", "maxProperties" => 128,
+                                      "propertyNames" => {"pattern" => "^[A-Za-z_][A-Za-z0-9_]*$"}, "additionalProperties" => mutation_text}}
           positive = {"type" => "integer", "minimum" => 1, "maximum" => (1 << 31) - 1}
           {"oneOf" => [
             object(common.merge("kind" => {"const" => "session"}, "name" => mutation_text.merge("minLength" => 1),
@@ -182,7 +183,7 @@ module LibTmux
             [field.wire_name, schema]
           end
           object({"kind" => {"const" => kind.to_s}, "fields" => object(fields),
-            "ref" => kind == :client ? {"type" => "null"} : reference(kind.to_s)})
+            "ref" => (kind == :client) ? {"type" => "null"} : reference(kind.to_s)})
         end}
       end
 
@@ -226,8 +227,8 @@ module LibTmux
         end
         {"type" => "object", "oneOf" => [object({"ok" => {"const" => true}, "data" => payload}),
           object({"ok" => {"const" => false}, "error" => object({"code" => text,
-            "message" => text, "delivery" => {"enum" => %w[not_sent possibly_sent observed]},
-            "effects" => name == "tmux_run" ? run_effects : effects}.merge(name == "tmux_wait" ? {"capture" => capture_output} : {}),
+                                                                 "message" => text, "delivery" => {"enum" => %w[not_sent possibly_sent observed]},
+                                                                 "effects" => (name == "tmux_run") ? run_effects : effects}.merge((name == "tmux_wait") ? {"capture" => capture_output} : {}),
             %w[code message delivery])})]}
       end
 
@@ -269,7 +270,7 @@ module LibTmux
             "delivery" => {"const" => "observed"}, "program_completion" => {"const" => "unobserved"}})
         else
           properties = {"target" => reference, "delivery" => {"const" => "observed"},
-            "client_exit_status" => {"const" => 0}}
+                        "client_exit_status" => {"const" => 0}}
           properties["completion"] = {"const" => "dispatch_only"} if name == "tmux_send"
           object(properties)
         end

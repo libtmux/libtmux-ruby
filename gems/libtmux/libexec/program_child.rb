@@ -44,7 +44,7 @@ begin
         status = observed.last
         # CAN ends any unfinished escape. tmux parses the uppercase title after
         # preceding output, and the title survives PTY uppercase conversion.
-        STDOUT.syswrite("\x18\e]2;#{title}\a")
+        $stdout.syswrite("\x18\e]2;#{title}\a")
         owner.puts(status.signaled? ? "signal #{status.termsig}" : "exit #{status.exitstatus}")
         break
       end

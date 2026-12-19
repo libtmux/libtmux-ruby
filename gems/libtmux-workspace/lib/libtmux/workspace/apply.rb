@@ -30,12 +30,12 @@ module LibTmux
 
       def to_h
         {"success" => success?, "completed_steps" => completed_steps,
-          "created_refs" => created_refs.transform_values do |ref|
-            {"binding_key" => ref.binding_key, "kind" => ref.kind.to_s, "id" => ref.id}
-          end,
-          "effects" => effects.map { |effect| {"step_id" => effect.step_id, "action" => effect.action.to_s, "outcome" => effect.outcome.to_s} },
-          "failed_step" => failed_step, "failed_action" => failed_action&.to_s,
-          "uncertain" => uncertain?, "compensation" => compensation.to_s, "cleanup_errors" => cleanup_errors}
+         "created_refs" => created_refs.transform_values do |ref|
+           {"binding_key" => ref.binding_key, "kind" => ref.kind.to_s, "id" => ref.id}
+         end,
+         "effects" => effects.map { |effect| {"step_id" => effect.step_id, "action" => effect.action.to_s, "outcome" => effect.outcome.to_s} },
+         "failed_step" => failed_step, "failed_action" => failed_action&.to_s,
+         "uncertain" => uncertain?, "compensation" => compensation.to_s, "cleanup_errors" => cleanup_errors}
       end
     end
 
@@ -44,14 +44,18 @@ module LibTmux
 
       def initialize(result, failure)
         @result, @failure_class = result, failure.class.name.freeze
-        delivery = result.uncertain? ? :possibly_sent : (result.effects.empty? ? :not_sent : :observed)
+        delivery = if result.uncertain?
+          :possibly_sent
+        else
+          (result.effects.empty? ? :not_sent : :observed)
+        end
         if result.failed_action == :check_directories && failure.is_a?(ConfigError)
           message, path, expected = failure.message, failure.path, failure.expected
         else
           message = "workspace apply failed during #{result.failed_action} (#{failure_class})"
         end
         super(message, path: path, expected: expected, phase: :apply,
-          delivery: delivery, cleanup_errors: result.cleanup_errors)
+                       delivery: delivery, cleanup_errors: result.cleanup_errors)
       end
     end
 
@@ -73,21 +77,19 @@ module LibTmux
       def call
         failure = nil
         begin
-          Thread.handle_interrupt(Exception => :never) do
-            begin
-              preflight
-              @plan.steps.each do |step|
-                @step = step
-                perform(step)
-                @completed << step.id
-              end
-              checkpoint
-            rescue Exception => error
-              failure = error
-              @uncertain = @pending && @mutation && (!error.is_a?(LibTmux::Error) || error.delivery != :not_sent)
-            ensure
-              compensate if failure && @compensate
+          LibTmux::Internal::InterruptGuard.defer do
+            preflight
+            @plan.steps.each do |step|
+              @step = step
+              perform(step)
+              @completed << step.id
             end
+            checkpoint
+          rescue Exception => error
+            failure = error
+            @uncertain = @pending && @mutation && (!error.is_a?(LibTmux::Error) || error.delivery != :not_sent)
+          ensure
+            compensate if failure && @compensate
           end
         rescue Exception => deferred
           failure ||= deferred
@@ -203,7 +205,7 @@ module LibTmux
         raise DeadlineExceeded.new("workspace apply deadline elapsed", phase: :apply) unless remaining.positive?
 
         @pending = true
-        result = Thread.handle_interrupt(Exception => :on_blocking) { yield(timeout: remaining, cancel: @cancel) }
+        result = LibTmux::Internal::InterruptGuard.on_blocking { yield(timeout: remaining, cancel: @cancel) }
         @effects << ApplyResult::Effect.new(step_id: @step&.id, action: name, outcome: outcome) if mutation
         @pending = false
         checkpoint
@@ -219,24 +221,22 @@ module LibTmux
         # A deferred interruption can be delivered by a core command checkpoint.
         # Retry only the positively owned session, within the same cleanup budget.
         2.times do
-          begin
-            remaining = deadline - clock
-            raise DeadlineExceeded.new("workspace compensation deadline elapsed") unless remaining.positive?
+          remaining = deadline - clock
+          raise DeadlineExceeded.new("workspace compensation deadline elapsed") unless remaining.positive?
 
-            windows = @created.values.select { |ref| ref.kind == :window }
-            panes = @created.values.select { |ref| ref.kind == :pane }
-            session.kill(expected_windows: windows, expected_panes: panes, timeout: remaining)
-            @compensation = :completed
-            return
-          rescue Exception => cleanup
-            @compensation = :failed
-            @cleanup_errors << "workspace compensation failed (#{cleanup.class})"
-          end
+          windows = @created.values.select { |ref| ref.kind == :window }
+          panes = @created.values.select { |ref| ref.kind == :pane }
+          session.kill(expected_windows: windows, expected_panes: panes, timeout: remaining)
+          @compensation = :completed
+          return
+        rescue Exception => cleanup
+          @compensation = :failed
+          @cleanup_errors << "workspace compensation failed (#{cleanup.class})"
         end
       end
 
       def checkpoint
-        Thread.handle_interrupt(Exception => :immediate) { nil }
+        LibTmux::Internal::InterruptGuard.allow { nil }
       end
 
       def clock
