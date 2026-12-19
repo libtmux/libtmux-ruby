@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.5 (unreleased)
 
+## 0.1.5.alpha.3 (2026-12-19)
+
 - Enforce `max_bytes` after charging identity-probe stderr in
   `Capture#read_identity`, add `Internal::ServerOps.with_bound_endpoint`, and
   tighten `Server.start` `cancel:` RBS to `cancel_token`. (#213, #231)

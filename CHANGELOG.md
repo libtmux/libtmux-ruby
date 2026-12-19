@@ -15,6 +15,8 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.5 (unreleased)
 
+## 0.1.5.alpha.3 (2026-12-19)
+
 - Reuse `server.snapshot.sessions.map(&:name)` in `workspace_apply` and
   `workspace_failure` examples, `gems/libtmux-workspace/README.md`, and
   `docs/recipes.md`. (#213, #231)

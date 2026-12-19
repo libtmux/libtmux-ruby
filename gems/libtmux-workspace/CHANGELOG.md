@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.5 (unreleased)
 
+## 0.1.5.alpha.3 (2026-12-19)
+
 - Update README workspace examples to reuse `server.snapshot.sessions`. (#213, #231)
 
 ## 0.1.5.alpha.2 (2026-12-19)
