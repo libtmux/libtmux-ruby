@@ -36,6 +36,93 @@ beside the core under [Packages](#packages).
 
 ## Quick start
 
+Create a session, add a window, split it, and print each window with its panes.
+This works on tmux 3.3a or newer:
+
+<!-- example: quickstart/main -->
+```ruby
+require "libtmux"
+
+snapshot = LibTmux::Server.start do |server|
+  session = server.new_session(
+    name: "work", window_name: "main", command: ["/bin/cat"]
+  )
+  window = session.new_window(name: "logs", command: ["/bin/cat"])
+  window.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
+
+  server.snapshot
+end
+
+snapshot.windows.each do |window|
+  puts "#{window.name}: #{window.panes.map(&:id).join(', ')}"
+end
+```
+<!-- /example -->
+
+Save it as `quickstart.rb` and run it:
+
+```console
+$ ruby quickstart.rb
+```
+
+It prints:
+
+```text
+main: %0
+logs: %1, %2
+```
+
+[`Server.start`][server-start] closes its private server on exit. Pane
+commands take argument arrays. For shell prompts, use
+[`Pane#send_line`][doc-api] and [`Pane#wait_for_text`][pane-wait_for_text].
+
+## Drive a pane
+
+### [`Pane#split`][pane-split]: split a pane, type into it, resize it
+
+[`send_text`][pane-send_text] types literal text, [`send_keys`][pane-send_keys]
+sends key names such as `Enter`, and [`capture`][pane-capture] reads the screen.
+Omit `name:` to let tmux name a session or window. Omit `command:` to run
+its configured `default-command` or, when empty, `default-shell`.
+[`Pane#resize`][pane-resize] and [`Window#resize`][window-resize] set sizes in
+cells:
+
+<!-- example: api_split_resize/main -->
+```ruby
+require "libtmux"
+
+LibTmux::Server.start do |server|
+  created = server.new_session(command: ["/bin/sh"], receipt: true)
+  pane = created.pane
+  side = pane.split(direction: :horizontal, size: "40%")
+
+  pane.send_text("echo café")
+  pane.send_keys("Enter")
+  line = nil
+  50.times do
+    line = pane.capture.text.lines(chomp: true).find do |text|
+      text == "café"
+    end
+    break if line
+    sleep 0.1
+  end
+  raise "shell did not print café" unless line
+  puts "captured: #{line}"
+
+  created.window.resize(width: 100, height: 30)
+  side.resize(width: 20)
+  puts "side pane: #{side.snapshot.width} columns"
+end
+```
+<!-- /example -->
+
+It prints `captured: café` and `side pane: 20 columns`.
+[`Entity#kill`][entity-kill] removes a pane, window or session, and
+[`Server#kill`][server-kill] stops a daemon. More:
+[pane input and capture](docs/reference/behavior.md#pane-input-and-capture).
+
+### Drive a CLI to exit (tmux 3.6+)
+
 Drive a small Ruby CLI in a tmux pane. Wait for its prompt with
 [`capture`][pane-capture], type `Ada` with [`send_text`][pane-send_text], and
 press Enter with [`send_keys`][pane-send_keys]. This example needs tmux 3.6 or
@@ -105,91 +192,7 @@ Hello, Ada!
 
 `remain-on-exit` keeps the pane available for the final capture and exit
 status. The terminal echoes `Ada` on its own line, so the program looks for the
-full greeting. [`Server.start`][server-start] closes its private server on exit.
-
-## Create windows and panes
-
-Create a session, add a window, split it, and print each window with its panes:
-
-<!-- example: quickstart/main -->
-```ruby
-require "libtmux"
-
-snapshot = LibTmux::Server.start do |server|
-  session = server.new_session(
-    name: "work", window_name: "main", command: ["/bin/cat"]
-  )
-  window = session.new_window(name: "logs", command: ["/bin/cat"])
-  window.split(direction: :horizontal, size: "40%", command: ["/bin/cat"])
-
-  server.snapshot
-end
-
-snapshot.windows.each do |window|
-  puts "#{window.name}: #{window.panes.map(&:id).join(', ')}"
-end
-```
-<!-- /example -->
-
-Save it as `quickstart.rb` and run it:
-
-```console
-$ ruby quickstart.rb
-```
-
-It prints:
-
-```text
-main: %0
-logs: %1, %2
-```
-
-Pane commands take argument arrays.
-
-## Drive a pane
-
-### [`Pane#split`][pane-split]: split a pane, type into it, resize it
-
-[`send_text`][pane-send_text] types literal text, [`send_keys`][pane-send_keys]
-sends key names such as `Enter`, and [`capture`][pane-capture] reads the screen.
-Omit `name:` to let tmux name a session or window. Omit `command:` to run
-its configured `default-command` or, when empty, `default-shell`.
-[`Pane#resize`][pane-resize] and [`Window#resize`][window-resize] set sizes in
-cells:
-
-<!-- example: api_split_resize/main -->
-```ruby
-require "libtmux"
-
-LibTmux::Server.start do |server|
-  created = server.new_session(command: ["/bin/sh"], receipt: true)
-  pane = created.pane
-  side = pane.split(direction: :horizontal, size: "40%")
-
-  pane.send_text("echo café")
-  pane.send_keys("Enter")
-  line = nil
-  50.times do
-    line = pane.capture.text.lines(chomp: true).find do |text|
-      text == "café"
-    end
-    break if line
-    sleep 0.1
-  end
-  raise "shell did not print café" unless line
-  puts "captured: #{line}"
-
-  created.window.resize(width: 100, height: 30)
-  side.resize(width: 20)
-  puts "side pane: #{side.snapshot.width} columns"
-end
-```
-<!-- /example -->
-
-It prints `captured: café` and `side pane: 20 columns`.
-[`Entity#kill`][entity-kill] removes a pane, window or session, and
-[`Server#kill`][server-kill] stops a daemon. More:
-[pane input and capture](docs/reference/behavior.md#pane-input-and-capture).
+full greeting.
 
 ## Find things in a snapshot
 
@@ -245,6 +248,13 @@ missing: nil
 
 More: the [field catalog][doc-fields] and the
 [list and filter recipe](examples/list_filter.rb).
+
+### [`Server#snapshot`][server-snapshot]: reuse one snapshot
+
+Each call to [`Entity#snapshot`][pane-snapshot] reads the server graph. On a
+four-pane server, `server.list_panes.map { |p| p.snapshot.width }` launches 17
+tmux clients; `server.snapshot.panes.map(&:width)` launches 4; reusing a
+snapshot launches 0.
 
 ### [`Server#explain_panes`][server-explain_panes]: what runs in tmux, what runs in Ruby
 
@@ -701,6 +711,7 @@ Part of the [libtmux.org](https://libtmux.org/) family alongside Python
 [pane-send_text]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_text/
 [pane-snapshot]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-snapshot/
 [pane-split]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-split/
+[pane-wait_for_text]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-wait_for_text/
 [rc-policy]: https://libtmux.org/en/tmux/guides/tmux-support/#release-candidates
 [selection-one]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-one/
 [selection-one_or_nil]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-one_or_nil/

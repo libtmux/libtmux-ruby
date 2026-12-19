@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Name positional parameters in `gems/libtmux-mcp/sig/*.rbs`. (#216)
+
 ## 0.1.4.alpha.3 (2026-12-06)
 
 No entries for `libtmux-mcp`.

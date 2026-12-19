@@ -95,8 +95,34 @@ class PublicAPI
       end
     end
     errors.concat(declaration_errors)
+    errors.concat(unnamed_parameter_errors)
     raise Error, errors.join("\n") unless errors.empty?
     records.length
+  end
+
+  # Public RBS methods must name positional parameters so rendered docs never
+  # fall back to arg1/arg2 placeholders.
+  def unnamed_parameter_errors
+    exports.flat_map do |value|
+      %i[singleton instance].flat_map do |kind|
+        definition(value, kind).methods.flat_map do |name, declared|
+          next [] unless declared.accessibility == :public && declared.defined_in.to_s.start_with?("::LibTmux")
+          next [] if value.is_a?(Class) && value < Data && %i[new []].include?(name)
+
+          separator = (kind == :instance) ? "#" : "."
+          declared.method_types.filter_map do |method_type|
+            ft = method_type.type
+            next unless ft.respond_to?(:required_positionals)
+
+            unnamed = ft.required_positionals.any? { |param| param.name.nil? } ||
+              ft.optional_positionals.any? { |param| param.name.nil? } ||
+              (!ft.rest_positionals.nil? && ft.rest_positionals.name.nil?) ||
+              ft.trailing_positionals.any? { |param| param.name.nil? }
+            "unnamed positional parameter in RBS: #{value.name}#{separator}#{name}" if unnamed
+          end.uniq
+        end
+      end
+    end
   end
 
   # Every public method the shipped RBS declares for a LibTmux type must be

@@ -31,7 +31,7 @@ class TypesAuditTest < Minitest::Test
         end
 
         class AuditProbeLeaf < AuditProbeBase
-          def initialize: (untyped) -> void
+          def initialize: (untyped scope) -> void
         end
       end
     RBS
@@ -66,6 +66,44 @@ class TypesAuditTest < Minitest::Test
       planted("module LibTmux; class AuditProbeBare; end; end", "") { |api| api.audit! }
     end
     assert_equal "missing RBS declaration: LibTmux::AuditProbeBare", error.message
+  end
+
+  def test_unnamed_positional_parameter_in_rbs_fails
+    errors = audit_errors(<<~RUBY, <<~RBS)
+      module LibTmux
+        class AuditProbeUnnamed
+          def self.req(target) = nil
+          def self.opt(target = nil) = nil
+          def self.splat(*items) = nil
+          def self.trail(*items, tail) = nil
+          def self.untyped_fn(*) = nil
+        end
+        AuditProbeData = Data.define(:value)
+      end
+    RUBY
+      module LibTmux
+        class AuditProbeUnnamed
+          def self.req: (String) -> nil
+          def self.opt: (?String) -> nil
+          def self.splat: (*String) -> nil
+          def self.trail: (*String items, String) -> nil
+          def self.untyped_fn: (?) -> untyped
+        end
+        class AuditProbeData < Data
+          def self.new: (untyped) -> instance
+                      | (value: untyped) -> instance
+          def self.[]: (untyped) -> instance
+                     | (value: untyped) -> instance
+          attr_reader value: untyped
+        end
+      end
+    RBS
+    assert_includes errors, "unnamed positional parameter in RBS: LibTmux::AuditProbeUnnamed.req"
+    assert_includes errors, "unnamed positional parameter in RBS: LibTmux::AuditProbeUnnamed.opt"
+    assert_includes errors, "unnamed positional parameter in RBS: LibTmux::AuditProbeUnnamed.splat"
+    assert_includes errors, "unnamed positional parameter in RBS: LibTmux::AuditProbeUnnamed.trail"
+    refute errors.any? { |line| line.include?("unnamed positional parameter") && line.include?("AuditProbeData") }
+    refute errors.any? { |line| line.include?("untyped_fn") }
   end
 
   private

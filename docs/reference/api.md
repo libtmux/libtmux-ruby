@@ -747,7 +747,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#snapshot](../../gems/libtmux/lib/libtmux/entity.rb#L74) | `::LibTmux::PaneSnapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
 | [#split](../../gems/libtmux/lib/libtmux/entity.rb#L346) | `::LibTmux::Pane` | [Creation](behavior.md#creation) |
 | [#swap](../../gems/libtmux/lib/libtmux/operations.rb#L378) | `::LibTmux::CommandResult` | [Entity mutation](behavior.md#entity-mutation) |
-| [#wait_for_text](../../gems/libtmux/lib/libtmux/text_wait.rb#L22) | `::LibTmux::TextWait::Result` | [Pane text waits](behavior.md#pane-text-waits) |
+| [#wait_for_text](../../gems/libtmux/lib/libtmux/text_wait.rb#L26) | `::LibTmux::TextWait::Result` | [Pane text waits](behavior.md#pane-text-waits) |
 
 ## LibTmux::PaneDied
 

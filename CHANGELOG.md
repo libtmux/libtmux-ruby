@@ -15,6 +15,13 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Enforce named positional parameters across all shipped RBS files in
+  `scripts/types` so rendered API reference pages do not fall back to
+  `arg1`/`arg2`. (#216)
+- Promote the tmux 3.3a+ quick start to the top of root `README.md`, move the
+  tmux 3.6 `remain-on-exit`/`dead_status` example under `Drive a pane`, and
+  document snapshot reuse versus per-entity snapshot launches. (#216)
+
 ## 0.1.4.alpha.3 (2026-12-06)
 
 - Ignore the active run attempt and queued publish steps in `release-ci`

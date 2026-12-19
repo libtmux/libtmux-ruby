@@ -11,6 +11,9 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Name positional parameters in `gems/libtmux/sig/*.rbs` and document
+  `Pane#wait_for_text` defaults (`interval: 0.1`, `timeout: 5.0`,
+  `cancel: nil`). (#216)
 - Reject unexpected blocks on `Server#search_panes`, `Server#explain_panes`,
   `Server#snapshot`, `Server#list_*`, `Server#display`, `Server#run`,
   `Server#run_group`, `Server` buffer and environment methods, `Session`
