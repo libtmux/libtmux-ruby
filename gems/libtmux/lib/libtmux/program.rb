@@ -193,10 +193,23 @@ module LibTmux
       Screen.__send__(:new, tail, offset.positive?)
     end
 
-    def send_text(text, timeout: 5.0, cancel: nil)
+    def send_text(text, enter: false, timeout: 5.0, cancel: nil)
       ensure_open
       raise ArgumentError, "text must be a String" unless text.is_a?(String)
+      raise ArgumentError, "enter must be Boolean" unless [true, false].include?(enter)
+
+      if enter
+        budget = @server.__send__(:operation_budget, timeout, cancel)
+        native = @server.method(:tmux_command)
+        yes = "#{native.call([@names.fetch("send-keys"), "-l", "-t", @pane.id, "--", text])} ; #{native.call([@names.fetch("send-keys"), "-t", @pane.id, "--", "Enter"])}"
+        return guarded_command(yes, **budget.options)
+      end
+
       guarded("send-keys", ["-l", "-t", @pane.id, "--", text], timeout: timeout, cancel: cancel)
+    end
+
+    def send_line(text, timeout: 5.0, cancel: nil)
+      send_text(text, enter: true, timeout: timeout, cancel: cancel)
     end
 
     def send_keys(*keys, timeout: 5.0, cancel: nil)
@@ -426,6 +439,12 @@ module LibTmux
     end
 
     def guarded(command, arguments, pane: @pane.id, pid: @pid, window: nil, **options)
+      native = @server.method(:tmux_command)
+      yes = native.call([@names.fetch(command), *arguments])
+      guarded_command(yes, pane: pane, pid: pid, window: window, **options)
+    end
+
+    def guarded_command(yes, pane: @pane.id, pid: @pid, window: nil, **options)
       # New sessions run a supervisor whose startup command includes a fresh
       # directory. That directory accepts one peer and one launch only.
       native = @server.method(:tmux_command)
@@ -433,7 +452,6 @@ module LibTmux
       guard = "\#{&&:\#{==:\#{pane_pid},#{pid}},#{nonce}}"
       guard = "\#{&&:#{guard},\#{==:\#{window_id},#{window}}}" if window
       marker = "libtmux-replaced-#{SecureRandom.hex(12)}"
-      yes = native.call([@names.fetch(command), *arguments])
       no = native.call([@names.fetch("display-message"), "-p", "--", marker])
       result = @server.__send__(:execute_typed, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, no], **options)
       return result unless result.stdout == "#{marker}\n"

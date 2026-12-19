@@ -105,7 +105,7 @@ class TmuxFeaturesTest < Minitest::Test
     with_server do |server, fixture|
       server.write_buffer(name: "keep", data: "keep")
       server.write_buffer(name: "target", data: "target")
-      before = server.list_buffers.map { |buffer| buffer.fetch(:name) }.sort
+      before = server.list_buffers.map(&:name).sort
       if release_before?(server, 3, 4)
         [-> { server.delete_buffer("target") },
           -> { server.run(%w[delete-buffer -b target]) },
@@ -116,16 +116,16 @@ class TmuxFeaturesTest < Minitest::Test
           assert_equal [:not_sent, :admission], [error.delivery, error.phase]
           assert_match(/requires tmux 3\.4 or newer/, error.message)
         end
-        assert_equal before, server.list_buffers.map { |buffer| buffer.fetch(:name) }.sort
+        assert_equal before, server.list_buffers.map(&:name).sort
         assert_equal "", fixture.tmux("show-option", "-gqv", "@x").first
       else
         server.delete_buffer("target")
-        assert_equal ["keep"], server.list_buffers.map { |buffer| buffer.fetch(:name) }
+        assert_equal ["keep"], server.list_buffers.map(&:name)
       end
       # Named paste-and-delete has an exact lookup on every supported release.
       server.write_buffer(name: "pasted", data: "x")
       assert server.list_panes.first.paste(buffer: "pasted", delete: true).success?
-      refute_includes server.list_buffers.map { |buffer| buffer.fetch(:name) }, "pasted"
+      refute_includes server.list_buffers.map(&:name), "pasted"
     end
   end
 
@@ -157,7 +157,7 @@ class TmuxFeaturesTest < Minitest::Test
           end
         end
       end.wait
-      assert_includes server.list_buffers.map { |buffer| buffer.fetch(:name) }, "target"
+      assert_includes server.list_buffers.map(&:name), "target"
     end
   end
 

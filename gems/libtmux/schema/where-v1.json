@@ -1358,6 +1358,75 @@
         }
       ]
     },
+    "pane.dead_signal": {
+      "anyOf": [
+        {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 65536,
+              "x-maxUtf8Bytes": 65536
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "equals": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 65536,
+                  "x-maxUtf8Bytes": 65536
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "not": {
+              "$ref": "#/$defs/pane.dead_signal"
+            },
+            "in": {
+              "type": "array",
+              "maxItems": 1024,
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 65536,
+                    "x-maxUtf8Bytes": 65536
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "contains": {
+              "type": "string",
+              "maxLength": 65536,
+              "x-maxUtf8Bytes": 65536
+            },
+            "startsWith": {
+              "type": "string",
+              "maxLength": 65536,
+              "x-maxUtf8Bytes": 65536
+            },
+            "endsWith": {
+              "type": "string",
+              "maxLength": 65536,
+              "x-maxUtf8Bytes": 65536
+            }
+          }
+        }
+      ]
+    },
     "pane.width": {
       "anyOf": [
         {
@@ -1514,6 +1583,9 @@
         },
         "deadStatus": {
           "$ref": "#/$defs/pane.dead_status"
+        },
+        "deadSignal": {
+          "$ref": "#/$defs/pane.dead_signal"
         },
         "width": {
           "$ref": "#/$defs/pane.width"

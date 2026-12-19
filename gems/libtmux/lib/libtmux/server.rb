@@ -50,16 +50,16 @@ module LibTmux
   # - Retire the clients: {#close}
   # - Open a control connection: {#open_control}
   #
-  # **Finding one thing.** Each lookup wraps an {EntityRef} in a handle without
-  # running a command. Take the ref from a handle or a snapshot record. A ref of
-  # the wrong kind raises {TargetNotFoundError}; one whose entity has gone fails
-  # at its first command.
+  # **Finding one thing.** Each lookup accepts an {EntityRef}, matching handle,
+  # or snapshot record and wraps it in a handle without running a command. A ref
+  # of the wrong kind raises {TargetNotFoundError}; one whose entity has gone
+  # fails at its first command.
   #
   # - Handles: {#session}, {#window}, {#pane}, {#window_link}
   #
   # **Listing everything.** Listing sessions, windows, or panes answers frozen
   # arrays of handles in numeric ID order, and listing window links answers
-  # every {WindowLink}. Listing clients answers one hash per client. Taking a
+  # every {WindowLink}. Listing clients answers one {ClientInfo} per client. Taking a
   # snapshot captures the session, window, and pane tree, and clients with
   # `clients: true`, as one validated {Snapshot}.
   #
@@ -246,7 +246,8 @@ module LibTmux
     end
 
     # Raw tmux arguments retain tmux's separators and format semantics.
-    def run(argv, input: "".b, timeout: 5.0, cancel: nil)
+    def run(argv, input: "".b, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:run, block)
       dispatch(argv, input: input, timeout: timeout, cancel: cancel)
     end
 
@@ -325,15 +326,18 @@ module LibTmux
       create_entity(:session, arguments + creation_command(command), receipt: receipt, **budget.options)
     end
 
-    def list_sessions(timeout: 5.0, cancel: nil)
+    def list_sessions(timeout: 5.0, cancel: nil, &block)
+      reject_block!(:list_sessions, block)
       list_entities(:session, [], global: true, timeout: timeout, cancel: cancel)
     end
 
-    def list_windows(timeout: 5.0, cancel: nil)
+    def list_windows(timeout: 5.0, cancel: nil, &block)
+      reject_block!(:list_windows, block)
       list_entities(:window, ["-a"], global: true, timeout: timeout, cancel: cancel)
     end
 
-    def list_panes(timeout: 5.0, cancel: nil)
+    def list_panes(timeout: 5.0, cancel: nil, &block)
+      reject_block!(:list_panes, block)
       list_entities(:pane, ["-a"], global: true, timeout: timeout, cancel: cancel)
     end
 
@@ -396,18 +400,27 @@ module LibTmux
       result
     end
 
-    def snapshot(**options)
+    def snapshot(**options, &block)
+      reject_block!(:snapshot, block)
       ensure_owner
       @mutex.synchronize { ensure_open }
       Internal::Capture.new(self, binding_key: @pin.key).call(**options)
     end
 
-    def search_panes(where: {}, pushdown: :auto, **options)
+    def search_panes(where: {}, pushdown: :auto, **options, &block)
+      reject_block!(:search_panes, block)
       Internal::SourceQuery.new(:pane, where: where, pushdown: pushdown).execute(self, **options)
     end
 
-    def explain_panes(where: {}, pushdown: :auto)
+    def explain_panes(where: {}, pushdown: :auto, &block)
+      reject_block!(:explain_panes, block)
       Internal::SourceQuery.new(:pane, where: where, pushdown: pushdown).explain
+    end
+
+    def inspect
+      closed = @closed
+      version = @release&.text
+      "#<#{self.class} owned=#{owned?} closed=#{closed} tmux_version=#{version.inspect}>"
     end
 
     private
@@ -611,8 +624,12 @@ module LibTmux
       else
         run(arguments, **options)
       end
+      check_command_result(arguments.first, result)
+    end
+
+    def check_command_result(command, result)
       unless result.success?
-        message = "tmux #{arguments.first} failed"
+        message = "tmux #{command} failed"
         line = result.stderr.byteslice(0, 240).partition(/[\r\n]/).first
         reason = line.force_encoding(Encoding::UTF_8).scrub("?").gsub(/[[:cntrl:]\p{Cf}\p{Zl}\p{Zp}]/, "?")
         message += ": #{reason}" unless reason.empty?
@@ -653,18 +670,37 @@ module LibTmux
       command.length == 1 ? ["/usr/bin/env", "--", *command] : command
     end
 
+    def reject_block!(method_name, block)
+      raise ArgumentError, "#{method_name} does not accept a block" if block
+    end
+
+    def coerce_ref(value, expected_kind = nil)
+      case value
+      when EntityRef then value
+      when Entity then value.ref
+      when CapturedRecord then value.ref
+      else
+        expected = expected_kind ? "#{expected_kind} " : ""
+        raise ArgumentError, "expected #{expected}EntityRef, handle, or snapshot record, got #{value.class}"
+      end
+    end
+
     def target(ref, kind)
       ensure_owner
       @mutex.synchronize { ensure_open }
-      unless ref.is_a?(EntityRef) && ref.kind == kind && ref.binding_key == @pin.key
-        raise TargetNotFoundError.new("target does not belong to this server binding", phase: :admission)
+      resolved = coerce_ref(ref, kind)
+      unless resolved.kind == kind && resolved.binding_key == @pin.key
+        raise TargetNotFoundError.new("target does not belong to this server binding or has wrong kind", phase: :admission)
       end
-      ref.id
+      resolved.id
     end
 
     def resolve(ref, kind)
-      target(ref, kind)
-      entity_class(kind).__send__(:new, self, ref)
+      ensure_owner
+      @mutex.synchronize { ensure_open }
+      resolved = coerce_ref(ref, kind)
+      target(resolved, kind)
+      entity_class(kind).__send__(:new, self, resolved)
     end
 
     def entity_class(kind)
@@ -764,11 +800,12 @@ module LibTmux
         raise ArgumentError, "size must be positive cells or a percentage from 1% to 100%"
       end
       raise ArgumentError, "focus must be boolean" unless [true, false].include?(focus)
-      unless ref.is_a?(EntityRef) && [:window, :pane].include?(ref.kind)
-        raise ArgumentError, "split target must be a window or pane ref"
+      resolved = coerce_ref(ref)
+      unless [:window, :pane].include?(resolved.kind)
+        raise ArgumentError, "split target must be a window or pane ref, handle, or snapshot record"
       end
 
-      arguments = ["split-window", *(focus ? [] : ["-d"]), flag, "-P", "-F", id_format(:pane), "-t", target(ref, ref.kind)]
+      arguments = ["split-window", *(focus ? [] : ["-d"]), flag, "-P", "-F", id_format(:pane), "-t", target(resolved, resolved.kind)]
       arguments.concat(["-l", size.to_s]) if size
       arguments.concat(creation_options(cwd: cwd, environment: environment))
       create_entity(:pane, arguments + creation_command(command), **budget.options)

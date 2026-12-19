@@ -146,7 +146,7 @@ class CaptureSemanticsTest < Minitest::Test
           top = target.display('#{scroll_position}').text.to_i
           target.copy_command("select-line")
           target.copy_command("copy-selection")
-          assert_equal "line00\n", server.read_buffer(server.list_buffers.first.fetch(:name)).stdout
+          assert_equal "line00\n", server.read_buffer(server.list_buffers.first.name).stdout
 
           usage = server.run(["list-commands", "-F", '#{command_list_usage}', "copy-mode"]).text
           if usage.scan(/\[-([A-Za-z]+)(?:\]|\s)/).flatten.join.include?("d")

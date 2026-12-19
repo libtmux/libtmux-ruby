@@ -29,7 +29,8 @@ module LibTmux
 
   class Server
     # One nontransactional tmux command group, with literal arguments per command.
-    def run_group(commands, input: "".b, timeout: 5.0, cancel: nil)
+    def run_group(commands, input: "".b, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:run_group, block)
       started = monotonic
       unless timeout.is_a?(Numeric) && timeout.finite?
         raise ArgumentError, "group timeout must be finite"

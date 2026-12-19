@@ -12,7 +12,8 @@ module LibTmux
         source.__send__(:with_bound_endpoint) { |endpoint, pin, release| @endpoint, @pin, @release = endpoint, pin, release }
       end
 
-      def run(argv, input: "".b, timeout: 5.0, cancel: nil)
+      def run(argv, input: "".b, timeout: 5.0, cancel: nil, &block)
+        reject_block!(:run, block)
         dispatch(argv, input: input, timeout: timeout, cancel: cancel)
       end
 
@@ -52,6 +53,10 @@ module LibTmux
 
       def attach(**)
         raise UnsupportedFeatureError.new("interactive terminal attachment requires the blocking core facade", phase: :admission)
+      end
+
+      def inspect
+        "#<#{self.class} closed=#{@scope.closed?} tmux_version=#{@release&.text.inspect}>"
       end
 
       def self.start(**)

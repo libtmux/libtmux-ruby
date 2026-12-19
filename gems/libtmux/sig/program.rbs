@@ -38,7 +38,8 @@ module LibTmux
     def wait: (?timeout: Numeric, ?cancel: untyped) -> Result
     def capture_screen: (?timeout: Numeric, ?cancel: untyped) -> Screen
     def screen: (?timeout: Numeric, ?cancel: untyped) -> String
-    def send_text: (String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def send_text: (String, ?enter: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def send_line: (String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def send_keys: (*String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def resize: (width: Integer, height: Integer, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def close: () -> nil

@@ -25,21 +25,21 @@ class TerminalTest < Minitest::Test
         destination.options.set("update-environment", "LIBTMUX_SWITCH_PROOF")
         with_attached_client(server, fixture, source) do |client, _worker|
           assert fixture.tmux("set-option", "-s", "command-alias[199]", "switch-client=display-message -p aliased").last.success?
-          result = server.switch_client(client: client.fetch(:name), session: destination.ref, timeout: 0.5)
+          result = server.switch_client(client: client.name, session: destination.ref, timeout: 0.5)
           assert_instance_of LibTmux::CommandResult, result
           assert result.success?
           assert_empty result.stdout
-          assert_equal destination.id, server.list_clients.fetch(0).fetch(:session_id)
+          assert_equal destination.id, server.list_clients.fetch(0).session_id
           assert_equal "preserved", destination.environment("LIBTMUX_SWITCH_PROOF")
           assert_raises(LibTmux::CommandError) { server.switch_client(client: "*", session: source.ref, timeout: 0.5) }
-          assert_equal destination.id, server.list_clients.fetch(0).fetch(:session_id)
+          assert_equal destination.id, server.list_clients.fetch(0).session_id
           [nil, "", "invalid\0client", "x" * 1025].each do |selector|
             assert_raises(ArgumentError) { server.switch_client(client: selector, session: source.ref) }
           end
           LibTmuxTest::TmuxFixture.open do |other|
             LibTmux::Server.open(socket_path: other.socket_path) do |foreign|
               error = assert_raises(LibTmux::TargetNotFoundError) do
-                server.switch_client(client: client.fetch(:name), session: foreign.list_sessions.first.ref)
+                server.switch_client(client: client.name, session: foreign.list_sessions.first.ref)
               end
               assert_equal :not_sent, error.delivery
             end
@@ -48,13 +48,13 @@ class TerminalTest < Minitest::Test
           begin
             token.cancel
             error = assert_raises(LibTmux::Cancelled) do
-              server.switch_client(client: client.fetch(:name), session: source.ref, cancel: token)
+              server.switch_client(client: client.name, session: source.ref, cancel: token)
             end
             assert_equal :not_sent, error.delivery
           ensure
             token.close
           end
-          assert_equal destination.id, server.list_clients.fetch(0).fetch(:session_id)
+          assert_equal destination.id, server.list_clients.fetch(0).session_id
         end
       end
     end
@@ -67,15 +67,15 @@ class TerminalTest < Minitest::Test
         destination = server.new_session(name: "destination", command: ["/bin/cat"])
         with_attached_client(server, fixture, source) do |gone, worker|
           with_attached_client(server, fixture, source) do |survivor, _other_worker|
-            assert fixture.tmux("detach-client", "-t", gone.fetch(:name)).last.success?
+            assert fixture.tmux("detach-client", "-t", gone.name).last.success?
             assert worker.join(0.5), "detached client did not retire"
             error = assert_raises(LibTmux::CommandError) do
-              server.switch_client(client: gone.fetch(:name), session: destination.ref, timeout: 0.5)
+              server.switch_client(client: gone.name, session: destination.ref, timeout: 0.5)
             end
             assert_equal :observed, error.delivery
             current = server.list_clients
-            assert_equal [survivor.fetch(:name)], current.map { |client| client.fetch(:name) }
-            assert_equal [source.id], current.map { |client| client.fetch(:session_id) }
+            assert_equal [survivor.name], current.map(&:name)
+            assert_equal [source.id], current.map(&:session_id)
           end
         end
       end
@@ -212,7 +212,7 @@ class TerminalTest < Minitest::Test
       end
       begin
         assert fixture.tmux("wait-for", "switch-attached").last.success?
-        client = server.list_clients.find { |entry| entry.fetch(:tty) == slave.path }
+        client = server.list_clients.find { |entry| entry.tty == slave.path }
         refute_nil client
         yield client, worker
       ensure

@@ -79,6 +79,7 @@ module LibTmux
           field(:pane, "pane.active", :active, "active", "pane_active", :boolean),
           field(:pane, "pane.dead", :dead, "dead", "pane_dead", :boolean),
           field(:pane, "pane.dead_status", :dead_status, "deadStatus", "pane_dead_status", :integer, nullable: true, empty_is_null: true, min: 0, max: 255),
+          field(:pane, "pane.dead_signal", :dead_signal, "deadSignal", "pane_dead_signal", :text, nullable: true, empty_is_null: true),
           field(:pane, "pane.width", :width, "width", "pane_width", :integer, min: 0, max: UINT_MAX),
           field(:pane, "pane.height", :height, "height", "pane_height", :integer, min: 0, max: UINT_MAX)
         ], [relation(:window, "window", :window, :one, :window)]),

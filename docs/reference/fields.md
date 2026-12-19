@@ -61,6 +61,7 @@ captures describe attached clients; client names are selectors, not stable IDs.
 | `active` | `active` | `bool` | no |  | `equals`, `not`, `in` | `pane_active` | 3.3a |
 | `dead` | `dead` | `bool` | no |  | `equals`, `not`, `in` | `pane_dead` | 3.3a |
 | `dead_status` | `deadStatus` | `Integer?` | yes | 0..255 | `equals`, `not`, `in`, `lt`, `lte`, `gt`, `gte` | `pane_dead_status` | 3.3a |
+| `dead_signal` | `deadSignal` | `String?` | yes |  | `equals`, `not`, `in`, `contains`, `starts_with`, `ends_with` | `pane_dead_signal` | 3.3a |
 | `width` | `width` | `Integer` | no | 0..4294967295 | `equals`, `not`, `in`, `lt`, `lte`, `gt`, `gte` | `pane_width` | 3.3a |
 | `height` | `height` | `Integer` | no | 0..4294967295 | `equals`, `not`, `in`, `lt`, `lte`, `gt`, `gte` | `pane_height` | 3.3a |
 

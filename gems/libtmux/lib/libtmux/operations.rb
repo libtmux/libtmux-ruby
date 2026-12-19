@@ -3,6 +3,26 @@
 require_relative "options"
 
 module LibTmux
+  # Metadata for a named tmux paste buffer returned by {Server#list_buffers}.
+  BufferInfo = Data.define(:name, :size) do
+    private_class_method :new, :[]
+
+    def inspect
+      "#<#{self.class} size=#{size}>"
+    end
+  end
+
+  # Metadata for an attached tmux client returned by {Server#list_clients}.
+  ClientInfo = Data.define(:name, :pid, :created, :tty, :session_id, :control) do
+    private_class_method :new, :[]
+
+    def control? = control
+
+    def inspect
+      "#<#{self.class} pid=#{pid} session_id=#{session_id.inspect} control=#{control}>"
+    end
+  end
+
   class Server
     def options(scope: :server)
       Options.__send__(:new, self, scope: scope)
@@ -15,21 +35,23 @@ module LibTmux
     end
 
     # Formats are intentionally executable tmux formats, not literal text.
-    def display(format, target: nil, timeout: 5.0, cancel: nil)
-      return window_link(target).display(format, timeout: timeout, cancel: cancel) if target.is_a?(EntityRef) && target.kind == :window_link
+    def display(format, target: nil, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:display, block)
+      resolved = target.nil? ? nil : coerce_ref(target)
+      return window_link(resolved).display(format, timeout: timeout, cancel: cancel) if resolved&.kind == :window_link
 
       args = ["display-message", "-p"]
-      if target
-        id = self.target(target, target.kind)
+      if resolved
+        id = self.target(resolved, resolved.kind)
         args.concat(["-t", id])
         raise ArgumentError, "format must be a String" unless format.is_a?(String)
 
         # display-message accepts a missing -t target; bind its returned context
         # in this same command instead of accepting an empty fallback format.
-        format = id_format(target.kind) + format
+        format = id_format(resolved.kind) + format
       end
       result = execute_typed([*args, "--", format], timeout: timeout, cancel: cancel)
-      return result unless target
+      return result unless resolved
 
       prefix = "#{id.bytesize}:#{id}"
       unless result.stdout.start_with?(prefix)
@@ -54,7 +76,8 @@ module LibTmux
     # Load binary data into a named paste buffer, replacing any existing bytes.
     # Use {#delete_buffer} for removal on tmux 3.4 and newer.
     # @raise [UnsupportedFeatureError] if data has zero bytes
-    def write_buffer(name:, data:, timeout: 5.0, cancel: nil)
+    def write_buffer(name:, data:, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:write_buffer, block)
       if data.is_a?(String) && data.empty?
         raise UnsupportedFeatureError.new("tmux cannot write a zero-byte buffer", phase: :admission)
       end
@@ -62,22 +85,26 @@ module LibTmux
       execute_typed(["load-buffer", "-b", name, "--", "-"], input: data, timeout: timeout, cancel: cancel)
     end
 
-    def read_buffer(name, timeout: 5.0, cancel: nil)
+    def read_buffer(name, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:read_buffer, block)
       execute_typed(["save-buffer", "-b", name, "--", "-"], timeout: timeout, cancel: cancel)
     end
 
-    def delete_buffer(name, timeout: 5.0, cancel: nil)
+    def delete_buffer(name, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:delete_buffer, block)
       execute_typed(["delete-buffer", "-b", name], timeout: timeout, cancel: cancel)
     end
 
-    def list_buffers(timeout: 5.0, cancel: nil)
+    def list_buffers(timeout: 5.0, cancel: nil, &block)
+      reject_block!(:list_buffers, block)
       result = execute_typed(["list-buffers", "-F", metadata_format(%w[buffer_name buffer_size])], timeout: timeout, cancel: cancel)
       Internal::Metadata.decode(result.stdout, fields: 2, quoted: true).map do |name, size|
-        {name: name, size: decode_integer(size, "buffer size")}.freeze
+        BufferInfo.__send__(:new, name: name, size: decode_integer(size, "buffer size"))
       end.freeze
     end
 
-    def list_window_links(timeout: 5.0, cancel: nil)
+    def list_window_links(timeout: 5.0, cancel: nil, &block)
+      reject_block!(:list_window_links, block)
       acquire_links(["-a"], timeout: timeout, cancel: cancel)
     end
 
@@ -85,27 +112,32 @@ module LibTmux
       resolve(ref, :window_link)
     end
 
-    def set_environment(name, value, hidden: false, timeout: 5.0, cancel: nil)
+    def set_environment(name, value, hidden: false, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:set_environment, block)
       mutate_environment(["-g"], name, value, hidden: hidden, timeout: timeout, cancel: cancel)
     end
 
-    def environment(name, hidden: false, timeout: 5.0, cancel: nil)
+    def environment(name, hidden: false, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:environment, block)
       read_environment(["-g"], name, hidden: hidden, timeout: timeout, cancel: cancel)
     end
 
-    def unset_environment(name, timeout: 5.0, cancel: nil)
+    def unset_environment(name, timeout: 5.0, cancel: nil, &block)
+      reject_block!(:unset_environment, block)
       execute_typed(["set-environment", "-g", "-u", "--", environment_name(name)], timeout: timeout, cancel: cancel)
     end
 
-    def list_clients(timeout: 5.0, cancel: nil)
+    def list_clients(timeout: 5.0, cancel: nil, &block)
+      reject_block!(:list_clients, block)
       fields = %w[client_name client_pid client_created client_tty session_id client_control_mode]
       result = execute_typed(["list-clients", "-F", metadata_format(fields)], timeout: timeout, cancel: cancel)
       Internal::Metadata.decode(result.stdout, fields: fields.length, quoted: true).map do |name, pid, created, tty, session_id, control|
         unless ["0", "1"].include?(control)
           raise FieldDecodeError.new("client control mode is malformed", phase: :decode, delivery: :observed)
         end
-        {name: name, pid: decode_integer(pid, "client PID"), created: decode_integer(created, "client creation time"),
-          tty: tty.empty? ? nil : tty, session_id: session_id.empty? ? nil : session_id, control: control == "1"}.freeze
+        ClientInfo.__send__(:new, name: name, pid: decode_integer(pid, "client PID"),
+          created: decode_integer(created, "client creation time"),
+          tty: tty.empty? ? nil : tty, session_id: session_id.empty? ? nil : session_id, control: control == "1")
       end.freeze
     end
 
@@ -279,15 +311,18 @@ module LibTmux
       server.__send__(:execute_typed, ["link-window", "-d", "-s", source, "-t", "#{target}:#{index}"], timeout: timeout, cancel: cancel)
     end
 
-    def set_environment(name, value, hidden: false, timeout: 5.0, cancel: nil)
+    def set_environment(name, value, hidden: false, timeout: 5.0, cancel: nil, &block)
+      server.__send__(:reject_block!, :set_environment, block)
       server.__send__(:mutate_environment, ["-t", target], name, value, hidden: hidden, timeout: timeout, cancel: cancel)
     end
 
-    def environment(name, hidden: false, timeout: 5.0, cancel: nil)
+    def environment(name, hidden: false, timeout: 5.0, cancel: nil, &block)
+      server.__send__(:reject_block!, :environment, block)
       server.__send__(:read_environment, ["-t", target], name, hidden: hidden, timeout: timeout, cancel: cancel)
     end
 
-    def unset_environment(name, timeout: 5.0, cancel: nil)
+    def unset_environment(name, timeout: 5.0, cancel: nil, &block)
+      server.__send__(:reject_block!, :unset_environment, block)
       server.__send__(:execute_typed, ["set-environment", "-t", target, "-u", "--", server.__send__(:environment_name, name)], timeout: timeout, cancel: cancel)
     end
   end

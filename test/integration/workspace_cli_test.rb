@@ -26,13 +26,13 @@ class WorkspaceCLIIntegrationTest < Minitest::Test
           end
           begin
             assert fixture.tmux("wait-for", "cli-switch-attached").last.success?
-            selector = server.list_clients.fetch(0).fetch(:name)
+            selector = server.list_clients.fetch(0).name
             status, value, diagnostics = cli(fixture, ["load", write_config(fixture, "switched"), "--switch", selector])
             assert_equal 0, status
             assert value.fetch("success")
             assert_empty diagnostics
             selected_id = value.fetch("created_refs").fetch("session").fetch("id")
-            assert_equal selected_id, server.list_clients.fetch(0).fetch(:session_id)
+            assert_equal selected_id, server.list_clients.fetch(0).session_id
             assert worker.alive?, "switch must not own or retire the selected client"
             status, value, = cli(fixture, ["load", write_config(fixture, "missing-client"), "--switch", "private-missing-client"])
             assert_equal 3, status
@@ -40,7 +40,7 @@ class WorkspaceCLIIntegrationTest < Minitest::Test
             assert_equal 3, value.fetch("result").fetch("created_refs").length
             created_id = value.fetch("result").fetch("created_refs").fetch("session").fetch("id")
             assert_includes server.list_sessions.map(&:id), created_id
-            assert_equal selected_id, server.list_clients.fetch(0).fetch(:session_id)
+            assert_equal selected_id, server.list_clients.fetch(0).session_id
             refute_includes JSON.generate(value), "private-missing-client"
             before = server.list_sessions.map(&:id)
             [["--switch"], ["--switch", ""], ["--attach", "--switch", selector]].each do |flags|

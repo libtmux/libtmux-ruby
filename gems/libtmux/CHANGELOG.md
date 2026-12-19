@@ -11,6 +11,27 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Reject unexpected blocks on `Server#search_panes`, `Server#explain_panes`,
+  `Server#snapshot`, `Server#list_*`, `Server#display`, `Server#run`,
+  `Server#run_group`, `Server` buffer and environment methods, `Session`
+  environment methods, and `Options` / `Hooks` methods. (#214)
+- Fix `Server#display(target:)` raising `NoMethodError` on handles and allow
+  target-taking APIs to accept matching `EntityRef`, `Entity` handle, or
+  `CapturedRecord` values while keeping `Snapshot` transport-free. (#214)
+- Allow block predicates on `Selection#one`, `#one_or_nil`, and `#exists?`
+  when no criteria are supplied, rejecting mixed criteria and block. (#214)
+- Add `enter:` keyword (defaulting to `false`) on `Pane#send_text` and
+  `Program#send_text`, plus `send_line` shortcuts (`Pane` dispatches both
+  steps in one command group; `Program` uses one guarded command). (#214)
+- Add `Options#get_or_nil`, `#fetch`, `#[]`, and `#[]=` (with `Hooks#get_or_nil`,
+  `#fetch` defaulting `inherited: false`, and `Hooks#[]=`). (#214)
+- Return `NoMatchError` from `Options#get` for absent `@` user options instead
+  of leaking tmux's `invalid option:` `CommandError`. (#214)
+- Add redacted `Server#inspect`, enriched redacted `CapturedRecord#inspect`,
+  `CapturedRecord#to_h`, `PaneSnapshot#dead_signal`, and `BufferInfo` /
+  `ClientInfo` value objects for `Server#list_buffers` and
+  `Server#list_clients`. (#214)
+
 ## 0.1.4.alpha.3 (2026-12-06)
 
 No entries for `libtmux`.

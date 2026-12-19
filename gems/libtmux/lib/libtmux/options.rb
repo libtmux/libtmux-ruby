@@ -55,7 +55,8 @@ module LibTmux
       ("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:[^\s"'\\]|\\[^\s])+)
       \n\z
     /nx
-    private_constant :USER_OPTION_RECORD
+    OMITTED = Object.new.freeze
+    private_constant :USER_OPTION_RECORD, :OMITTED
 
     def initialize(server, ref: nil, scope: nil)
       @server, @ref, @scope = server, ref, scope
@@ -63,7 +64,8 @@ module LibTmux
     end
     private_class_method :new
 
-    def list(name: nil, inherited: false, timeout: 5.0, cancel: nil)
+    def list(name: nil, inherited: false, timeout: 5.0, cancel: nil, &block)
+      raise ArgumentError, "list does not accept a block" if block
       hooks = is_a?(Hooks)
       if inherited && hooks
         raise UnsupportedFeatureError.new("inherited hook acquisition is not implemented", phase: :admission)
@@ -100,7 +102,8 @@ module LibTmux
       end.freeze
     end
 
-    def get(name, index: nil, inherited: true, timeout: 5.0, cancel: nil)
+    def get(name, index: nil, inherited: true, timeout: 5.0, cancel: nil, &block)
+      raise ArgumentError, "get does not accept a block" if block
       unless index.nil? || (index.is_a?(Integer) && index >= 0)
         raise ArgumentError, "index must be a nonnegative Integer"
       end
@@ -116,9 +119,45 @@ module LibTmux
       end
 
       values.first
+    rescue CommandError => error
+      if !is_a?(Hooks) && name.is_a?(String) && name.start_with?("@") &&
+          error.result.stderr.match?(/\Ainvalid option: #{Regexp.escape(name)}\r?\n?\z/)
+        raise NoMatchError.new("option is absent at the requested scope", phase: :decode, delivery: :observed)
+      end
+      raise
     end
 
-    def set(name, value, index: nil, append: false, timeout: 5.0, cancel: nil)
+    def get_or_nil(name, index: nil, inherited: true, timeout: 5.0, cancel: nil, &block)
+      raise ArgumentError, "get_or_nil does not accept a block" if block
+      get(name, index: index, inherited: inherited, timeout: timeout, cancel: cancel)
+    rescue NoMatchError
+      nil
+    end
+
+    def fetch(name, default = OMITTED, index: nil, inherited: true, timeout: 5.0, cancel: nil, &block)
+      if !default.equal?(OMITTED) && block
+        raise ArgumentError, "use default value or block, not both"
+      end
+      value = get_or_nil(name, index: index, inherited: inherited, timeout: timeout, cancel: cancel)
+      return value unless value.nil?
+      return yield name if block
+      return default unless default.equal?(OMITTED)
+
+      raise NoMatchError.new("option is absent at the requested scope", phase: :decode, delivery: :observed)
+    end
+
+    def [](name, &block)
+      raise ArgumentError, "[] does not accept a block" if block
+      get_or_nil(name)
+    end
+
+    def []=(name, value, &block)
+      raise ArgumentError, "[]= does not accept a block" if block
+      set(name, value)
+    end
+
+    def set(name, value, index: nil, append: false, timeout: 5.0, cancel: nil, &block)
+      raise ArgumentError, "set does not accept a block" if block
       value = case value
       when true then "on"
       when false then "off"
@@ -129,7 +168,8 @@ module LibTmux
       mutate("set-option", name, value, index: index, append: append, timeout: timeout, cancel: cancel)
     end
 
-    def unset(name, index: nil, timeout: 5.0, cancel: nil)
+    def unset(name, index: nil, timeout: 5.0, cancel: nil, &block)
+      raise ArgumentError, "unset does not accept a block" if block
       command = is_a?(Hooks) ? "set-hook" : "set-option"
       @server.__send__(:execute_typed, [command, *scope_flags, "-u", "--", option_name(indexed_name(name, index))], timeout: timeout, cancel: cancel)
     end
@@ -191,17 +231,32 @@ module LibTmux
   # Hook values are executable tmux command strings. See {OptionCatalog.hooks}
   # for the built-in names and their scopes.
   class Hooks < Options
-    def get(name, index: nil, inherited: false, timeout: 5.0, cancel: nil)
+    def get(name, index: nil, inherited: false, timeout: 5.0, cancel: nil, &block)
       super
     end
 
-    def set(name, command:, index: nil, append: false, timeout: 5.0, cancel: nil)
+    def get_or_nil(name, index: nil, inherited: false, timeout: 5.0, cancel: nil, &block)
+      super
+    end
+
+    def fetch(name, default = OMITTED, index: nil, inherited: false, timeout: 5.0, cancel: nil, &block)
+      super
+    end
+
+    def []=(name, value, &block)
+      raise ArgumentError, "[]= does not accept a block" if block
+      set(name, command: value)
+    end
+
+    def set(name, command:, index: nil, append: false, timeout: 5.0, cancel: nil, &block)
+      raise ArgumentError, "set does not accept a block" if block
       raise ArgumentError, "command must be a String" unless command.is_a?(String)
 
       mutate("set-hook", name, command, index: index, append: append, timeout: timeout, cancel: cancel)
     end
 
-    def run(name, timeout: 5.0, cancel: nil)
+    def run(name, timeout: 5.0, cancel: nil, &block)
+      raise ArgumentError, "run does not accept a block" if block
       @server.__send__(:execute_typed, ["set-hook", *scope_flags, "-R", "--", option_name(name)], timeout: timeout, cancel: cancel)
     end
   end
