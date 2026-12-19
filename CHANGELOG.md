@@ -13,7 +13,9 @@ Releases are numbered `0.1.N`, and each release increments `N`. The API is not
 settled: pin an exact version to avoid a break. The gems are released together
 at one version, so a release has a section in each changelog.
 
-## 0.1.4 (unreleased)
+## 0.1.5 (unreleased)
+
+## 0.1.5.alpha.1 (2026-12-18)
 
 - Extend `scripts/lint/lint` via `RubyScripts.lint_targets` to enforce
   StandardRB across all 97 files in `gems/` and `scripts/` with zero inline
