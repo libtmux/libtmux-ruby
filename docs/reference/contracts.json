@@ -119,6 +119,7 @@
         "LibTmux::CapturedRecord#inspect",
         "LibTmux::CapturedRecord#raw",
         "LibTmux::CapturedRecord#ref",
+        "LibTmux::CapturedRecord#deconstruct_keys",
         "LibTmux::CapturedRecord#to_h",
         "LibTmux::ClientSnapshot#control_mode",
         "LibTmux::ClientSnapshot#control_mode?",
@@ -212,6 +213,7 @@
         "LibTmux::CommandResult#argv",
         "LibTmux::CommandResult#delivery",
         "LibTmux::CommandResult#elapsed_seconds",
+        "LibTmux::CommandResult#deconstruct_keys",
         "LibTmux::CommandResult#inspect",
         "LibTmux::CommandResult#pid",
         "LibTmux::CommandResult#status",
@@ -265,6 +267,7 @@
       "title": "Control evidence",
       "methods": [
         "LibTmux::ControlEvent#bytesize",
+        "LibTmux::ControlEvent#deconstruct_keys",
         "LibTmux::ControlEvent#data",
         "LibTmux::ControlEvent#dropped_bytes",
         "LibTmux::ControlEvent#generation",
@@ -282,6 +285,7 @@
         "LibTmux::GuardedBlock#guard",
         "LibTmux::GuardedBlock#guard_success?",
         "LibTmux::GuardedBlock#inspect",
+        "LibTmux::GuardedBlock#deconstruct_keys",
         "LibTmux::GuardedBlock#raw",
         "LibTmux::GuardedBlock#terminator",
         "LibTmux::GuardedBlock.new",
@@ -416,6 +420,7 @@
         "LibTmux::EntityRef#hash",
         "LibTmux::EntityRef#id",
         "LibTmux::EntityRef#index",
+        "LibTmux::EntityRef#deconstruct_keys",
         "LibTmux::EntityRef#inspect",
         "LibTmux::EntityRef#kind",
         "LibTmux::EntityRef#session_id"
@@ -580,6 +585,7 @@
       "methods": [
         "LibTmux::OptionValue#array?",
         "LibTmux::OptionValue#as",
+        "LibTmux::OptionValue#deconstruct_keys",
         "LibTmux::OptionValue#index",
         "LibTmux::OptionValue#inherited?",
         "LibTmux::OptionValue#name",

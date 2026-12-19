@@ -5,6 +5,7 @@ module LibTmux
     def ref: () -> EntityRef
     def raw: (Symbol name) -> String?
     def to_h: () -> Hash[Symbol, untyped]
+    def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
     def ==: (untyped other) -> bool
     alias eql? ==
     def hash: () -> Integer
@@ -65,7 +66,7 @@ module LibTmux
     end
     class Capture
       def initialize: (Server, binding_key: String) -> void
-      def call: (?timeout: Numeric, ?cancel: untyped, ?clients: bool, ?max_bytes: Integer, ?max_rows: Integer, ?max_field_bytes: Integer) -> Snapshot
+      def call: (?timeout: Numeric, ?cancel: cancel_token, ?clients: bool, ?max_bytes: Integer, ?max_rows: Integer, ?max_field_bytes: Integer) -> Snapshot
     end
   end
 end

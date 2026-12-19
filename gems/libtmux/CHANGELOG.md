@@ -11,6 +11,15 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Add `interface _Cancellation`, `interface _OutputStream`,
+  `interface _Environment`, `cancel_token`, `target_ref`, `filter_input`, and
+  a structured `explain_panes` return shape across RBS files. (#219)
+- Add coverage-safe `deconstruct_keys` returning frozen hashes on
+  `CapturedRecord`, `CommandResult`, `ControlEvent`, `GuardedBlock`,
+  `OptionValue`, and `EntityRef`. (#219)
+- Drop `keyword_init: true` from `ControlConnection::Request` (Ruby 3.2+
+  accepts keyword arguments without it). (#219)
+
 ## 0.1.4.alpha.4 (2026-12-18)
 
 - Name positional parameters in `gems/libtmux/sig/*.rbs` and document

@@ -36,6 +36,10 @@ class ProcessExecutorTest < Minitest::Test
     refute result.success?
     assert_raises(LibTmux::FieldDecodeError) { result.text }
     assert_equal "\uFFFD\n\n", result.text(invalid: :replace)
+    assert_equal({delivery: :observed, success: false}, result.deconstruct_keys([:delivery, :success]))
+    assert result.deconstruct_keys(nil).frozen?
+    assert_equal 8, result.deconstruct_keys(nil).size
+    assert_equal({}, result.deconstruct_keys([:missing]))
     assert_reaped(result.pid)
   end
 

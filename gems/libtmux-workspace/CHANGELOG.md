@@ -11,6 +11,9 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Use `LibTmux::cancel_token`, `_OutputStream`, and `_Environment` in RBS
+  signatures. (#219)
+
 ## 0.1.4.alpha.4 (2026-12-18)
 
 - Name positional parameters in

@@ -53,6 +53,17 @@ module LibTmux
       end.freeze
     end
 
+    def deconstruct_keys(keys)
+      return to_h if keys.nil?
+
+      fields = Internal::Catalog.entity(entity_kind).fields
+      keys.each_with_object({}) do |key, result|
+        next unless fields.key?(key)
+
+        result[key] = read_field(key)
+      end.freeze
+    end
+
     def inspect
       details = INSPECT_FIELDS.filter_map do |name|
         next unless Internal::Catalog.entity(entity_kind).fields.key?(name)

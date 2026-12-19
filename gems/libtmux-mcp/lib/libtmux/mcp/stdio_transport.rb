@@ -11,8 +11,8 @@ module LibTmux
     class StdioTransport < ::MCP::Transport
       RequestExpired = Class.new(Exception)
       WriteExpired = Class.new(Exception)
-      Ticket = Struct.new(:request, :bytes, :deadline, :task, :active, :cancellation, :callback, :state, keyword_init: true)
-      Frame = Struct.new(:bytes, :state, keyword_init: true)
+      Ticket = Struct.new(:request, :bytes, :deadline, :task, :active, :cancellation, :callback, :state)
+      Frame = Struct.new(:bytes, :state)
       module CleanupDetails
         attr_reader :mcp_cleanup_errors
       end

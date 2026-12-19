@@ -35,6 +35,11 @@ module LibTmux
       raise FieldDecodeError.new("command stdout is not valid UTF-8", delivery: delivery, phase: :decode, pid: pid)
     end
 
+    def deconstruct_keys(keys)
+      all = {stdout:, stderr:, status:, elapsed_seconds:, pid:, argv:, success: success?, delivery:}
+      (keys.nil? ? all : all.slice(*keys)).freeze
+    end
+
     def inspect
       "#<#{self.class} pid=#{pid} exitstatus=#{status.exitstatus} stdout_bytes=#{stdout.bytesize} stderr_bytes=#{stderr.bytesize}>"
     end

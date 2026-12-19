@@ -5,7 +5,7 @@ require "libtmux/async/process"
 module LibTmux
   module Async
     class Scope
-      Request = Struct.new(:bytes, :task, :execution, :result, :error, :active, :output_bytes, keyword_init: true)
+      Request = Struct.new(:bytes, :task, :execution, :result, :error, :active, :output_bytes)
       private_constant :Request
 
       attr_reader :server

@@ -19,6 +19,18 @@ class ControlTest < Minitest::Test
     assert_equal "%1", event.pane_id
     assert block.body.frozen?
     assert event.raw.frozen?
+    assert_equal({terminator: :end, guard_success: true}, block.deconstruct_keys([:terminator, :guard_success]))
+    assert block.deconstruct_keys([:terminator]).frozen?
+    assert_equal({guard: [7, 2, 1], body: block.body, terminator: :end, bytesize: block.bytesize, guard_success: true},
+      block.deconstruct_keys(nil))
+    assert_equal({kind: :output, pane_id: "%1"}, event.deconstruct_keys([:kind, :pane_id]))
+    assert event.deconstruct_keys([:kind]).frozen?
+    assert_equal({}, event.deconstruct_keys([:unknown]))
+    assert_equal(
+      {kind: :output, raw: event.raw, data: "a\x00\xff\\".b, pane_id: "%1", sequence: nil, generation: nil,
+       lost_sequences: nil, dropped_bytes: 0, reason: nil, previous_generation: nil, bytesize: event.bytesize},
+      event.deconstruct_keys(nil)
+    )
     refute_includes block.inspect, "fake"
     refute_includes event.inspect, "\\000"
   end

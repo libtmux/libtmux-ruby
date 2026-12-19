@@ -52,6 +52,11 @@ module LibTmux
       [binding_key, kind, id, session_id, index].hash
     end
 
+    def deconstruct_keys(keys)
+      all = {binding_key:, kind:, id:, session_id:, index:}
+      (keys.nil? ? all : all.slice(*keys)).freeze
+    end
+
     def inspect
       "#<#{self.class} #{kind} #{id}>"
     end

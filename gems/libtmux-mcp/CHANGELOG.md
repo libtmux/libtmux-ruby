@@ -11,6 +11,10 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Tighten `CLI.run` output and environment RBS types (`_OutputStream`,
+  `_Environment`) and drop `keyword_init: true` from `StdioTransport` structs.
+  (#219)
+
 ## 0.1.4.alpha.4 (2026-12-18)
 
 - Name positional parameters in `gems/libtmux-mcp/sig/*.rbs`. (#216)
