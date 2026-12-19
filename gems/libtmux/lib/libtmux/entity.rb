@@ -372,10 +372,23 @@ module LibTmux
       server.__send__(:execute_typed, arguments, **budget.options)
     end
 
-    def send_text(text, timeout: 5.0, cancel: nil)
+    def send_text(text, enter: false, timeout: 5.0, cancel: nil)
       raise ArgumentError, "text must be a String" unless text.is_a?(String)
+      raise ArgumentError, "enter must be Boolean" unless [true, false].include?(enter)
 
-      server.__send__(:execute_typed, ["send-keys", "-l", "-t", target, "--", text], timeout: timeout, cancel: cancel)
+      pane_id = target
+      arguments = ["send-keys", "-l", "-t", pane_id, "--", text]
+      if enter
+        group = server.run_group([arguments, ["send-keys", "-t", pane_id, "--", "Enter"]],
+          timeout: timeout, cancel: cancel)
+        return server.__send__(:check_command_result, "send-keys", group.result)
+      end
+
+      server.__send__(:execute_typed, arguments, timeout: timeout, cancel: cancel)
+    end
+
+    def send_line(text, timeout: 5.0, cancel: nil)
+      send_text(text, enter: true, timeout: timeout, cancel: cancel)
     end
 
     def send_keys(*keys, timeout: 5.0, cancel: nil)
@@ -418,9 +431,10 @@ module LibTmux
     end
 
     def swap(other, timeout: 5.0, cancel: nil)
-      server.__send__(:target, other, :window_link)
-      server.__send__(:execute_link, [ref, other], "swap-window",
-        ["-d", "-s", context, "-t", "#{other.session_id}:#{other.index}"], timeout: timeout, cancel: cancel)
+      other_ref = server.__send__(:coerce_ref, other, :window_link)
+      server.__send__(:target, other_ref, :window_link)
+      server.__send__(:execute_link, [ref, other_ref], "swap-window",
+        ["-d", "-s", context, "-t", "#{other_ref.session_id}:#{other_ref.index}"], timeout: timeout, cancel: cancel)
     end
 
     def display(format, timeout: 5.0, cancel: nil)

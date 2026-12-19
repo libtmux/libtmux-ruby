@@ -282,7 +282,7 @@ class MCPWaitTest < Minitest::Test
       killer = nil
       begin
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
-        sleep 0.02 until scope.server.list_clients.any? { |entry| entry.fetch(:pid) == client } ||
+        sleep 0.02 until scope.server.list_clients.any? { |entry| entry.pid == client } ||
           Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
         ready = signal_after_first_capture(app)
         pending = Async::Task.current.async { call(app, wire_ref(child.ref), {type: "screen_contains", text: "never-printed"}) }
@@ -365,7 +365,7 @@ class MCPWaitTest < Minitest::Test
         super(argv, **options)
       end
       clients = scope.server.list_clients
-      assert source.run(["detach-client", "-t", clients.first.fetch(:name)]).success?
+      assert source.run(["detach-client", "-t", clients.first.name]).success?
       failure = pending.wait(timeout: 2)
       assert_equal "observation_lost", failure.dig("error", "code"), failure.inspect
     end
@@ -380,7 +380,7 @@ class MCPWaitTest < Minitest::Test
       if control_supported?(scope.server)
         clients = scope.server.list_clients
         assert_equal 1, clients.length
-        assert source.run(["detach-client", "-t", clients.first.fetch(:name)]).success?
+        assert source.run(["detach-client", "-t", clients.first.name]).success?
         failure = pending.wait(timeout: 1)
         assert_equal "observation_lost", failure.dig("error", "code"), failure.inspect
         assert_equal "observed", failure.dig("error", "delivery")

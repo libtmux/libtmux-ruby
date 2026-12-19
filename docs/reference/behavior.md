@@ -398,7 +398,8 @@ return frozen empty arrays. Global session/window/pane listings deduplicate IDs 
 by numeric ID; scoped listings retain tmux's order. Reads can race with
 concurrent mutation and do not establish atomic graph coverage.
 
-`list_clients` returns captured client records. Client tty/name/PID/creation
+`list_clients` returns frozen `ClientInfo` records (`name`, `pid`, `created`,
+`tty`, `session_id`, `control`, with `control?`). Client tty/name/PID/creation
 time observations are not incarnation-safe command references; client refs
 and implicit selection of a current/latest client are unsupported.
 
@@ -453,8 +454,10 @@ Enumerator. `to_a` returns a separate array of the same record objects.
 `where` accepts validated criteria and requires an entity schema. `one`
 raises `NoMatchError` or `MultipleMatchesError` unless exactly one record
 matches; `one_or_nil` returns nil only for zero matches and still rejects
-ambiguity. `exists?`, size and emptiness are local. Criteria/retrieval methods
-do not accept blocks or mixed positional/keyword criteria.
+ambiguity. `one`, `one_or_nil` and `exists?` also accept a Ruby block predicate
+when no criteria argument or keyword criteria are passed; mixing criteria and a
+block raises `ArgumentError`. `where` does not accept blocks. `exists?`, size
+and emptiness are local.
 
 ## Source query plans
 
@@ -610,7 +613,11 @@ I/O at its explicit scope. Server options default to server scope and hooks
 to global session scope. Entity/window-link accessors preserve exact context.
 `list` defaults `inherited: false`; option `get` defaults true and requires an
 index when multiple array entries exist. An absent option raises
-`NoMatchError`; an empty present value remains distinct.
+`NoMatchError`; an empty present value remains distinct. `get_or_nil` and `[]`
+return `nil` for absence while still raising `MultipleMatchesError` for
+unindexed arrays; `fetch` returns a default or yields the name on absence and
+raises `NoMatchError` otherwise. `[]=` delegates to `set`. `Hooks#get_or_nil`
+and `Hooks#fetch` default `inherited: false`.
 
 Set accepts strings, integers and booleans, with booleans encoded as on/off.
 Append defaults false. Hook text is authored tmux command syntax, and `run`

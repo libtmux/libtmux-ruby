@@ -76,7 +76,13 @@ module LibTmux
     end
 
     def exists?(criteria = OMITTED, **keywords, &block)
-      !retrieval_selection(criteria, keywords, block).empty?
+      if block
+        unless criteria.equal?(OMITTED) && keywords.empty?
+          raise ArgumentError, "use criteria or a block, not both"
+        end
+        return any?(&block)
+      end
+      !retrieval_selection(criteria, keywords, nil).empty?
     end
 
     private
@@ -86,7 +92,12 @@ module LibTmux
     end
 
     def retrieval_selection(criteria, keywords, block)
-      raise ArgumentError, "retrieval methods do not accept a block" if block
+      if block
+        unless criteria.equal?(OMITTED) && keywords.empty?
+          raise ArgumentError, "use criteria or a block, not both"
+        end
+        return select(&block)
+      end
       return keywords.empty? ? self : where(**keywords) if criteria.equal?(OMITTED)
 
       where(criteria, **keywords)

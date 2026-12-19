@@ -66,6 +66,41 @@ class SnapshotTest < Minitest::Test
     assert_equal 2, build(rows).windows.size
   end
 
+  def test_record_inspect_is_redacted_and_to_h_skips_unloaded_fields
+    rows = graph_rows
+    rows[:pane].first[:title] = "secret-title".b
+    capture = build(rows)
+    pane = capture.panes.one(id: "%2")
+    inspected = pane.inspect
+    assert_includes inspected, "PaneSnapshot"
+    assert_includes inspected, 'id="%2"'
+    refute_includes inspected, "secret-title"
+    hash = pane.to_h
+    assert hash.frozen?
+    assert_equal "%2", hash.fetch(:id)
+    assert_equal "secret-title", hash.fetch(:title)
+    partial = build({pane: [{id: "%1", window_id: "@1", index: "0"}]})
+    partial_pane = partial.panes.one
+    assert_equal({id: "%1", window_id: "@1", index: 0}, partial_pane.to_h)
+
+    rows[:pane].first[:title] = "bad\xFF".b
+    invalid = build(rows).panes.one(id: "%2")
+    assert_raises(LibTmux::FieldDecodeError) { invalid.to_h }
+  end
+
+  def test_buffer_and_client_info_inspect_redact_sensitive_fields
+    buffer = LibTmux::BufferInfo.__send__(:new, name: "secret-buffer", size: 42)
+    assert_includes buffer.inspect, "size=42"
+    refute_includes buffer.inspect, "secret-buffer"
+
+    client = LibTmux::ClientInfo.__send__(:new, name: "/dev/pts/secret", pid: 123, created: 99,
+      tty: "/dev/pts/secret", session_id: "$1", control: true)
+    assert client.control?
+    assert_includes client.inspect, "pid=123"
+    assert_includes client.inspect, "control=true"
+    refute_includes client.inspect, "secret"
+  end
+
   def test_invalid_text_keeps_raw_bytes_without_hiding_unrelated_fields
     rows = graph_rows
     rows[:pane].first[:title] = "bad\xFF\n:#{123}".b

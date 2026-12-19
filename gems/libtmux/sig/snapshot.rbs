@@ -4,6 +4,7 @@ module LibTmux
     attr_reader capture_id: String
     def ref: () -> EntityRef
     def raw: (Symbol) -> String?
+    def to_h: () -> Hash[Symbol, untyped]
     def ==: (untyped) -> bool
     alias eql? ==
     def hash: () -> Integer

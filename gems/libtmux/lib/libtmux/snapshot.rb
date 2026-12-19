@@ -47,14 +47,30 @@ module LibTmux
       [capture_id, entity_kind, identity].hash
     end
 
+    def to_h
+      Internal::Catalog.entity(entity_kind).fields.each_key.with_object({}) do |name, result|
+        result[name] = read_field(name) if field_coverage(name) == :complete
+      end.freeze
+    end
+
     def inspect
-      "#<#{self.class} captured #{entity_kind}>"
+      details = INSPECT_FIELDS.filter_map do |name|
+        next unless Internal::Catalog.entity(entity_kind).fields.key?(name)
+        next unless field_coverage(name) == :complete
+        value = @values.fetch(name)
+        next if value.equal?(INVALID_TEXT)
+
+        "#{name}=#{value.inspect}"
+      end
+      summary = details.empty? ? "captured #{entity_kind}" : details.join(" ")
+      "#<#{self.class} #{summary}>"
     end
 
     private
 
     INVALID_TEXT = Object.new.freeze
-    private_constant :INVALID_TEXT
+    INSPECT_FIELDS = %i[id session_id window_id index active dead pid].freeze
+    private_constant :INVALID_TEXT, :INSPECT_FIELDS
     attr_reader :entity_kind
 
     def identity

@@ -24,6 +24,30 @@ class OptionScopeTest < Minitest::Test
       assert_equal false, pane.options.get("remain-on-exit").as(:boolean)
       pane.options.unset("remain-on-exit")
       assert_equal true, pane.options.get("remain-on-exit").as(:boolean)
+      assert_nil pane.options.get_or_nil("@absent")
+      assert_nil pane.options["@absent"]
+      assert_raises(LibTmux::NoMatchError) { pane.options.get("@absent") }
+      assert_nil pane.options.get_or_nil("@absent#hash")
+      assert_raises(LibTmux::CommandError) { pane.options.get_or_nil("not-a-real-builtin") }
+      assert_equal :fallback, pane.options.fetch("@absent", :fallback)
+      assert_equal "missing:@absent", pane.options.fetch("@absent") { |name| "missing:#{name}" }
+      assert_raises(LibTmux::NoMatchError) { pane.options.fetch("@absent") }
+      assert_raises(ArgumentError) { pane.options.fetch("@absent", :fallback) { :other } }
+      assert_raises(ArgumentError) { pane.options.get_or_nil("@absent") { true } }
+      assert_raises(ArgumentError) { pane.options.[]("@absent") { true } }
+      assert_raises(ArgumentError) { pane.options.[]=("@shorthand", "yes") { true } }
+      pane.options["@shorthand"] = "yes"
+      assert_equal "yes", pane.options["@shorthand"].as(:string)
+      pane.options.unset("@shorthand")
+
+      hooks = server.hooks(scope: :session)
+      assert_nil hooks.get_or_nil("after-resize-pane", index: 0)
+      assert_equal :none, hooks.fetch("after-resize-pane", :none, index: 0)
+      assert_raises(LibTmux::NoMatchError) { hooks.fetch("after-resize-pane", index: 0) }
+      assert_raises(ArgumentError) { hooks.[]=("after-resize-pane", "display-message ok") { true } }
+      hooks["after-resize-pane"] = "display-message ok"
+      assert_includes hooks.get("after-resize-pane", index: 0).raw, "display-message ok"
+      hooks.unset("after-resize-pane")
 
       session.options.set("@empty", "")
       value = session.options.get("@empty")

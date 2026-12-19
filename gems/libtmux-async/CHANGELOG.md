@@ -11,6 +11,10 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Reject unexpected blocks on `LibTmux::Async::Server#run`, add redacted
+  `LibTmux::Async::Server#inspect`, and accept matching handles or snapshot
+  records in `open_control(session:)`. (#214)
+
 ## 0.1.4.alpha.3 (2026-12-06)
 
 No entries for `libtmux-async`.

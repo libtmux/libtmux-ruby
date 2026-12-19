@@ -429,7 +429,7 @@ module TmuxBenchmark
       @panes = @baseline.panes.map { |pane| by_id.fetch(pane.id) }
       @commands = metadata_commands + @panes.map { |pane| ["capture-pane", "-p", "-S", "-", "-t", pane.id] }
       @evidence.diagnostic(type: "topology", panes: @count, sessions: 2, windows: 1, window_links: 2,
-        attached_control_clients: @server.list_clients(timeout: budget).count { |client| client.fetch(:control) },
+        attached_control_clients: @server.list_clients(timeout: budget).count { |client| client.control? },
         pane_payload_bytes: expected.values.map(&:bytesize), writer_programs: @count)
       @stage = "measurement"
     end

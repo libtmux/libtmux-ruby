@@ -148,7 +148,7 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
         raise "consumed reply is still retained" unless counters.fetch(:retained_reply_bytes).zero?
         blocks = consumer.call("::LibTmux::GuardedReply", reply, :blocks, expected: "Array[::LibTmux::GuardedBlock]")
         consumer.call("::LibTmux::GuardedBlock", blocks.last, :raw, expected: "String")
-        client = server.list_clients.find { |entry| entry.fetch(:pid) == control.pid }.fetch(:name)
+        client = server.list_clients.find { |entry| entry.pid == control.pid }.name
         consumer.call("::LibTmux::Server", server, :switch_client, client: client, session: session.ref,
           expected: "::LibTmux::CommandResult")
         stream = consumer.call("::LibTmux::ControlConnection", control, :subscribe, max_events: 2,
@@ -190,7 +190,7 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
         if control_daemon
           consumer.call("::LibTmux::Async::Server", facade, :open_control, session: session.ref, expected: ":checked") do |control|
             consumer.call("::LibTmux::Async::ControlConnection", control, :exchange, "display-message -p typed", expected: "::LibTmux::GuardedReply")
-            client = facade.list_clients.find { |entry| entry.fetch(:pid) == control.pid }.fetch(:name)
+            client = facade.list_clients.find { |entry| entry.pid == control.pid }.name
             consumer.call("::LibTmux::Async::Server", facade, :switch_client, client: client, session: session.ref,
               expected: "::LibTmux::CommandResult")
             :checked

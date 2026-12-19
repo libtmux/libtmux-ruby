@@ -40,9 +40,10 @@ module LibTmux
       def run: (Array[String], ?input: String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
       def close: () -> nil
       def diagnostics: () -> scope_diagnostics
-      def open_control: [T] (session: EntityRef, ?reconnect: LibTmux::ControlConnection?, **Integer) { (ControlConnection) -> T } -> T
-                      | (session: EntityRef, ?reconnect: LibTmux::ControlConnection?, **Integer) -> ControlConnection
+      def open_control: [T] (session: EntityRef | Entity | CapturedRecord, ?reconnect: LibTmux::ControlConnection?, **Integer) { (ControlConnection) -> T } -> T
+                      | (session: EntityRef | Entity | CapturedRecord, ?reconnect: LibTmux::ControlConnection?, **Integer) -> ControlConnection
       def attach: (**untyped) -> bot
+      def inspect: () -> String
       def self.start: (**untyped) -> bot
       def self.open: (**untyped) -> bot
     end

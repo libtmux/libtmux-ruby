@@ -67,6 +67,24 @@ class SelectionTest < Minitest::Test
     assert_raises(LibTmux::MultipleMatchesError) { repeated.one_or_nil }
   end
 
+  def test_retrieval_methods_accept_block_predicates_and_reject_mixed_criteria
+    selection = LibTmux::Selection.new([1, 2, 3, 4])
+    assert_equal 3, selection.one { |value| value == 3 }
+    assert_equal 4, selection.one_or_nil { |value| value > 3 }
+    assert_nil selection.one_or_nil { |value| value > 99 }
+    assert selection.exists? { |value| value.even? }
+    refute selection.exists? { |value| value > 99 }
+    assert_raises(LibTmux::NoMatchError) { selection.one { |value| value > 99 } }
+    assert_raises(LibTmux::MultipleMatchesError) { selection.one { |value| value.even? } }
+    assert_raises(LibTmux::MultipleMatchesError) { selection.one_or_nil { |value| value.even? } }
+    assert_raises(ArgumentError) { selection.one(id: "%0") { true } }
+    assert_raises(ArgumentError) { selection.one_or_nil({id: "%0"}) { true } }
+    assert_raises(ArgumentError) { selection.exists?(id: "%0") { true } }
+    seen = 0
+    assert(selection.exists? { |value| seen += 1; value == 1 })
+    assert_equal 1, seen
+  end
+
   private
 
   def return_from_filter(selection)

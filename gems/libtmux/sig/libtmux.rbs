@@ -123,7 +123,7 @@ module LibTmux
 
   class Session < Entity
     def snapshot: (**untyped) -> SessionSnapshot
-    def kill: (?expected_windows: Array[EntityRef]?, ?expected_panes: Array[EntityRef]?, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def kill: (?expected_windows: Array[EntityRef | Entity | CapturedRecord]?, ?expected_panes: Array[EntityRef | Entity | CapturedRecord]?, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def new_window: (?name: String?, ?command: Array[String]?, receipt: true, ?index: Integer?, ?cwd: String?, ?environment: Hash[String, String], ?focus: bool, ?timeout: Numeric, ?cancel: untyped) -> CreationReceipt
                   | (?name: String?, ?command: Array[String]?, ?receipt: false, ?index: Integer?, ?cwd: String?, ?environment: Hash[String, String], ?focus: bool, ?timeout: Numeric, ?cancel: untyped) -> Window
     def list_windows: (?timeout: Numeric, ?cancel: untyped) -> Array[Window]
@@ -141,7 +141,8 @@ module LibTmux
     def snapshot: (**untyped) -> PaneSnapshot
     def split: (direction: :horizontal | :vertical, ?command: Array[String]?, ?size: Integer | String | nil, ?cwd: String?, ?environment: Hash[String, String], ?focus: bool, ?timeout: Numeric, ?cancel: untyped) -> Pane
     def capture: (?start: Integer | String | nil, ?finish: Integer | String | nil, ?join: bool, ?escapes: bool, ?escape_bytes: bool, ?preserve_trailing: bool, ?trim_trailing: bool, ?alternate: bool, ?mode_screen: bool, ?pending: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def send_text: (String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def send_text: (String, ?enter: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def send_line: (String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def send_keys: (*String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def wait_for_text: (String, ?interval: Numeric, ?timeout: Numeric, ?cancel: untyped) -> TextWait::Result
   end
@@ -235,6 +236,7 @@ module LibTmux
     def capabilities: (?timeout: Numeric, ?cancel: untyped) -> Capabilities
     def run: (Array[String], ?input: String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def close: () -> nil
+    def inspect: () -> String
     def diagnostics: () -> {admitted_requests: Integer, reserved_process_slots: Integer, control_connections: Integer, closed: bool, limits: {max_requests: Integer, max_controls: Integer, close_timeout: Numeric}}
     def kill: (?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def new_session: (?name: String?, ?command: Array[String]?, receipt: true, ?width: Integer?, ?height: Integer?, ?window_name: String?, ?cwd: String?, ?environment: Hash[String, String], ?timeout: Numeric, ?cancel: untyped) -> CreationReceipt
@@ -242,14 +244,14 @@ module LibTmux
     def list_sessions: (?timeout: Numeric, ?cancel: untyped) -> Array[Session]
     def list_windows: (?timeout: Numeric, ?cancel: untyped) -> Array[Window]
     def list_panes: (?timeout: Numeric, ?cancel: untyped) -> Array[Pane]
-    def session: (EntityRef) -> Session
-    def window: (EntityRef) -> Window
-    def pane: (EntityRef) -> Pane
+    def session: (EntityRef | Entity | CapturedRecord) -> Session
+    def window: (EntityRef | Entity | CapturedRecord) -> Window
+    def pane: (EntityRef | Entity | CapturedRecord) -> Pane
     def snapshot: (?timeout: Numeric, ?cancel: untyped, ?clients: bool, ?max_bytes: Integer, ?max_rows: Integer, ?max_field_bytes: Integer) -> Snapshot
     def search_panes: (?where: untyped, ?pushdown: Symbol, **untyped) -> Selection[PaneSnapshot]
     def explain_panes: (?where: untyped, ?pushdown: Symbol) -> Hash[Symbol, untyped]
-    def open_control: [T] (session: EntityRef, ?reconnect: ControlConnection?, **untyped) { (ControlConnection) -> T } -> T
-                    | (session: EntityRef, ?reconnect: ControlConnection?, **untyped) -> ControlConnection
+    def open_control: [T] (session: EntityRef | Entity | CapturedRecord, ?reconnect: ControlConnection?, **untyped) { (ControlConnection) -> T } -> T
+                    | (session: EntityRef | Entity | CapturedRecord, ?reconnect: ControlConnection?, **untyped) -> ControlConnection
   end
 
   class Selection[Elem]
@@ -269,7 +271,10 @@ module LibTmux
     def empty?: () -> bool
     def where: (?untyped, **untyped) -> Selection[Elem]
     def one: (?untyped, **untyped) -> Elem
+           | () { (Elem) -> boolish } -> Elem
     def one_or_nil: (?untyped, **untyped) -> Elem?
+                  | () { (Elem) -> boolish } -> Elem?
     def exists?: (?untyped, **untyped) -> bool
+               | () { (Elem) -> boolish } -> bool
   end
 end

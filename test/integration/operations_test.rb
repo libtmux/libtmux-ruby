@@ -212,7 +212,7 @@ class OperationsTest < Minitest::Test
       payload = "NUL\0\xff\n\n".b
       server.write_buffer(name: "literal ;", data: payload)
       assert_equal payload, server.read_buffer("literal ;").stdout
-      assert_equal [["literal ;", payload.bytesize]], server.list_buffers.map { |row| [row.fetch(:name), row.fetch(:size)] }
+      assert_equal [["literal ;", payload.bytesize]], server.list_buffers.map { |row| [row.name, row.size] }
       server.write_buffer(name: "paste", data: "one\ntwo\n")
       assert pane.paste(buffer: "paste", delete: true, separator: " ").success?
       assert_raises(LibTmux::CommandError) { server.read_buffer("paste") }

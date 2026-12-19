@@ -37,6 +37,7 @@ module LibTmux
     def dead: () -> bool
     alias dead? dead
     def dead_status: () -> Integer?
+    def dead_signal: () -> String?
     def width: () -> Integer
     def height: () -> Integer
     def window: () -> WindowSnapshot

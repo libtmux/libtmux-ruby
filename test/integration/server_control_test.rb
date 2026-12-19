@@ -18,7 +18,7 @@ class ServerControlTest < Minitest::Test
         assert_equal "ready\n", control.exchange("display-message -p ready", timeout: 0.5).blocks.last.body
         assert_equal 1, server.diagnostics.fetch(:control_connections)
         assert_raises(LibTmux::CapacityError) { server.open_control(session: session.ref) }
-        assert server.list_clients.any? { |client| client[:pid] == control.pid && client[:control] }
+        assert server.list_clients.any? { |client| client.pid == control.pid && client.control? }
         control.close
         replacement = server.open_control(session: session.ref)
         request = Thread.new do
