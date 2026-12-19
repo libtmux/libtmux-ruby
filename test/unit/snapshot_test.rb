@@ -316,6 +316,13 @@ class SnapshotTest < Minitest::Test
     end
     assert_equal :observed, error.delivery
     assert_equal :capture, error.phase
+
+    # Identity probe stderr bytes must count against max_bytes in fallback mode.
+    cap_error = assert_raises(LibTmux::CapacityError) do
+      capture.call_with_filter(pane_filter: "\#{==:\#{pane_active},1}", max_bytes: 20)
+    end
+    assert_equal :observed, cap_error.delivery
+    assert_equal :capture, cap_error.phase
   end
 
   private

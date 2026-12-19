@@ -1,6 +1,10 @@
 module LibTmux
   module MCP
     VERSION: String
+    interface _Cancellation
+      def on_cancel: () { () -> void } -> untyped
+      def off_cancel: (untyped callback) -> void
+    end
     interface _ShellInvitation
       def reference: () -> LibTmux::EntityRef
       def shell_arguments: () -> Array[String]
@@ -16,9 +20,9 @@ module LibTmux
       attr_reader tools: Array[untyped]
       def initialize: (server: LibTmux::Async::Server, endpoint_name: String, ?enabled_tools: Array[String], ?max_captures: Integer, ?max_capture_bytes: Integer, ?capture_ttl: Numeric, ?request_timeout: Numeric, ?max_response_bytes: Integer) -> void
       def sdk_server: () -> untyped
-      def call: (String name, ?Hash[untyped, untyped] arguments, ?cancellation: untyped) -> untyped
-      def invite_shell: (LibTmux::EntityRef reference, ?timeout: Numeric?, ?expires_in: Numeric, ?cancellation: untyped) -> _ShellInvitation
-      def accept_shell: (_ShellInvitation invitation, ?timeout: Numeric?, ?cancellation: untyped) -> LibTmux::EntityRef
+      def call: (String name, ?Hash[untyped, untyped] arguments, ?cancellation: _Cancellation?) -> untyped
+      def invite_shell: (LibTmux::EntityRef reference, ?timeout: Numeric?, ?expires_in: Numeric, ?cancellation: _Cancellation?) -> _ShellInvitation
+      def accept_shell: (_ShellInvitation invitation, ?timeout: Numeric?, ?cancellation: _Cancellation?) -> LibTmux::EntityRef
       def close: () -> nil
       def inspect: () -> String
     end

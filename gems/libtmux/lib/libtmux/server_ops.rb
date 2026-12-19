@@ -235,6 +235,10 @@ module LibTmux
       def create_window(server, ref, **options)
         server.__send__(:create_window, ref, **options)
       end
+
+      def with_bound_endpoint(server, &block)
+        server.__send__(:with_bound_endpoint, &block)
+      end
     end
   end
 end

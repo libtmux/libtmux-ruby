@@ -15,6 +15,9 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.5 (unreleased)
 
+- Reuse `server.snapshot.sessions.map(&:name)` in `workspace_apply` and
+  `workspace_failure` examples and `gems/libtmux-workspace/README.md`. (#213)
+
 ## 0.1.5.alpha.2 (2026-12-19)
 
 - Fix the `[Pane#send_line]` reference link in root `README.md`, update the
