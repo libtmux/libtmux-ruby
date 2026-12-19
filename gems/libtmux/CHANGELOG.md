@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.4 (2026-12-18)
+
 - Name positional parameters in `gems/libtmux/sig/*.rbs` and document
   `Pane#wait_for_text` defaults (`interval: 0.1`, `timeout: 5.0`,
   `cancel: nil`). (#216)

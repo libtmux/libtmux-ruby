@@ -15,6 +15,8 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.4 (2026-12-18)
+
 - Enforce named positional parameters across all shipped RBS files in
   `scripts/types` so rendered API reference pages do not fall back to
   `arg1`/`arg2`. (#216)

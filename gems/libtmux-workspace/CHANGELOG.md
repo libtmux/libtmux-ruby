@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.4 (2026-12-18)
+
 - Name positional parameters in
   `gems/libtmux-workspace/sig/libtmux-workspace.rbs`. (#216)
 
