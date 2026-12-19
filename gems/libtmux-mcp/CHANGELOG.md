@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.5 (2026-12-18)
+
 - Tighten `CLI.run` output and environment RBS types (`_OutputStream`,
   `_Environment`) and drop `keyword_init: true` from `StdioTransport` structs.
   (#219)

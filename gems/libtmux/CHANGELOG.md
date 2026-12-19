@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.5 (2026-12-18)
+
 - Batch `Server#snapshot` full-graph capture into a single nonce-tagged tmux
   client launch (with empty-root fallback when no sessions exist), cutting
   four-pane spawns from 4 to 1 for `server.snapshot` and `search_panes`, and
