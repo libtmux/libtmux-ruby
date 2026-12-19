@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.5 (2026-12-18)
+
 - Use `LibTmux::cancel_token` and `LibTmux::target_ref` in RBS signatures and
   drop `keyword_init: true` from `Scope::Request`. (#219)
 

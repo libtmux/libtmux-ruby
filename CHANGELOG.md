@@ -15,6 +15,13 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.5 (2026-12-18)
+
+- Refresh `docs/reference/api.md`, `docs/reference/behavior.md`,
+  `docs/reference/contracts.json`, root `README.md`, and
+  `examples/api/explain_panes.rb` for tightened RBS interfaces, batched
+  snapshot spawn counts, and scalar pane `-f` pushdown. (#219, #221)
+
 ## 0.1.4.alpha.4 (2026-12-18)
 
 - Enforce named positional parameters across all shipped RBS files in
