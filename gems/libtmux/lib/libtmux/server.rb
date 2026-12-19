@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "libtmux/interrupt_guard"
+require_relative "server_ops"
 require_relative "endpoint"
 require_relative "process"
 require_relative "metadata"

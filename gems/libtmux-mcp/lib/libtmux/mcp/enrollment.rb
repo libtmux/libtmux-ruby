@@ -615,7 +615,7 @@ module LibTmux
 
       def budget(timeout, cancel)
         ensure_owner
-        LibTmux::Internal::ServerOps.operation_budget(timeout, cancel)
+        LibTmux::Internal::ServerOps.server_budget(@server, timeout, cancel)
       end
 
       def accept_socket(listener, operation)

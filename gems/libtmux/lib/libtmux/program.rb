@@ -158,7 +158,7 @@ module LibTmux
     # Each wait has its own deadline. All successful waits return the same result.
     def wait(timeout: 5.0, cancel: nil)
       ensure_open
-      budget = Internal::ServerOps.operation_budget(timeout, cancel)
+      budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
       loop do
         options = budget.options
         result = @result_lock.synchronize { @result }
@@ -199,7 +199,7 @@ module LibTmux
       raise ArgumentError, "enter must be Boolean" unless [true, false].include?(enter)
 
       if enter
-        budget = Internal::ServerOps.operation_budget(timeout, cancel)
+        budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
         native = @server.method(:tmux_command)
         yes = "#{native.call([@names.fetch("send-keys"), "-l", "-t", @pane.id, "--", text])} ; #{native.call([@names.fetch("send-keys"), "-t", @pane.id, "--", "Enter"])}"
         return guarded_command(yes, **budget.options)
@@ -275,7 +275,7 @@ module LibTmux
 
     def retire_pane
       if @pending_listener
-        cleanup = Internal::ServerOps.operation_budget(0.5, nil)
+        cleanup = Internal::ServerOps.server_budget(@server, 0.5, nil)
         claim_pending(cleanup)
         retire_guarded_pane(@pending_target, pid: @pending_pid, **cleanup.options)
       elsif @pid

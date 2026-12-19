@@ -74,7 +74,7 @@ module LibTmux
       def initialize(server:, arguments:, timeout:, cancel:, max_snapshot_bytes:)
         @server, @arguments, @cancel = server, arguments, cancel
         @started = clock
-        @budget = LibTmux::Internal::ServerOps.operation_budget([timeout, arguments.fetch("timeout", timeout)].min, cancel)
+        @budget = LibTmux::Internal::ServerOps.server_budget(@server, [timeout, arguments.fetch("timeout", timeout)].min, cancel)
         @max_snapshot_bytes = max_snapshot_bytes
         @owned = []
         @retirements = []

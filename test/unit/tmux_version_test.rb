@@ -257,7 +257,6 @@ class TmuxVersionTest < Minitest::Test
     assert_equal "3.8", json.since
     ref = Struct.new(:kind, :id).new(:window, "@1")
     server = Object.new
-    server.define_singleton_method(:operation_budget) { |*| Struct.new(:options).new({}) }
     server.define_singleton_method(:tmux_release) { LibTmux::Internal::TmuxVersion.parse("3.7c") }
     error = assert_raises(LibTmux::UnsupportedFeatureError) do
       LibTmux::Window.send(:new, server, ref).select_layout('{"V":2,"L":{}}')

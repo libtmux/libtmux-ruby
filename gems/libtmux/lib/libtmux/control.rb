@@ -142,6 +142,7 @@ module LibTmux
           @changed.wait(@mutex, remaining)
         end
       end
+      # Raised outside Kernel#loop, which would otherwise swallow StopIteration.
       raise StopIteration
     end
 

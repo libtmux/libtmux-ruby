@@ -56,6 +56,7 @@ module LibTmux
             raise DeadlineExceeded.new("control event deadline elapsed", phase: :subscription)
           end
         end
+        # Raised outside Kernel#loop, which would otherwise swallow StopIteration.
         raise StopIteration
       end
 
