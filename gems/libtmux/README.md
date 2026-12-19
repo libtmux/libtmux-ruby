@@ -185,8 +185,8 @@ A selection keeps the membership it captured, so call `server.snapshot` again
 to read later changes.
 
 Each [`Entity#snapshot`][pane-snapshot] reads the server graph. Reuse one
-[`server.snapshot`][server-snapshot] (4 launches on a four-pane server, 0 per
-filter) instead of `list_panes.map { |p| p.snapshot }` (17 launches). The
+[`server.snapshot`][server-snapshot] (1 launch on a four-pane server, 0 per
+filter) instead of `list_panes.map { |p| p.snapshot }` (5 launches). The
 [field catalog](../../docs/reference/fields.md)
 lists every query field and wire name.
 
@@ -223,19 +223,21 @@ matching pane: %0
 
 ### [`Server#explain_panes`][server-explain_panes]: what runs in tmux, what runs in Ruby
 
-`explain_panes` returns the plan for a pane query and sends nothing to tmux.
-Today tmux returns the whole server and Ruby applies every criterion:
+[`explain_panes`][server-explain_panes] returns the plan for a pane query and
+sends nothing to tmux. Supported scalar pane predicates compile to tmux `-f`
+filters; relations and unsupported operators stay in `residual`:
 
 <!-- example: api_explain_panes/main -->
 ```ruby
 require "libtmux"
 
 LibTmux::Server.start do |server|
-  server.new_session(name: "work", command: ["/bin/cat"])
-  criteria = {active: true}
+  server.new_session(name: "work", window_name: "work", command: ["/bin/cat"])
+  criteria = {active: true, window: {is: {name: "work"}}}
   plan = server.explain_panes(where: criteria)
   puts "tmux reads: #{plan.fetch(:capture)}"
-  puts "tmux filters: #{plan.fetch(:pushed) || 'nothing'}"
+  pushed = plan.fetch(:pushed)
+  puts "tmux filters: #{pushed ? pushed.fetch('format') : 'nothing'}"
   puts "Ruby filters: #{plan.fetch(:residual).fetch('where').keys.join(', ')}"
   puts "matching panes: #{server.search_panes(where: criteria).length}"
 end
@@ -246,8 +248,8 @@ It prints:
 
 ```text
 tmux reads: full_graph
-tmux filters: nothing
-Ruby filters: active
+tmux filters: #{==:#{pane_active},1}
+Ruby filters: window
 matching panes: 1
 ```
 

@@ -84,7 +84,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#display](../../gems/libtmux/lib/libtmux/operations.rb#L38) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
 | [#endpoint](../../gems/libtmux/lib/libtmux/server.rb#L149) | `::LibTmux::Endpoint` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#environment](../../gems/libtmux/lib/libtmux/operations.rb#L120) | `::String?` | [Environment](behavior.md#environment) |
-| [#explain_panes](../../gems/libtmux/lib/libtmux/server.rb#L415) | `{ entity: ::Symbol, requested_pushdown: ::Symbol, capture: ::Symbol, capture_requirements: ::Array[::Symbol], pushed: ::Hash[::String, untyped]?, residual: ::Hash[::String, untyped], executable: bool, rejected_optimization_reasons: ::Array[::String] }` | [Source query plans](behavior.md#source-query-plans) |
+| [#explain_panes](../../gems/libtmux/lib/libtmux/server.rb#L415) | `{ entity: ::Symbol, requested_pushdown: ::Symbol, capture: ::Symbol, capture_requirements: ::Array[::Symbol], pushed: ::Hash[::String, untyped]?, residual: ::Hash[::String, untyped]?, executable: bool, rejected_optimization_reasons: ::Array[::String] }` | [Source query plans](behavior.md#source-query-plans) |
 | [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L31) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
 | [#inspect](../../gems/libtmux-async/lib/libtmux/async/server.rb#L58) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#kill](../../gems/libtmux/lib/libtmux/server.rb#L303) | `::LibTmux::CommandResult` | [Killing daemons](behavior.md#killing-daemons) |
@@ -897,7 +897,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#display](../../gems/libtmux/lib/libtmux/operations.rb#L38) | `::LibTmux::CommandResult` | [Formats](behavior.md#formats) |
 | [#endpoint](../../gems/libtmux/lib/libtmux/server.rb#L149) | `::LibTmux::Endpoint` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#environment](../../gems/libtmux/lib/libtmux/operations.rb#L120) | `::String?` | [Environment](behavior.md#environment) |
-| [#explain_panes](../../gems/libtmux/lib/libtmux/server.rb#L415) | `{ entity: ::Symbol, requested_pushdown: ::Symbol, capture: ::Symbol, capture_requirements: ::Array[::Symbol], pushed: ::Hash[::String, untyped]?, residual: ::Hash[::String, untyped], executable: bool, rejected_optimization_reasons: ::Array[::String] }` | [Source query plans](behavior.md#source-query-plans) |
+| [#explain_panes](../../gems/libtmux/lib/libtmux/server.rb#L415) | `{ entity: ::Symbol, requested_pushdown: ::Symbol, capture: ::Symbol, capture_requirements: ::Array[::Symbol], pushed: ::Hash[::String, untyped]?, residual: ::Hash[::String, untyped]?, executable: bool, rejected_optimization_reasons: ::Array[::String] }` | [Source query plans](behavior.md#source-query-plans) |
 | [#hooks](../../gems/libtmux/lib/libtmux/operations.rb#L31) | `::LibTmux::Hooks` | [Options and hooks](behavior.md#options-and-hooks) |
 | [#inspect](../../gems/libtmux/lib/libtmux/server.rb#L420) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#kill](../../gems/libtmux/lib/libtmux/server.rb#L303) | `::LibTmux::CommandResult` | [Killing daemons](behavior.md#killing-daemons) |

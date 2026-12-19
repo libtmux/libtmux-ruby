@@ -11,6 +11,17 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Batch `Server#snapshot` full-graph capture into a single nonce-tagged tmux
+  client launch (with empty-root fallback when no sessions exist), cutting
+  four-pane spawns from 4 to 1 for `server.snapshot` and `search_panes`, and
+  from 17 to 5 for `list_panes.map { |p| p.snapshot.width }`. (#221)
+- Compile safe scalar `:pane` predicates (`equals`, `not`, `in`, `lt`, `lte`,
+  `gt`, `gte`, `and`, `or`) to tmux `-f` filters in `Server#search_panes` and
+  `Server#explain_panes` (preserving `residual` for unsafe literals,
+  substring operators, and relations), and update `explain_panes` RBS so
+  `residual` is nullable. (#221)
+- Add `Internal::Metadata.decode_row` to reuse byte-counted row decoding across
+  `Metadata.decode` and batched `Capture` demultiplexing. (#221)
 - Add `interface _Cancellation`, `interface _OutputStream`,
   `interface _Environment`, `cancel_token`, `target_ref`, `filter_input`, and
   a structured `explain_panes` return shape across RBS files. (#219)

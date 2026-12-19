@@ -86,13 +86,15 @@ class SnapshotIntegrationTest < Minitest::Test
         attr_accessor :race_limit
         attr_reader :race_count
 
-        private
-
-        def execute_typed(argv, **options)
+        def run(argv, **options)
           result = super
-          if argv.first == "list-windows" && (@race_count || 0) < race_limit
+          if argv.first == "list-sessions" && argv.include?("list-windows") && (@race_count || 0) < race_limit
             @race_count = (@race_count || 0) + 1
             super(["new-window", "-d", "-t", "$0", "--", "/bin/cat"], **options)
+            nonce = argv.fetch(2).byteslice(0, 32).b
+            torn = result.stdout.b.each_line.reject { |line| line.start_with?(nonce + "W".b) }.join
+            return LibTmux::CommandResult.new(stdout: torn, stderr: result.stderr, status: result.status,
+              elapsed_seconds: result.elapsed_seconds, pid: result.pid, argv: result.argv)
           end
           result
         end

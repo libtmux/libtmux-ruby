@@ -425,6 +425,12 @@ module LibTmux
 
     private
 
+    def snapshot_with_filter(pane_filter:, **options)
+      ensure_owner
+      @mutex.synchronize { ensure_open }
+      Internal::Capture.new(self, binding_key: @pin.key).call_with_filter(**options, pane_filter: pane_filter)
+    end
+
     def version_probe_options(timeout)
       {timeout: timeout}
     end

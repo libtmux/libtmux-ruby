@@ -471,18 +471,25 @@ and emptiness are local.
 ## Source query plans
 
 `explain_panes` validates criteria and returns an immutable plan without tmux
-I/O. `pushdown: :auto` and `:never` currently use full graph capture followed
-by local evaluation. The explanation reports capture requirements, residual
-criteria and rejected optimization reasons. `:required` is marked
-nonexecutable because no exact tmux predicate compiler has passed the
-required differential checks.
+I/O. `pushdown: :auto` and `:required` compile safe scalar pane predicates
+(`equals`, `not`, `in`, `lt`, `lte`, `gt`, `gte`, `and`, `or`) to tmux `-f`
+filters (`dialect: "tmux-filter-v1"`). Literals containing `{`, `}`, `\r`,
+`\n`, or `\0`, empty strings on `empty_is_null` fields, substring operators,
+relations, empty predicates, and filters over 4096 bytes stay in `residual` for
+local evaluation. `residual` is `nil` when the full predicate pushes down.
+`pushdown: :required` is executable only when `pushed` is present and
+`residual` is `nil`. `pushdown: :never` skips compilation.
 
 ## Source query execution
 
-`search_panes` executes the corresponding explicit acquisition plan and
-returns a captured `Selection`. Required unsupported pushdown raises before
-I/O. Other snapshot limits and deadline options apply to acquisition; local
-criteria evaluation does not refresh or silently weaken coverage.
+`search_panes` executes the explicit acquisition plan and returns a captured
+`Selection`. Full-graph capture runs in one batched tmux client launch (falling
+back to separate empty-root checks when no sessions exist), preserving complete
+relations and preflighting the full pane set before applying matched IDs and
+any residual filter. Required pushdown that cannot compile the full predicate
+raises `UnsupportedFeatureError` before I/O. Other snapshot limits and deadline
+options apply to acquisition; local criteria evaluation does not refresh or
+silently weaken coverage.
 
 ## Formats
 
