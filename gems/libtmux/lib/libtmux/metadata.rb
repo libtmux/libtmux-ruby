@@ -42,33 +42,37 @@ module LibTmux
         offset = 0
         while offset < bytes.bytesize
           capacity_error("metadata exceeds its row limit") if rows.length >= max_rows
-          row = Array.new(fields) do
-            length = 0
-            digits = 0
-            loop do
-              byte = bytes.getbyte(offset)
-              if byte == 58 && digits.positive?
-                offset += 1
-                break
-              end
-              unless byte && byte.between?(48, 57) && digits < 9
-                protocol_error("invalid metadata length prefix")
-              end
-              length = length * 10 + byte - 48
-              digits += 1
-              offset += 1
-            end
-            capacity_error("metadata field exceeds its byte limit") if length > max_field_bytes
-            protocol_error("truncated metadata field") if offset + length > bytes.bytesize
-            value = bytes.byteslice(offset, length).freeze
-            offset += length
-            value
-          end
-          protocol_error("missing metadata row terminator") unless bytes.getbyte(offset) == 10
-          offset += 1
-          rows << row.freeze
+          row, offset = decode_row(bytes, offset, fields: fields, max_field_bytes: max_field_bytes)
+          rows << row
         end
         rows.freeze
+      end
+
+      def decode_row(bytes, offset, fields:, max_field_bytes: 1 << 20)
+        row = Array.new(fields) do
+          length = 0
+          digits = 0
+          loop do
+            byte = bytes.getbyte(offset)
+            if byte == 58 && digits.positive?
+              offset += 1
+              break
+            end
+            unless byte && byte.between?(48, 57) && digits < 9
+              protocol_error("invalid metadata length prefix")
+            end
+            length = length * 10 + byte - 48
+            digits += 1
+            offset += 1
+          end
+          capacity_error("metadata field exceeds its byte limit") if length > max_field_bytes
+          protocol_error("truncated metadata field") if offset + length > bytes.bytesize
+          value = bytes.byteslice(offset, length).freeze
+          offset += length
+          value
+        end
+        protocol_error("missing metadata row terminator") unless bytes.getbyte(offset) == 10
+        [row.freeze, offset + 1]
       end
 
       def protocol_error(message)

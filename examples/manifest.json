@@ -194,8 +194,8 @@
         "symbols": [
           "LibTmux::Server#explain_panes"
         ],
-        "description": "Read what a pane query asks of tmux and what Ruby filters afterward, then run it. explain_panes performs no tmux I/O. The current plan captures the whole server and filters every criterion in Ruby.",
-        "output": "tmux reads: full_graph\ntmux filters: nothing\nRuby filters: active\nmatching panes: 1\n"
+        "description": "Read what a pane query pushes to tmux as a -f filter and what Ruby filters afterward, then run it. explain_panes performs no tmux I/O. Scalar pane predicates compile to tmux -f filters while relations and unsupported operators stay in residual.",
+        "output": "tmux reads: full_graph\ntmux filters: #{==:#{pane_active},1}\nRuby filters: window\nmatching panes: 1\n"
       }
     },
     {

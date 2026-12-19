@@ -268,7 +268,7 @@ module LibTmux
     def pane: (target_ref ref) -> Pane
     def snapshot: (?timeout: Numeric, ?cancel: cancel_token, ?clients: bool, ?max_bytes: Integer, ?max_rows: Integer, ?max_field_bytes: Integer) -> Snapshot
     def search_panes: (?where: filter_input, ?pushdown: Symbol, **untyped) -> Selection[PaneSnapshot]
-    def explain_panes: (?where: filter_input, ?pushdown: Symbol) -> {entity: Symbol, requested_pushdown: Symbol, capture: Symbol, capture_requirements: Array[Symbol], pushed: Hash[String, untyped]?, residual: Hash[String, untyped], executable: bool, rejected_optimization_reasons: Array[String]}
+    def explain_panes: (?where: filter_input, ?pushdown: Symbol) -> {entity: Symbol, requested_pushdown: Symbol, capture: Symbol, capture_requirements: Array[Symbol], pushed: Hash[String, untyped]?, residual: Hash[String, untyped]?, executable: bool, rejected_optimization_reasons: Array[String]}
     def open_control: [T] (session: target_ref, ?reconnect: ControlConnection?, **untyped) { (ControlConnection) -> T } -> T
                     | (session: target_ref, ?reconnect: ControlConnection?, **untyped) -> ControlConnection
   end

@@ -251,27 +251,28 @@ More: the [field catalog][doc-fields] and the
 
 ### [`Server#snapshot`][server-snapshot]: reuse one snapshot
 
-Each call to [`Entity#snapshot`][pane-snapshot] reads the server graph. On a
-four-pane server, `server.list_panes.map { |p| p.snapshot.width }` launches 17
-tmux clients; `server.snapshot.panes.map(&:width)` launches 4; reusing a
-snapshot launches 0.
+Each [`Entity#snapshot`][pane-snapshot] reads the server graph. On four panes,
+`list_panes.map { |p| p.snapshot.width }` spawns 5 clients;
+`server.snapshot.panes.map(&:width)` spawns 1; reusing a snapshot spawns 0.
 
 ### [`Server#explain_panes`][server-explain_panes]: what runs in tmux, what runs in Ruby
 
 [`explain_panes`][server-explain_panes] returns the plan for a pane query and
-sends nothing to tmux. [`search_panes`][server-search_panes] runs it. Today tmux
-returns the whole server and Ruby applies every criterion:
+sends nothing to tmux. [`search_panes`][server-search_panes] runs it, compiling
+supported scalar pane predicates to tmux `-f` filters and evaluating any
+residual in Ruby:
 
 <!-- example: api_explain_panes/main -->
 ```ruby
 require "libtmux"
 
 LibTmux::Server.start do |server|
-  server.new_session(name: "work", command: ["/bin/cat"])
-  criteria = {active: true}
+  server.new_session(name: "work", window_name: "work", command: ["/bin/cat"])
+  criteria = {active: true, window: {is: {name: "work"}}}
   plan = server.explain_panes(where: criteria)
   puts "tmux reads: #{plan.fetch(:capture)}"
-  puts "tmux filters: #{plan.fetch(:pushed) || 'nothing'}"
+  pushed = plan.fetch(:pushed)
+  puts "tmux filters: #{pushed ? pushed.fetch('format') : 'nothing'}"
   puts "Ruby filters: #{plan.fetch(:residual).fetch('where').keys.join(', ')}"
   puts "matching panes: #{server.search_panes(where: criteria).length}"
 end
@@ -282,8 +283,8 @@ It prints:
 
 ```text
 tmux reads: full_graph
-tmux filters: nothing
-Ruby filters: active
+tmux filters: #{==:#{pane_active},1}
+Ruby filters: window
 matching panes: 1
 ```
 
