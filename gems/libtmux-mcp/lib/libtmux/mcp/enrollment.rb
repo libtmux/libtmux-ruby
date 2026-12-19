@@ -645,7 +645,7 @@ module LibTmux
         failure = @server.__send__(:tmux_command, [names.fetch('wait-for')])
         yield if block_given?
         @server.__send__(:execute_typed, [names.fetch('if-shell'), '-F', '-t', reference.id, predicate, branch, failure], **operation.options)
-      rescue CommandError => error
+      rescue CommandError
         raise TargetNotFoundError.new('enrolled shell no longer belongs to the pane', phase: :admission, delivery: :not_sent), cause: nil
       end
 

@@ -11,6 +11,11 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Wait event-driven on a `pidfd_open` descriptor (on Linux) in
+  `MCP::CLI#stop_started_server` so the started daemon has exited before exit.
+  (#224)
+- Remove unused `error` binding in `MCP::Enrollment#guard`. (#224)
+
 ## 0.1.4.alpha.5 (2026-12-18)
 
 - Tighten `CLI.run` output and environment RBS types (`_OutputStream`,

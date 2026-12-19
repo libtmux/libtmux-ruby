@@ -149,8 +149,36 @@ module LibTmux
       # Stops the server this process started, and only that one: when the
       # socket now answers with another pid, the one it started is already gone.
       def stop_started_server(endpoint, pid)
-        Server.open(endpoint: endpoint) { |server| server.kill(timeout: @options.fetch(:timeout)) if server_pid(server) == pid }
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @options.fetch(:timeout)
+        exit_io = nil
+        Server.open(endpoint: endpoint) do |server|
+          next unless server_pid(server) == pid
+
+          exit_io = open_exit_observer(pid.to_i)
+          remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          server.kill(timeout: [remaining, 0.01].max)
+        end
+        if exit_io
+          remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          IO.select([exit_io], nil, nil, [remaining, 0].max) if remaining.positive?
+        end
       rescue TargetNotFoundError
+        nil
+      ensure
+        exit_io&.close unless exit_io&.closed?
+      end
+
+      def open_exit_observer(pid)
+        return nil unless RUBY_PLATFORM.include?("linux") && pid.positive?
+
+        opener = ProcessIdentity.native("pidfd_open", [Fiddle::TYPE_INT, Fiddle::TYPE_INT], Fiddle::TYPE_INT)
+        fd = opener.call(pid, 0)
+        return nil if fd.negative?
+
+        io = IO.for_fd(fd, autoclose: true)
+        io.close_on_exec = true
+        io
+      rescue Fiddle::DLError, SystemCallError, UnsupportedFeatureError
         nil
       end
 

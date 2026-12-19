@@ -328,10 +328,11 @@ class TmuxVersionCheckTest < Minitest::Test
       next assert_refused(fixture) if refused?(fixture)
       Dir.mktmpdir("libtmux-ruby-version-check-") do |directory|
         started = []
+        target_client = resolve_real_client(CLIENT_PATH.call)
         ["selected tmux", "selected-\xFF".b].each do |name|
           selected = File.join(directory, name)
           begin
-            File.symlink(CLIENT_PATH.call, selected)
+            File.symlink(target_client, selected)
           rescue Errno::EILSEQ
             # APFS rejects file names that are not valid UTF-8.
             raise unless RUBY_PLATFORM.include?("darwin") && !name.dup.force_encoding(Encoding::UTF_8).valid_encoding?
@@ -360,6 +361,20 @@ class TmuxVersionCheckTest < Minitest::Test
 
   CLIENT_PATH = -> { LibTmux::Endpoint.new(socket_name: "unused", executable: CLIENT).executable }
   private_constant :CLIENT_PATH
+
+  def resolve_real_client(path)
+    resolved = File.realpath(path)
+    return path if File.basename(resolved).include?("tmux")
+
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).each do |directory|
+      candidate = File.join(directory, "tmux")
+      next unless File.file?(candidate) && File.executable?(candidate)
+      next if File.realpath(candidate) == resolved
+
+      return candidate
+    end
+    path
+  end
 
   # A test that applies to one kind of daemon asserts the other kind instead,
   # so a mis-set LIBTMUX_TEST_TMUX cannot pass vacuously.

@@ -301,11 +301,26 @@ class ReadmeCommandsTest < Minitest::Test
 
   private
 
+  def resolve_real_tmux(path)
+    resolved = File.realpath(path)
+    return path if File.basename(resolved).include?("tmux")
+
+    ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).each do |directory|
+      candidate = File.join(directory, "tmux")
+      next unless File.file?(candidate) && File.executable?(candidate)
+      next if File.realpath(candidate) == resolved
+
+      return candidate
+    end
+    path
+  end
+
   # A runner whose tmux ignores kill-server, with one server it cannot stop.
   def with_a_server_kill_server_leaves
     real = Sandbox.new
+    target_tmux = resolve_real_tmux(real.tmux)
     Dir.mktmpdir("libtmux-ruby-readme-noop-") do |bin|
-      noop = LibTmuxTest::StubExecutable.write(File.join(bin, "tmux"), <<~'STUB', TMUX: real.tmux)
+      noop = LibTmuxTest::StubExecutable.write(File.join(bin, "tmux"), <<~'STUB', TMUX: target_tmux)
         exit if ARGV.include?("kill-server")
         exec TMUX, *ARGV
       STUB
