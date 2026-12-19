@@ -18,7 +18,7 @@ at one version, so a release has a section in each changelog.
 - Fix the `[Pane#send_line]` reference link in root `README.md`, update the
   `api_split_resize` example to use `Pane#send_line` and `Pane#wait_for_text`
   instead of manual polling, and list `capture`, `server_ops`, and
-  `interrupt_guard` in `REVIEW.md`. (#213)
+  `interrupt_guard` in `REVIEW.md`. (#213, #229)
 
 ## 0.1.5.alpha.1 (2026-12-18)
 

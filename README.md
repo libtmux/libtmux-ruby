@@ -74,18 +74,20 @@ logs: %1, %2
 
 [`Server.start`][server-start] closes its private server on exit. Pane
 commands take argument arrays. For shell prompts, use
-[`Pane#send_line`][pane-send_line] and [`Pane#wait_for_text`][pane-wait_for_text].
+[`Pane#send_line`][pane-send_line] and
+[`Pane#wait_for_text`][pane-wait_for_text].
 
 ## Drive a pane
 
 ### [`Pane#split`][pane-split]: split a pane, type into it, resize it
 
 [`send_line`][pane-send_line] types a line and presses `Enter`, while
-[`wait_for_text`][pane-wait_for_text] polls until text appears.
+[`wait_for_text`][pane-wait_for_text] waits until text appears.
 [`send_text`][pane-send_text], [`send_keys`][pane-send_keys], and
-[`capture`][pane-capture] cover lower-level input and reads. Omit `name:` to let
-tmux name a session or window, and omit `command:` for `default-command` or
-`default-shell`. [`Pane#resize`][pane-resize] and
+[`capture`][pane-capture] cover lower-level input and reads.
+
+Omit `name:` to let tmux name a session or window, and omit `command:` for
+`default-command` or `default-shell`. [`Pane#resize`][pane-resize] and
 [`Window#resize`][window-resize] set sizes in cells:
 
 <!-- example: api_split_resize/main -->

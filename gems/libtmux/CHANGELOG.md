@@ -15,7 +15,7 @@ in the [main changelog](../../CHANGELOG.md).
   mid-batch with partial stdout, record `:pane_filter` reads and check budgets
   in `Capture#acquire_filtered_ids`, reuse `Internal::ServerOps` in `Operations`,
   `Options`, and `Program`, and tighten `search_panes`/`explain_panes` RBS
-  signatures. (#213)
+  signatures. (#213, #229)
 
 ## 0.1.5.alpha.1 (2026-12-18)
 

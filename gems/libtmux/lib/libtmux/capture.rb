@@ -30,7 +30,7 @@ module LibTmux
         validate_options(timeout, cancel, clients, max_bytes, max_rows, max_field_bytes, pane_filter)
         started_at = monotonic
         budget = {deadline: started_at + timeout, cancel: cancel, max_bytes: max_bytes,
-                  max_rows: max_rows, max_field_bytes: max_field_bytes, bytes: 0, rows: 0, reads: []}
+                  max_rows: max_rows, max_field_bytes: max_field_bytes, bytes: 0, rows: 0, reads: [], observed: false}
         2.times do |attempt|
           rows, matched_ids, server_info = acquire_batched(budget, attempt + 1, clients, pane_filter)
           check_budget(budget)
@@ -73,9 +73,12 @@ module LibTmux
         argv, marker = build_batched_argv(nonce, schemas, clients, pane_filter)
         result = @server.run(argv, timeout: remaining, cancel: budget.fetch(:cancel))
         finished_at = monotonic
+        budget[:observed] = true
         if result.stderr.b == NO_CURRENT_TARGET
           return acquire_empty_or_fallback(budget, attempt, clients, pane_filter) if result.stdout.empty?
 
+          budget[:bytes] += result.stderr.bytesize + result.stdout.bytesize
+          capacity("capture exceeds its total byte limit") if budget.fetch(:bytes) > budget.fetch(:max_bytes)
           raise InconsistentSnapshotError.new("tmux lost current target mid-capture",
             delivery: :observed, phase: :capture)
         end
@@ -315,7 +318,7 @@ module LibTmux
       end
 
       def check_budget(budget)
-        delivery = budget.fetch(:reads).empty? ? :not_sent : :observed
+        delivery = (budget.fetch(:observed) || !budget.fetch(:reads).empty?) ? :observed : :not_sent
         if budget.fetch(:cancel)&.cancelled?
           raise Cancelled.new("capture cancelled", delivery: delivery, phase: :capture)
         end

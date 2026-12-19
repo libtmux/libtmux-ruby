@@ -72,7 +72,7 @@ module LibTmux
     private_class_method :new
 
     def list(name: nil, inherited: false, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "list does not accept a block" if block
+      Internal::ServerOps.reject_block!(:list, block)
       hooks = is_a?(Hooks)
       if inherited && hooks
         raise UnsupportedFeatureError.new("inherited hook acquisition is not implemented", phase: :admission)
@@ -110,7 +110,7 @@ module LibTmux
     end
 
     def get(name, index: nil, inherited: true, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "get does not accept a block" if block
+      Internal::ServerOps.reject_block!(:get, block)
       if !(index.nil? || (index.is_a?(Integer) && index >= 0))
         raise ArgumentError, "index must be a nonnegative Integer"
       end

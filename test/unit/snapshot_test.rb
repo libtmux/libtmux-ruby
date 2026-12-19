@@ -224,7 +224,30 @@ class SnapshotTest < Minitest::Test
     capture = LibTmux::Internal::Capture.new(fake_server, binding_key: "binding")
     error = assert_raises(LibTmux::InconsistentSnapshotError) { capture.call }
     assert_equal :observed, error.delivery
+    assert_equal :capture, error.phase
     assert_equal 2, calls
+
+    # Cancellation during attempt 1 must report :observed, not :not_sent.
+    cancelled = false
+    token = Object.new
+    token.define_singleton_method(:cancelled?) { cancelled }
+    token.define_singleton_method(:reader) { nil }
+    cancel_server = Object.new
+    cancel_server.define_singleton_method(:run) do |argv, **_options|
+      cancelled = true
+      LibTmux::CommandResult.new(stdout: "partial".b, stderr: "no current target\n".b,
+        status: fail_status, elapsed_seconds: 0.01, pid: nil, argv: argv)
+    end
+    cancel_error = assert_raises(LibTmux::Cancelled) do
+      LibTmux::Internal::Capture.new(cancel_server, binding_key: "binding").call(cancel: token)
+    end
+    assert_equal :observed, cancel_error.delivery
+    assert_equal :capture, cancel_error.phase
+
+    # Partial mid-batch bytes must count against max_bytes before retry.
+    cap_error = assert_raises(LibTmux::CapacityError) { capture.call(max_bytes: 10) }
+    assert_equal :observed, cap_error.delivery
+    assert_equal :capture, cap_error.phase
   end
 
   def test_fallback_filtered_ids_records_read_and_checks_budget
@@ -242,6 +265,12 @@ class SnapshotTest < Minitest::Test
     link_row = row_values.call(link_fields, {session_id: "$0", window_id: "@0", index: "0", active: "1"})
     pane_row = row_values.call(pane_fields, {id: "%0", window_id: "@0", index: "0", active: "1", width: "80", height: "24"})
 
+    cancel_after_filter = false
+    cancelled = false
+    token = Object.new
+    token.define_singleton_method(:cancelled?) { cancelled }
+    token.define_singleton_method(:reader) { nil }
+
     batch_calls = 0
     fake_server = Object.new
     fake_server.define_singleton_method(:run) do |argv, **_options|
@@ -258,6 +287,7 @@ class SnapshotTest < Minitest::Test
         LibTmux::CommandResult.new(stdout: encode.call(window_row + link_row).b, stderr: "".b,
           status: ok, elapsed_seconds: 0.01, pid: nil, argv: argv)
       elsif argv.first == "list-panes" && argv.include?("-f")
+        cancelled = true if cancel_after_filter
         LibTmux::CommandResult.new(stdout: encode.call(["%0"]).b, stderr: "".b,
           status: ok, elapsed_seconds: 0.01, pid: nil, argv: argv)
       elsif argv.first == "list-panes"
@@ -279,6 +309,13 @@ class SnapshotTest < Minitest::Test
     assert_equal 2, filter_read.fetch(:attempt)
     assert_equal 1, filter_read.fetch(:rows)
     assert_operator filter_read.fetch(:bytes), :>, 0
+
+    cancel_after_filter = true
+    error = assert_raises(LibTmux::Cancelled) do
+      capture.call_with_filter(pane_filter: "\#{==:\#{pane_active},1}", cancel: token)
+    end
+    assert_equal :observed, error.delivery
+    assert_equal :capture, error.phase
   end
 
   private
