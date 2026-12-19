@@ -33,84 +33,85 @@ module LibTmux
     def as: (:bytes | :string type) -> String
           | (:integer type) -> Integer
           | (:boolean type) -> bool
+    def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
   end
 
   class Options
     private def self.new: (*untyped, **untyped) -> instance
-    def list: (?name: String?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> Array[OptionValue]
-    def get: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> OptionValue
-    def get_or_nil: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> OptionValue?
-    def fetch: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> OptionValue
-             | [T] (String name, T default, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> (OptionValue | T)
-             | [T] (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) { (String) -> T } -> (OptionValue | T)
+    def list: (?name: String?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> Array[OptionValue]
+    def get: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> OptionValue
+    def get_or_nil: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> OptionValue?
+    def fetch: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> OptionValue
+             | [T] (String name, T default, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> (OptionValue | T)
+             | [T] (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) { (String) -> T } -> (OptionValue | T)
     def []: (String name) -> OptionValue?
     def []=: (String name, String | Integer | bool value) -> CommandResult
-    def set: (String name, String | Integer | bool value, ?index: Integer?, ?append: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def unset: (String name, ?index: Integer?, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def set: (String name, String | Integer | bool value, ?index: Integer?, ?append: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def unset: (String name, ?index: Integer?, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
   end
 
   class Hooks < Options
-    def get: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> OptionValue
-    def get_or_nil: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> OptionValue?
-    def fetch: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> OptionValue
-             | [T] (String name, T default, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) -> (OptionValue | T)
-             | [T] (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: untyped) { (String) -> T } -> (OptionValue | T)
+    def get: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> OptionValue
+    def get_or_nil: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> OptionValue?
+    def fetch: (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> OptionValue
+             | [T] (String name, T default, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) -> (OptionValue | T)
+             | [T] (String name, ?index: Integer?, ?inherited: bool, ?timeout: Numeric, ?cancel: cancel_token) { (String) -> T } -> (OptionValue | T)
     def []=: (String name, String value) -> CommandResult
-    def set: (String name, command: String, ?index: Integer?, ?append: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def run: (String name, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def set: (String name, command: String, ?index: Integer?, ?append: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def run: (String name, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
   end
 
   class Server
     def options: (?scope: :server | :session | :window) -> Options
     def hooks: (?scope: :session | :window) -> Hooks
-    def display: (String format, ?target: (EntityRef | Entity | CapturedRecord)?, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def source_file: (String path, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def wait_for: (String channel, ?action: :wait | :signal | :lock | :unlock, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def write_buffer: (name: String, data: String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def read_buffer: (String name, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def delete_buffer: (String name, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def list_buffers: (?timeout: Numeric, ?cancel: untyped) -> Array[BufferInfo]
-    def list_window_links: (?timeout: Numeric, ?cancel: untyped) -> Array[WindowLink]
-    def window_link: (EntityRef | Entity | CapturedRecord ref) -> WindowLink
-    def list_clients: (?timeout: Numeric, ?cancel: untyped) -> Array[ClientInfo]
-    def set_environment: (String name, String value, ?hidden: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def environment: (String name, ?hidden: bool, ?timeout: Numeric, ?cancel: untyped) -> String?
-    def unset_environment: (String name, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def display: (String format, ?target: (target_ref)?, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def source_file: (String path, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def wait_for: (String channel, ?action: :wait | :signal | :lock | :unlock, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def write_buffer: (name: String, data: String, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def read_buffer: (String name, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def delete_buffer: (String name, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def list_buffers: (?timeout: Numeric, ?cancel: cancel_token) -> Array[BufferInfo]
+    def list_window_links: (?timeout: Numeric, ?cancel: cancel_token) -> Array[WindowLink]
+    def window_link: (target_ref ref) -> WindowLink
+    def list_clients: (?timeout: Numeric, ?cancel: cancel_token) -> Array[ClientInfo]
+    def set_environment: (String name, String value, ?hidden: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def environment: (String name, ?hidden: bool, ?timeout: Numeric, ?cancel: cancel_token) -> String?
+    def unset_environment: (String name, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
   end
 
   class Entity
     def options: () -> Options
     def hooks: () -> Hooks
-    def display: (String format, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def display: (String format, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
   end
 
   class Session
-    def rename: (String name, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def list_window_links: (?timeout: Numeric, ?cancel: untyped) -> Array[WindowLink]
-    def link_window: (EntityRef | Entity | CapturedRecord window, index: Integer, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def set_environment: (String name, String value, ?hidden: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def environment: (String name, ?hidden: bool, ?timeout: Numeric, ?cancel: untyped) -> String?
-    def unset_environment: (String name, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def rename: (String name, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def list_window_links: (?timeout: Numeric, ?cancel: cancel_token) -> Array[WindowLink]
+    def link_window: (target_ref window, index: Integer, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def set_environment: (String name, String value, ?hidden: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def environment: (String name, ?hidden: bool, ?timeout: Numeric, ?cancel: cancel_token) -> String?
+    def unset_environment: (String name, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
   end
 
   class Window
-    def rename: (String name, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def respawn: (command: Array[String], ?kill: bool, ?cwd: String?, ?environment: Hash[String, String], ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def resize: (?width: Integer?, ?height: Integer?, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def rename: (String name, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def respawn: (command: Array[String], ?kill: bool, ?cwd: String?, ?environment: Hash[String, String], ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def resize: (?width: Integer?, ?height: Integer?, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
   end
 
   class Pane
-    def select: (?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def resize: (?width: Integer?, ?height: Integer?, ?direction: :left | :right | :up | :down | nil, ?amount: Integer, ?zoom: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def swap: (EntityRef | Entity | CapturedRecord other, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def join: (EntityRef | Entity | CapturedRecord other, direction: :horizontal | :vertical, ?before: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def move: (EntityRef | Entity | CapturedRecord other, direction: :horizontal | :vertical, ?before: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def break_out: (session: EntityRef | Entity | CapturedRecord, name: String, ?timeout: Numeric, ?cancel: untyped) -> Window
-    def respawn: (command: Array[String], ?kill: bool, ?cwd: String?, ?environment: Hash[String, String], ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def paste: (buffer: String, ?delete: bool, ?bracketed: bool, ?separator: String?, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def pipe: (?shell_command: String?, ?input: bool, ?output: bool, ?only_if_closed: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def copy_mode: (?scroll_up: bool, ?exit_on_bottom: bool, ?mouse_drag: bool, ?cancel_mode: bool, ?page_down: bool, ?source: (EntityRef | Entity | CapturedRecord)?, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def copy_command: (String command, *String arguments, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def select: (?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def resize: (?width: Integer?, ?height: Integer?, ?direction: :left | :right | :up | :down | nil, ?amount: Integer, ?zoom: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def swap: (target_ref other, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def join: (target_ref other, direction: :horizontal | :vertical, ?before: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def move: (target_ref other, direction: :horizontal | :vertical, ?before: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def break_out: (session: target_ref, name: String, ?timeout: Numeric, ?cancel: cancel_token) -> Window
+    def respawn: (command: Array[String], ?kill: bool, ?cwd: String?, ?environment: Hash[String, String], ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def paste: (buffer: String, ?delete: bool, ?bracketed: bool, ?separator: String?, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def pipe: (?shell_command: String?, ?input: bool, ?output: bool, ?only_if_closed: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def copy_mode: (?scroll_up: bool, ?exit_on_bottom: bool, ?mouse_drag: bool, ?cancel_mode: bool, ?page_down: bool, ?source: (target_ref)?, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def copy_command: (String command, *String arguments, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
   end
 
   class WindowLink < Entity
@@ -118,9 +119,9 @@ module LibTmux
     def index: () -> Integer
     def window: () -> Window
     def session: () -> Session
-    def select: (?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def unlink: (?force: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def move: (session: EntityRef | Entity | CapturedRecord, index: Integer, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def swap: (EntityRef | Entity | CapturedRecord other, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def select: (?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def unlink: (?force: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def move: (session: target_ref, index: Integer, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def swap: (target_ref other, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
   end
 end

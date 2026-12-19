@@ -1,12 +1,12 @@
 module LibTmux
-  def self.start_program: (Array[String] argv, ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> Program
-                        | [T] (Array[String] argv, ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) { (Program) -> T } -> T
-  def self.run_program: (Array[String] argv, ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> Program::Result
+  def self.start_program: (Array[String] argv, ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: cancel_token) -> Program
+                        | [T] (Array[String] argv, ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: cancel_token) { (Program) -> T } -> T
+  def self.run_program: (Array[String] argv, ?server: Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: cancel_token) -> Program::Result
 
   class Server
-    def program_support: (?timeout: Numeric, ?cancel: untyped) -> {binding_key: String, pid: Integer, start_time: Integer, version: String, since: String, supported: bool}
-    def start_program: (Array[String] argv, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> Program
-                     | [T] (Array[String] argv, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) { (Program) -> T } -> T
+    def program_support: (?timeout: Numeric, ?cancel: cancel_token) -> {binding_key: String, pid: Integer, start_time: Integer, version: String, since: String, supported: bool}
+    def start_program: (Array[String] argv, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: cancel_token) -> Program
+                     | [T] (Array[String] argv, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: cancel_token) { (Program) -> T } -> T
   end
 
   class Program
@@ -35,13 +35,13 @@ module LibTmux
       def inspect: () -> String
     end
 
-    def wait: (?timeout: Numeric, ?cancel: untyped) -> Result
-    def capture_screen: (?timeout: Numeric, ?cancel: untyped) -> Screen
-    def screen: (?timeout: Numeric, ?cancel: untyped) -> String
-    def send_text: (String text, ?enter: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def send_line: (String text, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def send_keys: (*String keys, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def resize: (width: Integer, height: Integer, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def wait: (?timeout: Numeric, ?cancel: cancel_token) -> Result
+    def capture_screen: (?timeout: Numeric, ?cancel: cancel_token) -> Screen
+    def screen: (?timeout: Numeric, ?cancel: cancel_token) -> String
+    def send_text: (String text, ?enter: bool, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def send_line: (String text, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def send_keys: (*String keys, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def resize: (width: Integer, height: Integer, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
     def close: () -> nil
     def inspect: () -> String
   end

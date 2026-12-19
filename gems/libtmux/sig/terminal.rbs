@@ -10,7 +10,7 @@ module LibTmux
   end
   class Server
     def self.valid_terminal_type?: (untyped value) -> bool
-    def switch_client: (client: String, session: EntityRef | Entity | CapturedRecord, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def attach: (session: EntityRef | Entity | CapturedRecord, terminal: IO, term: String, ?read_only: bool, ?timeout: Numeric?, ?cancel: untyped) -> TerminalResult
+    def switch_client: (client: String, session: target_ref, ?timeout: Numeric, ?cancel: cancel_token) -> CommandResult
+    def attach: (session: target_ref, terminal: IO, term: String, ?read_only: bool, ?timeout: Numeric?, ?cancel: cancel_token) -> TerminalResult
   end
 end

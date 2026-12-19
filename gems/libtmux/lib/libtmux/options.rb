@@ -24,6 +24,11 @@ module LibTmux
       @present
     end
 
+    def deconstruct_keys(keys)
+      all = {name:, index:, raw:, inherited: @inherited, array: @array, present: @present}
+      (keys.nil? ? all : all.slice(*keys)).freeze
+    end
+
     def as(type)
       case type
       when :bytes then raw

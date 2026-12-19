@@ -88,6 +88,42 @@ class SnapshotTest < Minitest::Test
     assert_raises(LibTmux::FieldDecodeError) { invalid.to_h }
   end
 
+  def test_captured_record_and_entity_ref_support_coverage_safe_pattern_matching
+    partial = build({pane: [{id: "%1", window_id: "@1", index: "0"}]})
+    pane = partial.panes.one
+    matched = case pane
+    in {id: "%1", index: 0}
+      true
+    else
+      false
+    end
+    assert matched
+    assert_equal({}, pane.deconstruct_keys([:nonexistent]))
+    assert_raises(LibTmux::IncompleteSnapshotError) { pane.deconstruct_keys([:title]) }
+    assert_equal({id: "%1", window_id: "@1", index: 0}, pane.deconstruct_keys(nil))
+    assert pane.deconstruct_keys([:id]).frozen?
+
+    unsupported = build(graph_rows, coverage: {pane: {fields: {title: :unsupported}}}).panes.one(id: "%2")
+    assert_equal({id: "%2"}, unsupported.deconstruct_keys([:id]))
+    assert_raises(LibTmux::UnsupportedFeatureError) { unsupported.deconstruct_keys([:title]) }
+
+    bad_rows = graph_rows
+    bad_rows[:pane].first[:title] = "bad\xFF".b
+    invalid = build(bad_rows).panes.one(id: "%2")
+    assert_equal({id: "%2"}, invalid.deconstruct_keys([:id]))
+    assert_raises(LibTmux::FieldDecodeError) { invalid.deconstruct_keys([:title]) }
+
+    option = LibTmux::OptionValue.__send__(:new, name: "@k", index: nil, raw: "v", inherited: false, array: false, present: true)
+    assert_equal({name: "@k", present: true}, option.deconstruct_keys([:name, :present]))
+    assert option.deconstruct_keys(nil).frozen?
+    assert_equal({name: "@k", index: nil, raw: "v", inherited: false, array: false, present: true}, option.deconstruct_keys(nil))
+
+    ref = pane.ref
+    assert_equal({kind: :pane, id: "%1"}, ref.deconstruct_keys([:kind, :id]))
+    assert ref.deconstruct_keys([:id]).frozen?
+    assert_equal({binding_key: "binding", kind: :pane, id: "%1", session_id: nil, index: nil}, ref.deconstruct_keys(nil))
+  end
+
   def test_buffer_and_client_info_inspect_redact_sensitive_fields
     buffer = LibTmux::BufferInfo.__send__(:new, name: "secret-buffer", size: 42)
     assert_includes buffer.inspect, "size=42"

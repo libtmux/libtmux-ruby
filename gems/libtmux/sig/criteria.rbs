@@ -4,7 +4,7 @@ module LibTmux
     PROFILE: String
     VERSION: Integer
     attr_reader entity: Symbol
-    def self.build: (Symbol entity, ?untyped criteria, **untyped) -> FilterExpr
+    def self.build: (Symbol entity, ?filter_input criteria, **untyped) -> FilterExpr
     def self.from_json: (String input) -> FilterExpr
     def self.json_schema: () -> Hash[String, untyped]
     def and: (FilterExpr other) -> FilterExpr
@@ -19,18 +19,18 @@ module LibTmux
   end
 
   module SessionWhere
-    def self.build: (?untyped criteria, **untyped) -> FilterExpr
+    def self.build: (?filter_input criteria, **untyped) -> FilterExpr
   end
   module WindowWhere
-    def self.build: (?untyped criteria, **untyped) -> FilterExpr
+    def self.build: (?filter_input criteria, **untyped) -> FilterExpr
   end
   module PaneWhere
-    def self.build: (?untyped criteria, **untyped) -> FilterExpr
+    def self.build: (?filter_input criteria, **untyped) -> FilterExpr
   end
   module WindowLinkWhere
-    def self.build: (?untyped criteria, **untyped) -> FilterExpr
+    def self.build: (?filter_input criteria, **untyped) -> FilterExpr
   end
   module ClientWhere
-    def self.build: (?untyped criteria, **untyped) -> FilterExpr
+    def self.build: (?filter_input criteria, **untyped) -> FilterExpr
   end
 end

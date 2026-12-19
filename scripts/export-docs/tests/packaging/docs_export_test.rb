@@ -36,7 +36,10 @@ class DocsExportTest < Minitest::Test
     assert_equal [
       ["LibTmux::Async::scope_diagnostics", "libtmux-async"],
       ["LibTmux::OptionCatalog::option_type", "libtmux"],
-      ["LibTmux::OptionCatalog::scope", "libtmux"]
+      ["LibTmux::OptionCatalog::scope", "libtmux"],
+      ["LibTmux::cancel_token", "libtmux"],
+      ["LibTmux::filter_input", "libtmux"],
+      ["LibTmux::target_ref", "libtmux"]
     ], aliases.map { |entry| entry.values_at("id", "package") }
     refute_match(%r{/(?:home|Users)/}, JSON.generate(payload))
   end

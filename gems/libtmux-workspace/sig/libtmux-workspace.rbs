@@ -43,7 +43,7 @@ module LibTmux
     class CLI
       private def self.new: (*untyped, **untyped) -> instance
       def run: () -> Integer
-      def self.run: (Array[String] arguments, ?out: untyped, ?err: untyped, ?directory: String, ?environment: untyped) -> Integer
+      def self.run: (Array[String] arguments, ?out: _OutputStream, ?err: _OutputStream, ?directory: String, ?environment: _Environment) -> Integer
     end
 
     def self.load: (String path, ?format: :yaml | :json | nil, ?expand_environment: bool, ?environment: Hash[String, String], **Integer) -> Workspace
@@ -72,7 +72,7 @@ module LibTmux
       attr_reader steps: Array[Step]
       def initialize: (Workspace workspace, ?snapshot: LibTmux::Snapshot?) -> void
       def to_h: () -> Hash[String, untyped]
-      def apply: (server: LibTmux::Server, ?timeout: Numeric, ?cancel: untyped, ?compensate: bool) -> ApplyResult
+      def apply: (server: LibTmux::Server, ?timeout: Numeric, ?cancel: LibTmux::cancel_token, ?compensate: bool) -> ApplyResult
       def inspect: () -> String
     end
   end

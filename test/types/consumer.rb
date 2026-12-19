@@ -122,6 +122,21 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
     consumer.call("::LibTmux::Options", options, :set, "@types", true, expected: "::LibTmux::CommandResult")
     option = consumer.call("::LibTmux::Options", options, :get, "@types", expected: "::LibTmux::OptionValue")
     consumer.call("::LibTmux::OptionValue", option, :as, :boolean, expected: "bool")
+    consumer.call("::LibTmux::OptionValue", option, :deconstruct_keys, [:name, :present], expected: "Hash[Symbol, untyped]")
+    consumer.call("::LibTmux::Options", options, :get_or_nil, "@absent", expected: "nil")
+    consumer.call("::LibTmux::Options", options, :fetch, "@absent", :missing, expected: ":missing")
+    consumer.call("::LibTmux::Server", server, :list_buffers, expected: "Array[::LibTmux::BufferInfo]")
+    consumer.call("::LibTmux::Server", server, :list_clients, expected: "Array[::LibTmux::ClientInfo]")
+    consumer.call("::LibTmux::Server", server, :explain_panes, where: {active: true},
+      expected: "{entity: Symbol, requested_pushdown: Symbol, capture: Symbol, capture_requirements: Array[Symbol], pushed: Hash[String, untyped]?, residual: Hash[String, untyped], executable: bool, rejected_optimization_reasons: Array[String]}")
+    consumer.call("::LibTmux::PaneSnapshot", record, :deconstruct_keys, [:id, :active], expected: "Hash[Symbol, untyped]")
+    consumer.call("::LibTmux::EntityRef", pane.ref, :deconstruct_keys, [:kind, :id], expected: "Hash[Symbol, untyped]")
+    token = LibTmux::Cancellation.new
+    begin
+      consumer.call("::LibTmux::Server", server, :list_sessions, cancel: token, expected: "Array[::LibTmux::Session]")
+    ensure
+      token.close
+    end
     catalog = LibTmux::OptionCatalog
     consumer.call("singleton(::LibTmux::OptionCatalog)", catalog, :tmux_version, expected: "String")
     definitions = consumer.call("singleton(::LibTmux::OptionCatalog)", catalog, :options,
@@ -133,6 +148,7 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
     result = consumer.call("::LibTmux::Pane", pane, :capture, expected: "::LibTmux::CommandResult")
     consumer.call("::LibTmux::CommandResult", result, :stdout, expected: "String")
     consumer.call("::LibTmux::CommandResult", result, :success?, expected: "bool")
+    consumer.call("::LibTmux::CommandResult", result, :deconstruct_keys, [:delivery, :success], expected: "Hash[Symbol, untyped]")
     consumer.verify_rejects_wrong_return
     pane.send_text("signature wait")
     visible = consumer.call("::LibTmux::Pane", pane, :wait_for_text, "signature wait", expected: "::LibTmux::TextWait::Result")

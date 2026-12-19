@@ -11,6 +11,9 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Use `LibTmux::cancel_token` and `LibTmux::target_ref` in RBS signatures and
+  drop `keyword_init: true` from `Scope::Request`. (#219)
+
 ## 0.1.4.alpha.4 (2026-12-18)
 
 - Name positional parameters in `gems/libtmux-async/sig/libtmux-async.rbs`.

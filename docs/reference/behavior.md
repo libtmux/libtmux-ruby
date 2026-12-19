@@ -414,6 +414,15 @@ Malformed framing or typed values fail explicitly rather than producing
 partially trusted rows. Identity changes fail instead of following a new
 server. Repeated calls acquire fresh evidence.
 
+`CapturedRecord`, `CommandResult`, `ControlEvent`, `GuardedBlock`,
+`OptionValue` and `EntityRef` implement `deconstruct_keys` returning frozen
+hashes for Ruby pattern matching. Predicate keys drop `?` (`success`,
+`guard_success`, `inherited`, `array`, `present`); `GuardedBlock` exposes
+`guard`, `body`, `terminator`, `bytesize` and `guard_success` (not `raw`). On
+`CapturedRecord`, passing an array of keys reads only the requested catalog
+fields (so unloaded unrelated fields do not raise); passing `nil` delegates to
+`to_h`.
+
 ## Captured records
 
 Snapshots, scalar readers, relations and `resolve` perform no tmux I/O.

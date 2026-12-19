@@ -24,6 +24,11 @@ module LibTmux
       terminator == :end
     end
 
+    def deconstruct_keys(keys)
+      all = {guard:, body:, terminator:, bytesize:, guard_success: guard_success?}
+      (keys.nil? ? all : all.slice(*keys)).freeze
+    end
+
     def inspect
       "#<#{self.class} guard=#{guard.inspect} terminator=#{terminator} bytes=#{bytesize}>"
     end
@@ -67,6 +72,15 @@ module LibTmux
 
     def bytesize
       raw.bytesize + (data&.bytesize || 0)
+    end
+
+    def deconstruct_keys(keys)
+      all = {
+        kind:, raw:, data:, pane_id:, sequence:, generation:,
+        lost_sequences:, dropped_bytes:, reason:, previous_generation:,
+        bytesize:
+      }
+      (keys.nil? ? all : all.slice(*keys)).freeze
     end
 
     def inspect
@@ -330,7 +344,7 @@ module LibTmux
     end
 
     Request = Struct.new(:id, :wire, :offset, :start_marker, :end_marker, :started,
-      :blocks, :bytes, :reader, :writer, :result, :error, :flow, :flow_reported, keyword_init: true)
+      :blocks, :bytes, :reader, :writer, :result, :error, :flow, :flow_reported)
     private_constant :Request, :CleanupDetails
 
     attr_reader :pid, :generation, :previous_generation, :events, :cleanup_errors

@@ -7,6 +7,7 @@ module LibTmux
     attr_reader bytesize: Integer
     def raw: () -> String
     def guard_success?: () -> bool
+    def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
     def inspect: () -> String
   end
 
@@ -33,6 +34,7 @@ module LibTmux
     attr_reader lost_sequences: Array[Integer]?
     attr_reader dropped_bytes: Integer?
     def bytesize: () -> Integer
+    def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
     def inspect: () -> String
   end
 
@@ -64,9 +66,9 @@ module LibTmux
     private def self.open: [T] (binding: untyped, session_id: String, ?reconnect: ControlConnection?, **Integer) { (ControlConnection) -> T } -> T
                  | (binding: untyped, session_id: String, ?reconnect: ControlConnection?, **Integer) -> ControlConnection
     def initialize: (binding: untyped, session_id: String, ?reconnect: ControlConnection?, ?max_requests: Integer, ?max_command_bytes: Integer, ?max_queue_bytes: Integer, ?max_line_bytes: Integer, ?max_reply_bytes: Integer, ?max_stderr_bytes: Integer, ?max_subscriptions: Integer) -> void
-    def exchange: (String line, ?timeout: Numeric, ?cancel: untyped) -> GuardedReply
-    def pause_output: (pane_id: String, ?timeout: Numeric, ?cancel: untyped) -> GuardedReply
-    def resume_output: (pane_id: String, ?timeout: Numeric, ?cancel: untyped) -> GuardedReply
+    def exchange: (String line, ?timeout: Numeric, ?cancel: cancel_token) -> GuardedReply
+    def pause_output: (pane_id: String, ?timeout: Numeric, ?cancel: cancel_token) -> GuardedReply
+    def resume_output: (pane_id: String, ?timeout: Numeric, ?cancel: cancel_token) -> GuardedReply
     def subscribe: (?pane_id: String?, ?mode: :reliable | :tail, ?max_bytes: Integer, ?max_events: Integer) -> ControlSubscription
     def close: (?timeout: Numeric) -> nil
     def closed?: () -> bool
