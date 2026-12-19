@@ -18,10 +18,10 @@ module LibTmux
     attr_reader path: String?
     attr_reader expected: String?
     attr_reader text: String?
-    def initialize: (String, ?delivery: Symbol, ?phase: Symbol?, ?pid: Integer?, ?cleanup_errors: Array[String], ?entity: Symbol?, ?path: String?, ?expected: String?) -> void
+    def initialize: (String message, ?delivery: Symbol, ?phase: Symbol?, ?pid: Integer?, ?cleanup_errors: Array[String], ?entity: Symbol?, ?path: String?, ?expected: String?) -> void
   end
   class InvalidFilterError < Error
-    def initialize: (?String, ?entity: Symbol?, ?path: String, ?expected: String?, **untyped) -> void
+    def initialize: (?String message, ?entity: Symbol?, ?path: String, ?expected: String?, **untyped) -> void
   end
   class IncompleteSnapshotError < Error
   end
@@ -58,15 +58,15 @@ module LibTmux
   end
   class CommandError < Error
     attr_reader result: CommandResult?
-    def initialize: (?String, ?result: CommandResult?, **untyped) -> void
+    def initialize: (?String message, ?result: CommandResult?, **untyped) -> void
   end
 
   class Endpoint
     attr_reader executable: String
     attr_reader socket_path: String
     def initialize: (?socket_path: String?, ?socket_name: String?, ?executable: String, ?socket_directory: String?, ?environment: untyped) -> void
-    def self.from_env: (?untyped, **untyped) -> Endpoint
-    def ==: (untyped) -> bool
+    def self.from_env: (?untyped env, **untyped) -> Endpoint
+    def ==: (untyped other) -> bool
     alias eql? ==
     def hash: () -> Integer
     def inspect: () -> String
@@ -93,7 +93,7 @@ module LibTmux
     attr_reader id: String
     attr_reader session_id: String?
     attr_reader index: Integer?
-    def ==: (untyped) -> bool
+    def ==: (untyped other) -> bool
     alias eql? ==
     def hash: () -> Integer
     def inspect: () -> String
@@ -114,7 +114,7 @@ module LibTmux
     attr_reader ref: EntityRef
     def id: () -> String
     def snapshot: (**untyped) -> CapturedRecord
-    def ==: (untyped) -> bool
+    def ==: (untyped other) -> bool
     alias eql? ==
     def hash: () -> Integer
     def kill: (?timeout: Numeric, ?cancel: untyped) -> CommandResult
@@ -134,17 +134,17 @@ module LibTmux
     def snapshot: (**untyped) -> WindowSnapshot
     def list_panes: (?timeout: Numeric, ?cancel: untyped) -> Array[Pane]
     def split: (direction: :horizontal | :vertical, ?command: Array[String]?, ?size: Integer | String | nil, ?cwd: String?, ?environment: Hash[String, String], ?focus: bool, ?timeout: Numeric, ?cancel: untyped) -> Pane
-    def select_layout: (String | Symbol, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def select_layout: (String | Symbol layout, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
   end
 
   class Pane < Entity
     def snapshot: (**untyped) -> PaneSnapshot
     def split: (direction: :horizontal | :vertical, ?command: Array[String]?, ?size: Integer | String | nil, ?cwd: String?, ?environment: Hash[String, String], ?focus: bool, ?timeout: Numeric, ?cancel: untyped) -> Pane
     def capture: (?start: Integer | String | nil, ?finish: Integer | String | nil, ?join: bool, ?escapes: bool, ?escape_bytes: bool, ?preserve_trailing: bool, ?trim_trailing: bool, ?alternate: bool, ?mode_screen: bool, ?pending: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def send_text: (String, ?enter: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def send_line: (String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def send_keys: (*String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
-    def wait_for_text: (String, ?interval: Numeric, ?timeout: Numeric, ?cancel: untyped) -> TextWait::Result
+    def send_text: (String text, ?enter: bool, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def send_line: (String text, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def send_keys: (*String keys, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def wait_for_text: (String text, ?interval: Numeric, ?timeout: Numeric, ?cancel: untyped) -> TextWait::Result
   end
 
   module TextWait
@@ -234,7 +234,7 @@ module LibTmux
     def tmux_version: () -> String
     def supports_control?: () -> bool
     def capabilities: (?timeout: Numeric, ?cancel: untyped) -> Capabilities
-    def run: (Array[String], ?input: String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+    def run: (Array[String] argv, ?input: String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
     def close: () -> nil
     def inspect: () -> String
     def diagnostics: () -> {admitted_requests: Integer, reserved_process_slots: Integer, control_connections: Integer, closed: bool, limits: {max_requests: Integer, max_controls: Integer, close_timeout: Numeric}}
@@ -244,9 +244,9 @@ module LibTmux
     def list_sessions: (?timeout: Numeric, ?cancel: untyped) -> Array[Session]
     def list_windows: (?timeout: Numeric, ?cancel: untyped) -> Array[Window]
     def list_panes: (?timeout: Numeric, ?cancel: untyped) -> Array[Pane]
-    def session: (EntityRef | Entity | CapturedRecord) -> Session
-    def window: (EntityRef | Entity | CapturedRecord) -> Window
-    def pane: (EntityRef | Entity | CapturedRecord) -> Pane
+    def session: (EntityRef | Entity | CapturedRecord ref) -> Session
+    def window: (EntityRef | Entity | CapturedRecord ref) -> Window
+    def pane: (EntityRef | Entity | CapturedRecord ref) -> Pane
     def snapshot: (?timeout: Numeric, ?cancel: untyped, ?clients: bool, ?max_bytes: Integer, ?max_rows: Integer, ?max_field_bytes: Integer) -> Snapshot
     def search_panes: (?where: untyped, ?pushdown: Symbol, **untyped) -> Selection[PaneSnapshot]
     def explain_panes: (?where: untyped, ?pushdown: Symbol) -> Hash[Symbol, untyped]
@@ -256,7 +256,7 @@ module LibTmux
 
   class Selection[Elem]
     include Enumerable[Elem]
-    def initialize: (Enumerable[Elem], ?entity: Symbol?, ?graph: untyped) -> void
+    def initialize: (Enumerable[Elem] records, ?entity: Symbol?, ?graph: untyped) -> void
     def each: () { (Elem) -> untyped } -> self
             | () -> Enumerator[Elem, self]
     def select: () { (Elem) -> untyped } -> Selection[Elem]
@@ -269,12 +269,12 @@ module LibTmux
     def size: () -> Integer
     alias length size
     def empty?: () -> bool
-    def where: (?untyped, **untyped) -> Selection[Elem]
-    def one: (?untyped, **untyped) -> Elem
+    def where: (?untyped criteria, **untyped) -> Selection[Elem]
+    def one: (?untyped criteria, **untyped) -> Elem
            | () { (Elem) -> boolish } -> Elem
-    def one_or_nil: (?untyped, **untyped) -> Elem?
+    def one_or_nil: (?untyped criteria, **untyped) -> Elem?
                   | () { (Elem) -> boolish } -> Elem?
-    def exists?: (?untyped, **untyped) -> bool
+    def exists?: (?untyped criteria, **untyped) -> bool
                | () { (Elem) -> boolish } -> bool
   end
 end

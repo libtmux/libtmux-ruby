@@ -9,6 +9,6 @@ module LibTmux
   end
 
   class Server
-    def run_group: (Array[Array[String]], ?input: String, ?timeout: Numeric, ?cancel: untyped) -> GroupResult
+    def run_group: (Array[Array[String]] commands, ?input: String, ?timeout: Numeric, ?cancel: untyped) -> GroupResult
   end
 end

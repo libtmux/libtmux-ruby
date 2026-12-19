@@ -8,9 +8,9 @@ module LibTmux
       def run: () -> nil
       def close: () -> nil
       def closed?: () -> bool
-      def send_response: (untyped) -> nil
-      def send_notification: (String, ?untyped, ?related_request_id: untyped, **untyped) -> bool
-      def send_request: (*untyped) -> bot
+      def send_response: (untyped message) -> nil
+      def send_notification: (String method, ?untyped params, ?related_request_id: untyped, **untyped) -> bool
+      def send_request: (*untyped arguments) -> bot
     end
   end
 end

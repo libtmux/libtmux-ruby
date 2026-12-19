@@ -4,9 +4,9 @@ module LibTmux
 
     def self.open: [T] (server: LibTmux::Server, ?parent: untyped, **untyped) { (Scope) -> T } -> T
 
-    def self.start_program: (Array[String], ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> LibTmux::Program
-                          | [T] (Array[String], ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) { (LibTmux::Program) -> T } -> T
-    def self.run_program: (Array[String], ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> LibTmux::Program::Result
+    def self.start_program: (Array[String] argv, ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> LibTmux::Program
+                          | [T] (Array[String] argv, ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) { (LibTmux::Program) -> T } -> T
+    def self.run_program: (Array[String] argv, ?parent: untyped, ?server: LibTmux::Server?, ?executable: String, ?cwd: String?, ?environment: Hash[String, String], ?width: Integer, ?height: Integer, ?history_lines: Integer, ?timeout: Numeric, ?cancel: untyped) -> LibTmux::Program::Result
 
     type scope_diagnostics = {
       transport: :async_process, closed: bool, admitted_requests: Integer,
@@ -27,7 +27,7 @@ module LibTmux
         ?stdout_limit: Integer, ?stderr_limit: Integer, ?input_limit: Integer, ?argv_limit: Integer,
         ?cleanup_timeout: Numeric, ?drain_timeout: Numeric) -> void
       attr_reader server: Server
-      def map: [Input, Output] (Enumerable[Input], ?concurrency: Integer, ?max_items: Integer,
+      def map: [Input, Output] (Enumerable[Input] values, ?concurrency: Integer, ?max_items: Integer,
         ?max_bytes: Integer, ?result_bytes: ^(Output) -> Integer) { (Input) -> Output } -> Array[Output]
       def close: () -> nil
       def closed?: () -> bool
@@ -36,8 +36,8 @@ module LibTmux
 
     class Server < LibTmux::Server
       private def self.new: (*untyped, **untyped) -> instance
-      def initialize: (Scope, LibTmux::Server) -> void
-      def run: (Array[String], ?input: String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
+      def initialize: (Scope scope, LibTmux::Server source) -> void
+      def run: (Array[String] argv, ?input: String, ?timeout: Numeric, ?cancel: untyped) -> CommandResult
       def close: () -> nil
       def diagnostics: () -> scope_diagnostics
       def open_control: [T] (session: EntityRef | Entity | CapturedRecord, ?reconnect: LibTmux::ControlConnection?, **Integer) { (ControlConnection) -> T } -> T
@@ -52,7 +52,7 @@ module LibTmux
       private def self.new: (*untyped, **untyped) -> instance
       def initialize: (scope: Scope, binding: untyped, session_id: String, ?reconnect: LibTmux::ControlConnection?, **Integer) -> void
       attr_reader events: ControlSubscription
-      def exchange: (String, ?timeout: Numeric, ?cancel: untyped) -> GuardedReply
+      def exchange: (String line, ?timeout: Numeric, ?cancel: untyped) -> GuardedReply
       def subscribe: (?pane_id: String?, ?mode: :reliable | :tail, ?max_bytes: Integer, ?max_events: Integer) -> ControlSubscription
       def close: (?timeout: Numeric) -> nil
       def closed?: () -> bool

@@ -3,9 +3,9 @@ module LibTmux
     private def self.new: (*untyped, **untyped) -> instance
     attr_reader capture_id: String
     def ref: () -> EntityRef
-    def raw: (Symbol) -> String?
+    def raw: (Symbol name) -> String?
     def to_h: () -> Hash[Symbol, untyped]
-    def ==: (untyped) -> bool
+    def ==: (untyped other) -> bool
     alias eql? ==
     def hash: () -> Integer
     def inspect: () -> String
@@ -20,7 +20,7 @@ module LibTmux
     attr_reader reads: Array[Hash[Symbol, untyped]]
     attr_reader server_info: Hash[Symbol, untyped]
     attr_reader coverage: Hash[Symbol, untyped]
-    def resolve: (EntityRef) -> CapturedRecord
+    def resolve: (EntityRef ref) -> CapturedRecord
     def inspect: () -> String
     def sessions: () -> Selection[SessionSnapshot]
     def windows: () -> Selection[WindowSnapshot]
@@ -60,7 +60,7 @@ module LibTmux
         attr_reader fields: Hash[Symbol, Field]
         attr_reader relations: Hash[Symbol, Relation]
       end
-      def self.entity: (Symbol) -> Schema
+      def self.entity: (Symbol kind) -> Schema
       def self.kinds: () -> Array[Symbol]
     end
     class Capture

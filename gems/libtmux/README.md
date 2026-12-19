@@ -182,7 +182,12 @@ missing: nil
 matches. `one_or_nil` returns `nil` for no match and still rejects duplicates.
 
 A selection keeps the membership it captured, so call `server.snapshot` again
-to read later changes. The [field catalog](../../docs/reference/fields.md)
+to read later changes.
+
+Each [`Entity#snapshot`][pane-snapshot] reads the server graph. Reuse one
+[`server.snapshot`][server-snapshot] (4 launches on a four-pane server, 0 per
+filter) instead of `list_panes.map { |p| p.snapshot }` (17 launches). The
+[field catalog](../../docs/reference/fields.md)
 lists every query field and wire name.
 
 ### [`Server#search_panes`][server-search_panes]: the matching panes in one call
@@ -991,6 +996,7 @@ MIT. See [LICENSE](LICENSE).
 [pane-send_keys]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_keys/
 [pane-send_text]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_text/
 [pane-split]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-split/
+[pane-snapshot]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-snapshot/
 [selection-one]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-one/
 [selection-one_or_nil]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-one_or_nil/
 [selection-select]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-select/

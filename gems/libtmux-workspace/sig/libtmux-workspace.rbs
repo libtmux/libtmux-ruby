@@ -6,14 +6,14 @@ module LibTmux
     CONFIG_VERSION: Integer
 
     class ConfigError < LibTmux::Error
-      def initialize: (?String, ?path: String, ?expected: String?) -> void
+      def initialize: (?String message, ?path: String, ?expected: String?) -> void
     end
     class ConflictError < LibTmux::Error
     end
     class ApplyError < LibTmux::Error
       attr_reader result: ApplyResult
       attr_reader failure_class: String
-      def initialize: (ApplyResult, Exception) -> void
+      def initialize: (ApplyResult result, Exception failure) -> void
     end
 
     class ApplyResult
@@ -43,11 +43,11 @@ module LibTmux
     class CLI
       private def self.new: (*untyped, **untyped) -> instance
       def run: () -> Integer
-      def self.run: (Array[String], ?out: untyped, ?err: untyped, ?directory: String, ?environment: untyped) -> Integer
+      def self.run: (Array[String] arguments, ?out: untyped, ?err: untyped, ?directory: String, ?environment: untyped) -> Integer
     end
 
-    def self.load: (String, ?format: :yaml | :json | nil, ?expand_environment: bool, ?environment: Hash[String, String], **Integer) -> Workspace
-    def self.parse: (String, format: :yaml | :json, base_directory: String, ?expand_environment: bool, ?environment: Hash[String, String], **Integer) -> Workspace
+    def self.load: (String path, ?format: :yaml | :json | nil, ?expand_environment: bool, ?environment: Hash[String, String], **Integer) -> Workspace
+    def self.parse: (String bytes, format: :yaml | :json, base_directory: String, ?expand_environment: bool, ?environment: Hash[String, String], **Integer) -> Workspace
     def to_h: () -> Hash[String, untyped]
     def plan: (?snapshot: LibTmux::Snapshot?) -> Plan
     def inspect: () -> String
@@ -70,7 +70,7 @@ module LibTmux
       attr_reader mode: :offline_create | :captured_create
       attr_reader preconditions: Hash[String, String?]
       attr_reader steps: Array[Step]
-      def initialize: (Workspace, ?snapshot: LibTmux::Snapshot?) -> void
+      def initialize: (Workspace workspace, ?snapshot: LibTmux::Snapshot?) -> void
       def to_h: () -> Hash[String, untyped]
       def apply: (server: LibTmux::Server, ?timeout: Numeric, ?cancel: untyped, ?compensate: bool) -> ApplyResult
       def inspect: () -> String

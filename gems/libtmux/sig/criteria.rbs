@@ -4,33 +4,33 @@ module LibTmux
     PROFILE: String
     VERSION: Integer
     attr_reader entity: Symbol
-    def self.build: (Symbol, ?untyped, **untyped) -> FilterExpr
-    def self.from_json: (String) -> FilterExpr
+    def self.build: (Symbol entity, ?untyped criteria, **untyped) -> FilterExpr
+    def self.from_json: (String input) -> FilterExpr
     def self.json_schema: () -> Hash[String, untyped]
-    def and: (FilterExpr) -> FilterExpr
-    def or: (FilterExpr) -> FilterExpr
+    def and: (FilterExpr other) -> FilterExpr
+    def or: (FilterExpr other) -> FilterExpr
     def not: () -> FilterExpr
-    def call: (untyped) -> bool
+    def call: (untyped record) -> bool
     alias === call
     def to_proc: () -> ^(untyped) -> bool
     def to_h: () -> Hash[String, untyped]
-    def to_json: (*untyped) -> String
+    def to_json: (*untyped arguments) -> String
     def inspect: () -> String
   end
 
   module SessionWhere
-    def self.build: (?untyped, **untyped) -> FilterExpr
+    def self.build: (?untyped criteria, **untyped) -> FilterExpr
   end
   module WindowWhere
-    def self.build: (?untyped, **untyped) -> FilterExpr
+    def self.build: (?untyped criteria, **untyped) -> FilterExpr
   end
   module PaneWhere
-    def self.build: (?untyped, **untyped) -> FilterExpr
+    def self.build: (?untyped criteria, **untyped) -> FilterExpr
   end
   module WindowLinkWhere
-    def self.build: (?untyped, **untyped) -> FilterExpr
+    def self.build: (?untyped criteria, **untyped) -> FilterExpr
   end
   module ClientWhere
-    def self.build: (?untyped, **untyped) -> FilterExpr
+    def self.build: (?untyped criteria, **untyped) -> FilterExpr
   end
 end

@@ -16,6 +16,10 @@ module LibTmux
     # Wait for literal text on the visible screen, including wrapped lines.
     # The first read happens immediately. Each read runs the pane's native
     # after-capture-pane hook. Use a distinct reply to avoid matching input echo.
+    # @param text [String] nonempty literal text to match on the screen
+    # @param interval [Numeric] positive finite pause between polls (default 0.1)
+    # @param timeout [Numeric] deadline in seconds (default 5.0)
+    # @param cancel [Cancellation, nil] optional cancellation token (default nil)
     # @raise [PaneDied] if the pane or server ends first
     # @raise [DeadlineExceeded] if timeout elapses
     # @raise [Cancelled] if the cancellation token is signaled
