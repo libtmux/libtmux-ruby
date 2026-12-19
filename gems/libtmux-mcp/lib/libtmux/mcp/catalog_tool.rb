@@ -43,7 +43,7 @@ module LibTmux
           field = pointer.split("/", 3)[1]
           return fallback unless fields.include?(field)
 
-          declared_path = issue.fetch("schema_pointer").scan(%r{/properties(/[^/]+)}).flatten.join
+          declared_path = issue.fetch("schema_pointer").scan(%r{/properties(/[^/]+)}).join
           return "/#{field} must match the advertised schema." unless pointer == declared_path
 
           schema = issue.fetch("schema")

@@ -11,6 +11,9 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Migrate `Thread.handle_interrupt` to `LibTmux::Internal::InterruptGuard` and
+  conform to StandardRB. (#226)
+
 ## 0.1.4.alpha.5 (2026-12-18)
 
 - Use `LibTmux::cancel_token`, `_OutputStream`, and `_Environment` in RBS

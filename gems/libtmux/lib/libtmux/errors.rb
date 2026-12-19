@@ -29,10 +29,11 @@ module LibTmux
 
   class InvalidFilterError < Error
     def initialize(message = "invalid filter", entity: nil, path: "$", expected: nil, **details)
-      super("#{message} at #{path}#{expected ? "; expected #{expected}" : ""}",
+      super("#{message} at #{path}#{"; expected #{expected}" if expected}",
         entity: entity, path: path, expected: expected, **details)
     end
   end
+
   class IncompleteSnapshotError < Error; end
   class InconsistentSnapshotError < Error; end
   class NoMatchError < Error; end
@@ -67,7 +68,7 @@ module LibTmux
 
     def initialize(message = "tmux command failed", result: nil, **details)
       @result = result
-      super(message, **{delivery: result&.delivery || :not_sent, pid: result&.pid}.merge(details))
+      super(message, delivery: result&.delivery || :not_sent, pid: result&.pid, **details)
     end
   end
 end

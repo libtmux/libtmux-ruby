@@ -10,14 +10,15 @@ module LibTmux
     PROFILE = "libtmux-ruby.workspace"
     CONFIG_VERSION = 1
     LIMITS = {max_bytes: 1 << 20, max_depth: 32, max_nodes: 10_000,
-      max_string_bytes: 1 << 16, max_windows: 128, max_panes: 1024}.freeze
+              max_string_bytes: 1 << 16, max_windows: 128, max_panes: 1024}.freeze
     private_constant :LIMITS
 
     class ConfigError < LibTmux::Error
       def initialize(message = "invalid workspace configuration", path: "$", expected: nil)
-        super("#{message} at #{path}#{expected ? "; expected #{expected}" : ''}", path: path, expected: expected, phase: :workspace)
+        super("#{message} at #{path}#{"; expected #{expected}" if expected}", path: path, expected: expected, phase: :workspace)
       end
     end
+
     class ConflictError < LibTmux::Error; end
 
     def self.load(path, format: nil, **options)
@@ -72,7 +73,7 @@ module LibTmux
     end
 
     def inspect
-      "#<#{self.class} profile=#{PROFILE} version=#{CONFIG_VERSION} windows=#{@config.fetch('windows').length}>"
+      "#<#{self.class} profile=#{PROFILE} version=#{CONFIG_VERSION} windows=#{@config.fetch("windows").length}>"
     end
   end
 end

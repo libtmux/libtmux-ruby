@@ -15,7 +15,7 @@ module LibTmux
       # escaping. Decode that transport layer before using original byte lengths.
       def unquote(value)
         escapes = {"a" => "\a", "b" => "\b", "t" => "\t", "n" => "\n", "v" => "\v",
-          "f" => "\f", "r" => "\r", "s" => " ", "E" => "\e"}
+                   "f" => "\f", "r" => "\r", "s" => " ", "E" => "\e"}
         value.b.gsub(/\\([0-7]{3}|.)/nm) do
           escaped = Regexp.last_match(1)
           if escaped.match?(/\A[0-7]{3}\z/)
@@ -58,7 +58,7 @@ module LibTmux
               offset += 1
               break
             end
-            unless byte && byte.between?(48, 57) && digits < 9
+            unless byte&.between?(48, 57) && digits < 9
               protocol_error("invalid metadata length prefix")
             end
             length = length * 10 + byte - 48

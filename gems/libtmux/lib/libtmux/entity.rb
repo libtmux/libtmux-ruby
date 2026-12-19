@@ -46,7 +46,7 @@ module LibTmux
       other.is_a?(EntityRef) && [binding_key, kind, id, session_id, index] ==
         [other.binding_key, other.kind, other.id, other.session_id, other.index]
     end
-    alias eql? ==
+    alias_method :eql?, :==
 
     def hash
       [binding_key, kind, id, session_id, index].hash
@@ -83,14 +83,14 @@ module LibTmux
     def ==(other)
       other.is_a?(Entity) && ref == other.ref
     end
-    alias eql? ==
+    alias_method :eql?, :==
 
     def hash
       ref.hash
     end
 
     def kill(timeout: 5.0, cancel: nil)
-      server.__send__(:execute_typed, ["kill-#{ref.kind}", "-t", target], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_typed(server, ["kill-#{ref.kind}", "-t", target], timeout: timeout, cancel: cancel)
     end
 
     def inspect
@@ -100,7 +100,7 @@ module LibTmux
     private
 
     def target
-      server.__send__(:target, ref, ref.kind)
+      Internal::ServerOps.target(server, ref, ref.kind)
     end
   end
 
@@ -163,16 +163,16 @@ module LibTmux
   # - Expand a format: {Entity#display}
   class Session < Entity
     def new_window(name: nil, command: nil, index: nil, cwd: nil, environment: {}, focus: false, receipt: false, timeout: 5.0, cancel: nil)
-      server.__send__(:create_window, ref, name: name, command: command, index: index,
+      Internal::ServerOps.create_window(server, ref, name: name, command: command, index: index,
         cwd: cwd, environment: environment, focus: focus, receipt: receipt, timeout: timeout, cancel: cancel)
     end
 
     def list_windows(timeout: 5.0, cancel: nil)
-      server.__send__(:list_entities, :window, ["-t", target], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.list_entities(server, :window, ["-t", target], timeout: timeout, cancel: cancel)
     end
 
     def list_panes(timeout: 5.0, cancel: nil)
-      server.__send__(:list_entities, :pane, ["-s", "-t", target], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.list_entities(server, :pane, ["-s", "-t", target], timeout: timeout, cancel: cancel)
     end
   end
 
@@ -233,11 +233,11 @@ module LibTmux
     private_constant :LAYOUTS, :MIRRORED_LAYOUTS
 
     def list_panes(timeout: 5.0, cancel: nil)
-      server.__send__(:list_entities, :pane, ["-t", target], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.list_entities(server, :pane, ["-t", target], timeout: timeout, cancel: cancel)
     end
 
     def split(direction:, command: nil, size: nil, cwd: nil, environment: {}, focus: false, timeout: 5.0, cancel: nil)
-      server.__send__(:split_window, ref, direction: direction, command: command, size: size,
+      Internal::ServerOps.split_window(server, ref, direction: direction, command: command, size: size,
         cwd: cwd, environment: environment, focus: focus, timeout: timeout, cancel: cancel)
     end
 
@@ -246,13 +246,13 @@ module LibTmux
         raise ArgumentError, "layout must be a String or Symbol"
       end
       value = layout.is_a?(Symbol) ? layout.to_s.tr("_", "-") : layout
-      budget = server.__send__(:operation_budget, timeout, cancel)
+      budget = Internal::ServerOps.server_budget(server, timeout, cancel)
       # Older tmux can access an invalid pointer for a malformed layout header.
       # tmux 3.8 and later report and accept saved layouts as JSON.
       saved = /\A[0-9a-fA-F]{4},/.match?(value)
       if !saved && value.start_with?("{")
         json = Internal::Capabilities.capability("layout-json")
-        release = server.__send__(:tmux_release)
+        release = Internal::ServerOps.tmux_release(server)
         unless json.available?(release)
           raise UnsupportedFeatureError.new("JSON layouts require tmux #{json.since} or newer " \
             "(connected version #{release.text})", phase: :admission, delivery: :not_sent)
@@ -264,7 +264,7 @@ module LibTmux
         raise ArgumentError, "layout must be a native name or a saved layout" if value.empty? || choices.empty?
 
         if choices.any? { |name| MIRRORED_LAYOUTS.include?(name) }
-          release = server.__send__(:tmux_release)
+          release = Internal::ServerOps.tmux_release(server)
           mirrored = Internal::Capabilities.capability("layout-mirrored-main")
           unless mirrored.available?(release)
             choices &= LAYOUTS
@@ -278,7 +278,7 @@ module LibTmux
 
         value = choices.first
       end
-      server.__send__(:execute_typed, ["select-layout", "-t", target, "--", value], **budget.options)
+      Internal::ServerOps.execute_typed(server, ["select-layout", "-t", target, "--", value], **budget.options)
     end
   end
 
@@ -349,13 +349,13 @@ module LibTmux
   # - Expand a format: {Entity#display}
   class Pane < Entity
     def split(direction:, command: nil, size: nil, cwd: nil, environment: {}, focus: false, timeout: 5.0, cancel: nil)
-      server.__send__(:split_window, ref, direction: direction, command: command, size: size,
+      Internal::ServerOps.split_window(server, ref, direction: direction, command: command, size: size,
         cwd: cwd, environment: environment, focus: focus, timeout: timeout, cancel: cancel)
     end
 
     def capture(start: nil, finish: nil, join: false, escapes: false, escape_bytes: false, preserve_trailing: false,
       trim_trailing: false, alternate: false, mode_screen: false, pending: false, timeout: 5.0, cancel: nil)
-      budget = server.__send__(:operation_budget, timeout, cancel)
+      budget = Internal::ServerOps.server_budget(server, timeout, cancel)
       if [alternate, mode_screen, pending].count { |value| value } > 1
         raise ArgumentError, "alternate, mode_screen and pending captures are mutually exclusive"
       end
@@ -369,12 +369,12 @@ module LibTmux
       {"T" => trim_trailing, "M" => mode_screen}.each do |flag, enabled|
         next unless enabled
 
-        server.__send__(:require_command_flag, "capture-pane", flag, budget: budget)
+        Internal::ServerOps.require_command_flag(server, "capture-pane", flag, budget: budget)
         arguments << "-#{flag}"
       end
       {"-J" => join, "-e" => escapes, "-C" => escape_bytes, "-N" => preserve_trailing,
-        "-a" => alternate, "-P" => pending}.each { |flag, enabled| arguments << flag if enabled }
-      server.__send__(:execute_typed, arguments, **budget.options)
+       "-a" => alternate, "-P" => pending}.each { |flag, enabled| arguments << flag if enabled }
+      Internal::ServerOps.execute_typed(server, arguments, **budget.options)
     end
 
     def send_text(text, enter: false, timeout: 5.0, cancel: nil)
@@ -386,10 +386,10 @@ module LibTmux
       if enter
         group = server.run_group([arguments, ["send-keys", "-t", pane_id, "--", "Enter"]],
           timeout: timeout, cancel: cancel)
-        return server.__send__(:check_command_result, "send-keys", group.result)
+        return Internal::ServerOps.check_command_result("send-keys", group.result)
       end
 
-      server.__send__(:execute_typed, arguments, timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_typed(server, arguments, timeout: timeout, cancel: cancel)
     end
 
     def send_line(text, timeout: 5.0, cancel: nil)
@@ -399,7 +399,7 @@ module LibTmux
     def send_keys(*keys, timeout: 5.0, cancel: nil)
       raise ArgumentError, "provide at least one key name" if keys.empty?
 
-      server.__send__(:execute_typed, ["send-keys", "-t", target, "--", *keys], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_typed(server, ["send-keys", "-t", target, "--", *keys], timeout: timeout, cancel: cancel)
     end
   end
 
@@ -409,41 +409,41 @@ module LibTmux
     end
 
     def window
-      server.__send__(:build_entity, :window, id)
+      Internal::ServerOps.build_entity(server, :window, id)
     end
 
     def session
-      server.__send__(:build_entity, :session, ref.session_id)
+      Internal::ServerOps.build_entity(server, :session, ref.session_id)
     end
 
     def select(timeout: 5.0, cancel: nil)
-      server.__send__(:execute_link, [ref], "select-window", ["-t", context], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_link(server, [ref], "select-window", ["-t", context], timeout: timeout, cancel: cancel)
     end
 
     def unlink(force: false, timeout: 5.0, cancel: nil)
-      server.__send__(:execute_link, [ref], "unlink-window", [*(force ? ["-k"] : []), "-t", context], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_link(server, [ref], "unlink-window", [*(force ? ["-k"] : []), "-t", context], timeout: timeout, cancel: cancel)
     end
 
     def kill(timeout: 5.0, cancel: nil)
-      server.__send__(:execute_link, [ref], "kill-window", ["-t", context], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_link(server, [ref], "kill-window", ["-t", context], timeout: timeout, cancel: cancel)
     end
 
     def move(session:, index:, timeout: 5.0, cancel: nil)
       raise ArgumentError, "index must be a nonnegative Integer" unless index.is_a?(Integer) && index >= 0
 
-      destination = server.__send__(:target, session, :session)
-      server.__send__(:execute_link, [ref], "move-window", ["-d", "-s", context, "-t", "#{destination}:#{index}"], timeout: timeout, cancel: cancel)
+      destination = Internal::ServerOps.target(server, session, :session)
+      Internal::ServerOps.execute_link(server, [ref], "move-window", ["-d", "-s", context, "-t", "#{destination}:#{index}"], timeout: timeout, cancel: cancel)
     end
 
     def swap(other, timeout: 5.0, cancel: nil)
       other_ref = server.__send__(:coerce_ref, other, :window_link)
-      server.__send__(:target, other_ref, :window_link)
-      server.__send__(:execute_link, [ref, other_ref], "swap-window",
+      Internal::ServerOps.target(server, other_ref, :window_link)
+      Internal::ServerOps.execute_link(server, [ref, other_ref], "swap-window",
         ["-d", "-s", context, "-t", "#{other_ref.session_id}:#{other_ref.index}"], timeout: timeout, cancel: cancel)
     end
 
     def display(format, timeout: 5.0, cancel: nil)
-      server.__send__(:execute_link, [ref], "display-message", ["-p", "-t", context, "--", format], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_link(server, [ref], "display-message", ["-p", "-t", context, "--", format], timeout: timeout, cancel: cancel)
     end
 
     def options

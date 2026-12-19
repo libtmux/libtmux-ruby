@@ -79,7 +79,7 @@ module LibTmux
       args = [command, *scope_flags]
       args << "-A" if inherited
       args.concat(["--", option_name(name)]) if name
-      result = @server.__send__(:execute_typed, args, timeout: timeout, cancel: cancel)
+      result = Internal::ServerOps.execute_typed(@server, args, timeout: timeout, cancel: cancel)
       user_keys = {}
       result.stdout.lines.map do |line|
         user_option = !hooks && line.start_with?("@")
@@ -91,7 +91,7 @@ module LibTmux
           key, value = match.captures
           index = nil
           # Only named reads print inherited user options and append '*'.
-          parent = inherited && name ? key == "#{name.b}*" : false
+          parent = (inherited && name) ? key == "#{name.b}*" : false
           key = name.b if parent
           if user_keys[key]
             raise ProtocolError.new("duplicate user option record", phase: :decode, delivery: :observed)
@@ -109,7 +109,7 @@ module LibTmux
 
     def get(name, index: nil, inherited: true, timeout: 5.0, cancel: nil, &block)
       raise ArgumentError, "get does not accept a block" if block
-      unless index.nil? || (index.is_a?(Integer) && index >= 0)
+      if !(index.nil? || (index.is_a?(Integer) && index >= 0))
         raise ArgumentError, "index must be a nonnegative Integer"
       end
       # tmux prints a nonexistent requested index as an empty string. Acquire
@@ -176,7 +176,7 @@ module LibTmux
     def unset(name, index: nil, timeout: 5.0, cancel: nil, &block)
       raise ArgumentError, "unset does not accept a block" if block
       command = is_a?(Hooks) ? "set-hook" : "set-option"
-      @server.__send__(:execute_typed, [command, *scope_flags, "-u", "--", option_name(indexed_name(name, index))], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_typed(@server, [command, *scope_flags, "-u", "--", option_name(indexed_name(name, index))], timeout: timeout, cancel: cancel)
     end
 
     private
@@ -184,7 +184,7 @@ module LibTmux
     def scope_flags
       if @ref
         flags = {session: [], window: ["-w"], pane: ["-p"]}.fetch(@ref.kind)
-        [*flags, "-t", @server.__send__(:target, @ref, @ref.kind)]
+        [*flags, "-t", Internal::ServerOps.target(@server, @ref, @ref.kind)]
       else
         {server: ["-s"], session: ["-g"], window: ["-g", "-w"]}.fetch(@scope) do
           raise ArgumentError, "scope must be :server, :session or :window"
@@ -210,7 +210,7 @@ module LibTmux
     def mutate(command, name, value, index:, append:, timeout:, cancel:)
       args = [command, *scope_flags]
       args << "-a" if append
-      @server.__send__(:execute_typed, [*args, "--", option_name(indexed_name(name, index)), value], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_typed(@server, [*args, "--", option_name(indexed_name(name, index)), value], timeout: timeout, cancel: cancel)
     end
 
     # show-options uses args_escape (VIS_OCTAL|VIS_CSTYLE), not shell escaping.
@@ -262,7 +262,7 @@ module LibTmux
 
     def run(name, timeout: 5.0, cancel: nil, &block)
       raise ArgumentError, "run does not accept a block" if block
-      @server.__send__(:execute_typed, ["set-hook", *scope_flags, "-R", "--", option_name(name)], timeout: timeout, cancel: cancel)
+      Internal::ServerOps.execute_typed(@server, ["set-hook", *scope_flags, "-R", "--", option_name(name)], timeout: timeout, cancel: cancel)
     end
   end
 end

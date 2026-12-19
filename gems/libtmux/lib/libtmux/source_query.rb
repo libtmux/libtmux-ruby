@@ -12,7 +12,7 @@ module LibTmux
       MAX_FILTER_BYTES = 4096
       MAX_COMPILE_DEPTH = 16
       NUMERIC_OPS = {lt: "e|<", lte: "e|<=", gt: "e|>", gte: "e|>="}.freeze
-      UNSAFE_LITERAL = /[{\}\r\n\0]/
+      UNSAFE_LITERAL = /[{}\r\n\0]/
       private_constant :COLLECTIONS, :DIALECT, :MAX_FILTER_BYTES, :MAX_COMPILE_DEPTH, :NUMERIC_OPS, :UNSAFE_LITERAL
 
       def initialize(entity, where:, pushdown: :auto)
@@ -28,7 +28,7 @@ module LibTmux
         residual = @residual_expr&.to_h
         executable = pushdown != :required || (!@pushed_filter.nil? && @residual_expr.nil?)
         @explanation = freeze_tree({entity: entity, requested_pushdown: pushdown,
-          capture: :full_graph, capture_requirements: %i[session window window_link pane] + (entity == :client ? [:client] : []),
+          capture: :full_graph, capture_requirements: %i[session window window_link pane] + ((entity == :client) ? [:client] : []),
           pushed: pushed, residual: residual, executable: executable,
           rejected_optimization_reasons: reasons})
         freeze
@@ -171,7 +171,7 @@ module LibTmux
           compile_equals(field, fmt, value)
         when :not
           inner_pushed, inner_residual = compile_scalar(field, value, depth + 1)
-          inner_pushed && inner_residual.nil? ? "\#{==:#{inner_pushed},0}" : nil
+          (inner_pushed && inner_residual.nil?) ? "\#{==:#{inner_pushed},0}" : nil
         when :in
           compile_in(field, fmt, value)
         when :lt, :lte, :gt, :gte
@@ -179,8 +179,6 @@ module LibTmux
 
           comparison = "\#{#{NUMERIC_OPS.fetch(op)}:#{fmt},#{value}}"
           field.empty_is_null ? "\#{&&:\#{!=:#{fmt},},#{comparison}}" : comparison
-        else
-          nil
         end
       end
 

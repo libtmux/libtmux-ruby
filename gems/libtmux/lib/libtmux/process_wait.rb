@@ -48,7 +48,7 @@ module LibTmux
 
         Fiddle::Pointer.malloc(@information_size, Fiddle::RUBY_FREE) do |information|
           loop do
-            return if @waitid.call(P_PID, pid, information, @options).zero?
+            break if @waitid.call(P_PID, pid, information, @options).zero?
 
             error = Fiddle.last_error
             next if error == Errno::EINTR::Errno
@@ -61,11 +61,14 @@ module LibTmux
       private
 
       def verify_available
+        available = false
         Fiddle::Pointer.malloc(@information_size, Fiddle::RUBY_FREE) do |information|
           # A process cannot be its own child. Probe flags before owning a client.
           status = @waitid.call(P_PID, Process.pid, information, @options | WNOHANG)
-          return if status == -1 && Fiddle.last_error == Errno::ECHILD::Errno
+          available = status == -1 && Fiddle.last_error == Errno::ECHILD::Errno
         end
+        return if available
+
         raise UnsupportedFeatureError.new("native non-reaping process observation is unavailable", phase: :admission)
       end
     end

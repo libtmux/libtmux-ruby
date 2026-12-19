@@ -44,13 +44,12 @@ module LibTmux
         when "validate"
           emit({"valid" => true, "profile" => PROFILE, "version" => CONFIG_VERSION}, "Workspace configuration is valid.")
         when "plan"
-          if @options[:live]
-            plan = with_server { |server| workspace.plan(snapshot: server.snapshot(timeout: @options.fetch(:timeout))) }
-            emit(plan.to_h, human_plan(plan))
+          plan = if @options[:live]
+            with_server { |server| workspace.plan(snapshot: server.snapshot(timeout: @options.fetch(:timeout))) }
           else
-            plan = workspace.plan
-            emit(plan.to_h, human_plan(plan))
+            workspace.plan
           end
+          emit(plan.to_h, human_plan(plan))
         when "load"
           with_server do |server|
             @result = workspace.plan.apply(server: server, timeout: @options.fetch(:timeout), compensate: @options.fetch(:compensate))
@@ -74,7 +73,11 @@ module LibTmux
       rescue Workspace::ApplyError => error
         @result = error.result
         interrupted = ["Interrupt", "LibTmux::Cancelled"].include?(error.failure_class)
-        status = interrupted ? 130 : (@result.uncertain? || !@result.effects.empty? ? 3 : 1)
+        status = if interrupted
+          130
+        else
+          ((@result.uncertain? || !@result.effects.empty?) ? 3 : 1)
+        end
         report(error, kind: interrupted ? "interrupted" : "application", status: status)
       rescue OptionParser::ParseError, ArgumentError, KeyError
         report(nil, kind: "arguments", status: @result ? 3 : 2)
@@ -247,7 +250,7 @@ module LibTmux
         elsif error.is_a?(Workspace::ConfigError) || error.is_a?(Workspace::ApplyError) || pre_dispatch_refusal?(error)
           error.message
         else
-          "Workspace #{kind} failed#{error ? " (#{error.class})" : ''}."
+          "Workspace #{kind} failed#{" (#{error.class})" if error}."
         end
         value = {"error" => {"kind" => kind, "message" => message, "exit_status" => status}}
         if error.is_a?(LibTmux::Error)

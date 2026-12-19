@@ -68,7 +68,7 @@ module LibTmux
       state = /^unknown command: #{Regexp.escape(marker)}(%\d+)?,([01])?\n/n.match(stderr)
       if state
         # The parse error in stderr carries state independently of screen bytes.
-        unless result.stdout.end_with?("\n") && (state[1] != pane_id || state[2])
+        if !(result.stdout.end_with?("\n") && (state[1] != pane_id || state[2]))
           raise ProtocolError.new("tmux did not return a complete pane capture", phase: :read, delivery: :observed)
         end
 

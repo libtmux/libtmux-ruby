@@ -72,7 +72,7 @@ module LibTmux
     # A fresh JSON-compatible projection; its containers do not own the report.
     def to_h
       {"server_identity" => {"generation" => binding_key, "pid" => pid,
-        "start_time" => start_time, "tmux_version" => version},
+                             "start_time" => start_time, "tmux_version" => version},
        "features" => features.map(&:to_h), "workarounds" => workarounds.map(&:to_h)}
     end
 
@@ -111,7 +111,7 @@ module LibTmux
       Capability = Data.define(:id, :name, :summary, :since, :handling, :error, :apis, :commands, :except) do
         def initialize(id:, name:, summary:, since:, handling:, apis:, commands:, error: nil, except: [])
           super(id: id, name: name, summary: summary, since: since, handling: handling, error: error,
-            apis: apis.freeze, commands: commands.freeze, except: except.freeze)
+                apis: apis.freeze, commands: commands.freeze, except: except.freeze)
         end
 
         # True when +release+ (an Internal::TmuxVersion::Release) offers it.
@@ -134,7 +134,7 @@ module LibTmux
       Workaround = Data.define(:id, :name, :summary, :releases, :handling, :apis, :commands) do
         def initialize(id:, name:, summary:, releases:, handling:, apis:, commands:)
           super(id: id, name: name, summary: summary, releases: releases.freeze, handling: handling,
-            apis: apis.freeze, commands: commands.freeze)
+                apis: apis.freeze, commands: commands.freeze)
         end
 
         # True when +release+ is one of the affected releases.
@@ -212,9 +212,9 @@ module LibTmux
           handling: :refuse,
           summary: "tmux 3.7 rejects ':' and '.' in session and window names; the library refuses them before dispatch, typed or raw.",
           apis: ["LibTmux::Server#new_session", "LibTmux::Async::Server#new_session", "LibTmux::Session#new_window", "LibTmux::Session#rename",
-                 "LibTmux::Window#rename", *RUN_CHANNELS],
+            "LibTmux::Window#rename", *RUN_CHANNELS],
           commands: [Command.new(command: "new-session", flags: ["-s"]), Command.new(command: "new-window", flags: ["-n"]),
-                     Command.new(command: "rename-session"), Command.new(command: "rename-window")])
+            Command.new(command: "rename-session"), Command.new(command: "rename-window")])
       ].freeze
 
       module_function

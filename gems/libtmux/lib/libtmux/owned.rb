@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "libtmux/interrupt_guard"
 require "fcntl"
 require "libtmux/server"
 require "libtmux/child"
@@ -33,7 +34,7 @@ module LibTmux
           raise ArgumentError, "config must be a nonempty filename without NUL"
         end
         config = config ? File.expand_path(config) : File::NULL
-        raise ArgumentError, "config must be a readable regular file" unless File.file?(config) && File.readable?(config) || config == File::NULL
+        raise ArgumentError, "config must be a readable regular file" if !(File.file?(config) && File.readable?(config) || config == File::NULL)
 
         @owner_pid = Process.pid
         @mutex = Mutex.new
@@ -41,41 +42,39 @@ module LibTmux
         failure = nil
         deadline = clock + timeout
         begin
-          Thread.handle_interrupt(Exception => :never) do
+          Internal::InterruptGuard.defer do
+            check_cancel(cancel)
+            @directory = Dir.mktmpdir("libtmux-ruby-server-")
+            @endpoint = Endpoint.new(socket_path: File.join(@directory, "socket"), executable: executable)
+            if @endpoint.socket_path.bytesize > 103
+              raise UnsupportedFeatureError.new("owned Unix socket path exceeds the platform limit", phase: :startup)
+            end
+            Internal::TmuxVersion.executable(@endpoint.executable) do |argv|
+              ProcessExecutor.new.run(argv, timeout: deadline - clock, cancel: cancel)
+            end
+            @readiness = SocketReadiness.new(@directory)
+            @child = OwnedChild.new
+            pid = nil
             begin
               check_cancel(cancel)
-              @directory = Dir.mktmpdir("libtmux-ruby-server-")
-              @endpoint = Endpoint.new(socket_path: File.join(@directory, "socket"), executable: executable)
-              if @endpoint.socket_path.bytesize > 103
-                raise UnsupportedFeatureError.new("owned Unix socket path exceeds the platform limit", phase: :startup)
-              end
-              Internal::TmuxVersion.executable(@endpoint.executable) do |argv|
-                ProcessExecutor.new.run(argv, timeout: deadline - clock, cancel: cancel)
-              end
-              @readiness = SocketReadiness.new(@directory)
-              @child = OwnedChild.new
-              pid = nil
-              begin
-                check_cancel(cancel)
-                check_deadline(deadline)
-                pid = Process.spawn({"TMUX" => nil, "TMUX_PANE" => nil},
-                  @endpoint.executable, "-u", "-D", *@readiness.arguments, "-S", @endpoint.socket_path, "-f", config,
-                  in: File::NULL, out: File::NULL, err: File::NULL, close_others: true, **@readiness.spawn_options)
-              rescue SystemCallError, IOError => error
-                raise TransportError.new("owned daemon could not start (#{error.class})", phase: :spawn), cause: nil
-              ensure
-                @child.spawned(pid)
-              end
-              Thread.handle_interrupt(Exception => :immediate) { await_ready(deadline, cancel) }
-              @readiness.close
-              @readiness.remove_files(@child.pid)
-            rescue Exception => error
-              failure = error
-              begin
-                close
-              rescue Exception => cleanup
-                attach_cleanup(failure, cleanup)
-              end
+              check_deadline(deadline)
+              pid = Process.spawn({"TMUX" => nil, "TMUX_PANE" => nil},
+                @endpoint.executable, "-u", "-D", *@readiness.arguments, "-S", @endpoint.socket_path, "-f", config,
+                in: File::NULL, out: File::NULL, err: File::NULL, close_others: true, **@readiness.spawn_options)
+            rescue SystemCallError, IOError => error
+              raise TransportError.new("owned daemon could not start (#{error.class})", phase: :spawn), cause: nil
+            ensure
+              @child.spawned(pid)
+            end
+            Internal::InterruptGuard.allow { await_ready(deadline, cancel) }
+            @readiness.close
+            @readiness.remove_files(@child.pid)
+          rescue Exception => error
+            failure = error
+            begin
+              close
+            rescue Exception => cleanup
+              attach_cleanup(failure, cleanup)
             end
           end
         rescue Exception => deferred
@@ -83,7 +82,7 @@ module LibTmux
         end
         if failure
           begin
-            Thread.handle_interrupt(Exception => :never) { close }
+            Internal::InterruptGuard.defer { close }
           rescue Exception => cleanup
             attach_cleanup(failure, cleanup)
           end
@@ -97,7 +96,7 @@ module LibTmux
           @readiness&.close
           return nil
         end
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
           @mutex.synchronize do
             return nil if @closed
 
@@ -204,25 +203,23 @@ module LibTmux
 
     class OwnedServer < Server
       def initialize(executable: "tmux", config: nil, timeout: 5.0, cancel: nil, **options)
-        begin
-          Thread.handle_interrupt(Exception => :never) do
-            @startup_budget = operation_budget(timeout, cancel)
-            @daemon = OwnedDaemon.new(executable: executable, config: config, timeout: timeout, cancel: cancel)
-            super(endpoint: @daemon.endpoint, **options)
-            @binding_ready = true
-            @startup_budget.options
-            Thread.handle_interrupt(Exception => :immediate) { nil }
-          end
-        rescue Exception => failure
-          begin
-            Thread.handle_interrupt(Exception => :never) { close }
-          rescue Exception => cleanup
-            failure.__send__(:attach_cleanup_errors, ["owned daemon close failed (#{cleanup.class})"]) if failure.is_a?(Error)
-          end
-          raise failure
-        ensure
-          @startup_budget = nil
+        Internal::InterruptGuard.defer do
+          @startup_budget = operation_budget(timeout, cancel)
+          @daemon = OwnedDaemon.new(executable: executable, config: config, timeout: timeout, cancel: cancel)
+          super(endpoint: @daemon.endpoint, **options)
+          @binding_ready = true
+          @startup_budget.options
+          Internal::InterruptGuard.allow { nil }
         end
+      rescue Exception => failure
+        begin
+          Internal::InterruptGuard.defer { close }
+        rescue Exception => cleanup
+          failure.__send__(:attach_cleanup_errors, ["owned daemon close failed (#{cleanup.class})"]) if failure.is_a?(Error)
+        end
+        raise failure
+      ensure
+        @startup_budget = nil
       end
 
       def owned?
@@ -232,18 +229,16 @@ module LibTmux
       def close
         failure = nil
         begin
-          Thread.handle_interrupt(Exception => :never) do
+          Internal::InterruptGuard.defer do
+            super if @binding_ready
+          rescue Exception => error
+            failure = error
+          ensure
             begin
-              super if @binding_ready
-            rescue Exception => error
-              failure = error
-            ensure
-              begin
-                @daemon&.close
-              rescue Exception => cleanup
-                failure.__send__(:attach_cleanup_errors, ["owned daemon close failed (#{cleanup.class})"]) if failure.is_a?(Error)
-                failure ||= cleanup
-              end
+              @daemon&.close
+            rescue Exception => cleanup
+              failure.__send__(:attach_cleanup_errors, ["owned daemon close failed (#{cleanup.class})"]) if failure.is_a?(Error)
+              failure ||= cleanup
             end
           end
         rescue Exception => deferred

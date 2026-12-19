@@ -11,6 +11,9 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Migrate `Thread.handle_interrupt` to `LibTmux::Internal::InterruptGuard`,
+  route shared `Server` helper calls through `LibTmux::Internal::ServerOps`,
+  and conform to StandardRB. (#226)
 - Wait event-driven on a `pidfd_open` descriptor (on Linux) in
   `MCP::CLI#stop_started_server` so the started daemon has exited before exit.
   (#224)

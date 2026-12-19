@@ -1,5 +1,56 @@
 # scripts/bench records any exception, Interrupt included, as evidence and
 # re-raises it after cleanup, so it rescues Exception.
+#
+# The gems listed below run inside InterruptGuard/Async cleanup boundaries and
+# must rescue Exception to avoid leaking processes, sockets, or descriptors on
+# Interrupt or Async::Cancel before re-raising.
+#
+# gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb defines private
+# RequestExpired and WriteExpired deadline signals inheriting from Exception so
+# rescue StandardError inside the mcp gem cannot swallow timeout expiration.
 ignore:
   - 'scripts/bench':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/child.rb':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/control.rb':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/endpoint.rb':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/owned.rb':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/process.rb':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/program.rb':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/server.rb':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/socket_readiness.rb':
+      - Lint/RescueException
+  - 'gems/libtmux/lib/libtmux/terminal.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-async/lib/libtmux/async.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-async/lib/libtmux/async/control.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-async/lib/libtmux/async/process.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-async/lib/libtmux/async/scope.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-async/lib/libtmux/async/server.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-mcp/lib/libtmux/mcp/application.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-mcp/lib/libtmux/mcp/cli.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-mcp/lib/libtmux/mcp/enrollment.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-mcp/lib/libtmux/mcp/observation.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-mcp/lib/libtmux/mcp/process_identity.rb':
+      - Lint/RescueException
+  - 'gems/libtmux-mcp/lib/libtmux/mcp/stdio_transport.rb':
+      - Lint/InheritException
+      - Lint/RescueException
+  - 'gems/libtmux-workspace/lib/libtmux/workspace/apply.rb':
       - Lint/RescueException

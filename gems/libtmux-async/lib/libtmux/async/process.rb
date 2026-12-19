@@ -112,20 +112,22 @@ module LibTmux
           @child.close
         end
         @tasks.each do |task|
-          begin
-            task.wait(timeout: [deadline - clock, 0].max) unless task.finished?
-          rescue ::Async::Cancel
-            retry if clock < deadline
-            errors << "I/O task join was interrupted"
-          rescue Exception => error
-            errors << "I/O task join failed (#{error.class})"
-          end
+          task.wait(timeout: [deadline - clock, 0].max) unless task.finished?
+        rescue ::Async::Cancel
+          retry if clock < deadline
+          errors << "I/O task join was interrupted"
+        rescue Exception => error
+          errors << "I/O task join failed (#{error.class})"
         end
         errors
       end
 
       def details(phase)
-        {delivery: @result || @status ? :observed : (@pid ? :possibly_sent : :not_sent), phase: phase, pid: @pid}
+        {delivery: if @result || @status
+                     :observed
+                   else
+                     (@pid ? :possibly_sent : :not_sent)
+                   end, phase: phase, pid: @pid}
       end
 
       private
@@ -165,11 +167,14 @@ module LibTmux
       end
 
       def pipe
-        IO.pipe.tap { |pair| pair.each(&:binmode); @streams.concat(pair) }
+        IO.pipe.tap { |pair|
+          pair.each(&:binmode)
+          @streams.concat(pair)
+        }
       end
 
       def spawn
-        Thread.handle_interrupt(Exception => :never) do
+        LibTmux::Internal::InterruptGuard.defer do
           input, @writer = pipe
           @stdout, output = pipe
           @stderr, error = pipe
@@ -188,18 +193,16 @@ module LibTmux
 
       def start_task(&block)
         task = ::Async::Task.new(::Async::Task.current) do
-          begin
-            block.call
-          rescue ::Async::Cancel
-            @failure ||= Cancelled.new("command I/O task was cancelled", **details(:read)) unless @retiring
-          rescue IOError, SystemCallError => error
-            @failure ||= TransportError.new("command I/O failed (#{error.class})", **details(:read)) unless @retiring
-          rescue Exception => error
-            @failure ||= error unless @retiring
-          ensure
-            @changed.signal
-            @scope.__send__(:notify)
-          end
+          block.call
+        rescue ::Async::Cancel
+          @failure ||= Cancelled.new("command I/O task was cancelled", **details(:read)) unless @retiring
+        rescue IOError, SystemCallError => error
+          @failure ||= TransportError.new("command I/O failed (#{error.class})", **details(:read)) unless @retiring
+        rescue Exception => error
+          @failure ||= error unless @retiring
+        ensure
+          @changed.signal
+          @scope.__send__(:notify)
         end
         @tasks << task
         task.run
@@ -269,25 +272,23 @@ module LibTmux
 
       def drive
         loop do
-          begin
-            update_exit
-            raise @failure if @failure
-            if @status && @finished_reads == 2
-              check_budget(:publish)
-              @result = CommandResult.new(**@buffers.transform_values(&:bytes), status: @status,
-                pid: @pid, argv: @argv, elapsed_seconds: clock - @started)
-              return
-            end
-            phase = observed? ? :drain : :read
-            check_budget(phase)
-            check_cancel(phase)
-            remaining = [@deadline, @drain_deadline || @deadline].min - clock
-            ::Async::Task.current.with_timeout(remaining) { @changed.wait }
-          rescue ::Async::TimeoutError
-            raise DeadlineExceeded.new("command deadline exceeded", **details(phase))
-          rescue ::Async::Cancel
-            raise unless observed?
+          update_exit
+          raise @failure if @failure
+          if @status && @finished_reads == 2
+            check_budget(:publish)
+            @result = CommandResult.new(**@buffers.transform_values(&:bytes), status: @status,
+              pid: @pid, argv: @argv, elapsed_seconds: clock - @started)
+            return
           end
+          phase = observed? ? :drain : :read
+          check_budget(phase)
+          check_cancel(phase)
+          remaining = [@deadline, @drain_deadline || @deadline].min - clock
+          ::Async::Task.current.with_timeout(remaining) { @changed.wait }
+        rescue ::Async::TimeoutError
+          raise DeadlineExceeded.new("command deadline exceeded", **details(phase))
+        rescue ::Async::Cancel
+          raise unless observed?
         end
       end
 

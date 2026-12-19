@@ -15,6 +15,9 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Extend `scripts/lint/lint` via `RubyScripts.lint_targets` to enforce
+  StandardRB across all 97 files in `gems/` and `scripts/` with zero inline
+  disable comments and minimal documented `.standard.yml` exceptions. (#226)
 - Resolve past symlink-dispatched shims (such as `mise`) in
   `TmuxVersionCheckTest` renamed-executable and `ReadmeCommandsTest` noop-stub
   tests, and give `MCPMutationTest` and `MCPEnrollmentTest` deadline headroom

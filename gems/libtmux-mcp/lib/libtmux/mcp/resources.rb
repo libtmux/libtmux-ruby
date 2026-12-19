@@ -22,7 +22,8 @@ module LibTmux
           server.resource_templates << ::MCP::ResourceTemplate.new(
             uri_template: "tmux://{endpoint}/{generation}/panes/{pane_id}/screen",
             name: "tmux_screen", mime_type: "text/plain",
-            description: "Capture an exact pane through tmux_capture with its default byte/line bounds, without cursor tracking. Percent-encode pane IDs. Invalid UTF-8 is an application/octet-stream blob; _meta includes capture interval, truncation and unknown history continuity.")
+            description: "Capture an exact pane through tmux_capture with its default byte/line bounds, without cursor tracking. Percent-encode pane IDs. Invalid UTF-8 is an application/octet-stream blob; _meta includes capture interval, truncation and unknown history continuity."
+          )
         end
         server.resources_read_handler do |params, server_context: nil|
           read(params[:uri], cancellation: server_context&.cancellation)
@@ -33,12 +34,12 @@ module LibTmux
       private
 
       def decode(component)
-        return unless component && component.match?(/\A(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+\z/)
+        return unless component&.match?(/\A(?:[A-Za-z0-9._~-]|%[0-9A-F]{2})+\z/)
 
         value = component.gsub(/%([0-9A-F]{2})/) { [$1.to_i(16)].pack("C") }.force_encoding(Encoding::UTF_8)
         return unless value.valid_encoding?
 
-        encoded = value.bytes.map { |byte| (byte.chr.match?(/[A-Za-z0-9._~-]/) ? byte.chr : "%%%02X" % byte) }.join
+        encoded = value.bytes.map { |byte| byte.chr.match?(/[A-Za-z0-9._~-]/) ? byte.chr : "%%%02X" % byte }.join
         value if encoded == component
       end
 
@@ -49,8 +50,8 @@ module LibTmux
         match = /\Atmux:\/\/([^\/]+)\/([^\/]+)\/(snapshots|panes)\/([^\/]+)(?:\/(pages|screen)(?:\/([^\/]+))?)?\z/.match(uri)
         error("invalid_input", "The resource URI is invalid.", protocol: true) unless match
         endpoint, generation, collection, target, suffix, cursor = match.captures.map { |part| part && decode(part) }
-        unless endpoint == @endpoint && generation && generation.bytesize <= 128 &&
-            (!match[6] || cursor)
+        if !(endpoint == @endpoint && generation && generation.bytesize <= 128 &&
+            (!match[6] || cursor))
           error("invalid_input", "The resource URI is invalid.", protocol: true)
         end
         if collection == "snapshots" && Internal::Catalog.kinds.map(&:to_s).include?(target) &&
@@ -75,7 +76,7 @@ module LibTmux
           end
           contents = [{uri: uri, mimeType: "application/json", text: JSON.generate(response)}]
         else
-          metadata = data.reject { |key, _| key == "rows" }
+          metadata = data.except("rows")
           contents = [{uri: uri, _meta: {"io.github.libtmux/capture" => metadata}}]
           if data.fetch("encoding") == "utf-8"
             contents.first.merge!(mimeType: "text/plain", text: data.fetch("rows").join)

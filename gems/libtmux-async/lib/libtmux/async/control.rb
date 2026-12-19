@@ -7,7 +7,7 @@ module LibTmux
   module Async
     class ControlSubscription < LibTmux::ControlSubscription
       class Notification < ::Async::Notification
-        alias broadcast signal
+        alias_method :broadcast, :signal
       end
       private_constant :Notification
 
@@ -23,30 +23,30 @@ module LibTmux
 
       def next(timeout: nil)
         ensure_owner
-        unless timeout.nil? || (timeout.is_a?(Numeric) && timeout.finite? && timeout >= 0)
+        if !(timeout.nil? || (timeout.is_a?(Numeric) && timeout.finite? && timeout >= 0))
           raise ArgumentError, "timeout must be finite and nonnegative"
         end
         deadline = timeout && clock + timeout
-        # Kernel#loop would swallow the StopIteration that ends the stream and
-        # return nil from next.
-        while true
-          begin
-            @mutex.synchronize do
-              if @gap
-                gap, @gap = @gap, nil
-                return gap
-              end
-              unless @queue.empty?
-                event = @queue.shift
-                @bytes -= event.bytesize
-                return event
-              end
-              raise @failure if @failure
-              raise StopIteration if @closed
+        loop do
+          closed = false
+          @mutex.synchronize do
+            if @gap
+              gap, @gap = @gap, nil
+              return gap
             end
-            remaining = deadline && deadline - clock
-            raise DeadlineExceeded.new("control event deadline elapsed", phase: :subscription) if remaining && remaining <= 0
+            unless @queue.empty?
+              event = @queue.shift
+              @bytes -= event.bytesize
+              return event
+            end
+            raise @failure if @failure
+            closed = @closed
+          end
+          break if closed
+          remaining = deadline && deadline - clock
+          raise DeadlineExceeded.new("control event deadline elapsed", phase: :subscription) if remaining && remaining <= 0
 
+          begin
             if remaining
               ::Async::Task.current.with_timeout(remaining) { @changed.wait }
             else
@@ -56,6 +56,8 @@ module LibTmux
             raise DeadlineExceeded.new("control event deadline elapsed", phase: :subscription)
           end
         end
+        # Raised outside Kernel#loop, which would otherwise swallow StopIteration.
+        raise StopIteration
       end
 
       private
@@ -102,14 +104,12 @@ module LibTmux
         begin
           if cancel
             watcher = ::Async::Task.new(::Async::Task.current) do
-              begin
-                Fiber.scheduler.io_wait(cancel.reader, IO::READABLE) unless cancel.cancelled?
-                abort_request(request, Cancelled, "control request cancelled") if cancel.cancelled?
-              rescue ::Async::Cancel
-                nil
-              rescue IOError, SystemCallError
-                abort_request(request, TransportError, "control cancellation reader failed")
-              end
+              Fiber.scheduler.io_wait(cancel.reader, IO::READABLE) unless cancel.cancelled?
+              abort_request(request, Cancelled, "control request cancelled") if cancel.cancelled?
+            rescue ::Async::Cancel
+              nil
+            rescue IOError, SystemCallError
+              abort_request(request, TransportError, "control cancellation reader failed")
             end
             watcher.run
           end

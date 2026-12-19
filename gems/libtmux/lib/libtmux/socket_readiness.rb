@@ -73,7 +73,8 @@ module LibTmux
         events
       end
 
-      def watch_file(_io); end
+      def watch_file(_io)
+      end
 
       def close
         @reader.close if @reader && !@reader.closed?
@@ -131,11 +132,9 @@ module LibTmux
       def close
         failure = nil
         [@reader, @directory].compact.each do |io|
-          begin
-            io.close unless io.closed?
-          rescue Exception => error
-            failure ||= error
-          end
+          io.close unless io.closed?
+        rescue Exception => error
+          failure ||= error
         end
         raise failure if failure
       end
@@ -156,7 +155,9 @@ module LibTmux
       def reader = @events.reader
       def arguments = []
       def spawn_options = {}
-      def remove_files(_pid); end
+
+      def remove_files(_pid)
+      end
 
       def ready?(child)
         # tmux's initial chmod follows bind/listen; no client can cause it yet.

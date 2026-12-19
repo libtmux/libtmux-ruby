@@ -174,7 +174,7 @@ module LibTmux
       end
 
       def child_task(&block)
-        task = ::Async::Task.new(@parent) do
+        ::Async::Task.new(@parent) do
           block.call
         rescue ::Async::Cancel
           nil
@@ -183,7 +183,6 @@ module LibTmux
         ensure
           @changed.signal
         end
-        task
       end
 
       def fail_transport(error)
@@ -358,7 +357,7 @@ module LibTmux
           raise CapacityError.new("MCP output frame limit reached", phase: :write) if bytes > @max_output
         end
         string = lambda do |value|
-          unless value.valid_encoding? && (value.encoding == Encoding::UTF_8 || value.ascii_only?)
+          if !(value.valid_encoding? && (value.encoding == Encoding::UTF_8 || value.ascii_only?))
             raise ProtocolError.new("MCP response text must be UTF-8", phase: :write)
           end
           spend.call(2)

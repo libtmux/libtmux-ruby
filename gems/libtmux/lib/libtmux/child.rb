@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "libtmux/interrupt_guard"
 require "libtmux/process_wait"
 
 module LibTmux
@@ -23,7 +24,7 @@ module LibTmux
       end
 
       def spawned(pid)
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
           @mutex.synchronize do
             raise ArgumentError, "child ownership was already published" if @published
 
@@ -82,7 +83,7 @@ module LibTmux
       end
 
       def finish_signalling
-        Thread.handle_interrupt(Exception => :never) do
+        Internal::InterruptGuard.defer do
           @mutex.synchronize do
             return if @signalling_finished
 
@@ -129,7 +130,7 @@ module LibTmux
         @retirement.pop
         unless observation_error.is_a?(Errno::ECHILD)
           begin
-            Thread.handle_interrupt(Exception => :never) do
+            Internal::InterruptGuard.defer do
               status = Process.wait2(child).last
               @mutex.synchronize { @status = status }
             end

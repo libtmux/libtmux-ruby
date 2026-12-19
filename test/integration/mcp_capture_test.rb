@@ -90,7 +90,7 @@ class MCPCaptureTest < Minitest::Test
         second.link_window(window.ref, index: 4)
         armed = true
         scope.server.singleton_class.prepend(Module.new do
-          define_method(:execute_typed) do |argv, **options|
+          define_method(:run) do |argv, **options|
             dispatch = phase == :preflight ? argv.last == 'after-capture-pane' : argv.include?('#{==:#{after-capture-pane},}')
             if armed && dispatch
               armed = false
