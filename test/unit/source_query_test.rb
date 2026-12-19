@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "set"
 require_relative "../test_helper"
 require_relative "../../gems/libtmux/lib/libtmux/source_query"
 require_relative "../../gems/libtmux/lib/libtmux/snapshot"
@@ -142,5 +143,49 @@ class SourceQueryTest < Minitest::Test
     assert_raises(LibTmux::InvalidFilterError) do
       LibTmux::Internal::SourceQuery.new(:pane, where: LibTmux::WindowWhere.build({}), pushdown: :never)
     end
+  end
+
+  def test_execute_uses_pushdown_branch_preflights_all_panes_and_rejects_pane_filter
+    rows = {window: [{id: "@1"}], pane: [
+      {id: "%1", window_id: "@1", index: "0", active: "1", title: "keep logs"},
+      {id: "%2", window_id: "@1", index: "1", active: "0", title: "other"}
+    ]}
+    graph = LibTmux::Snapshot.__send__(:new, rows: rows, binding_key: "binding",
+      started_at: 1.0, finished_at: 2.0, reads: [], server_info: {})
+    source = Class.new do
+      attr_reader :filters
+
+      def initialize(snapshot)
+        @snapshot = snapshot
+        @filters = []
+      end
+
+      private
+
+      def snapshot_with_filter(pane_filter:, **)
+        @filters << pane_filter
+        [@snapshot, Set["%1"]]
+      end
+    end.new(graph)
+
+    plan = LibTmux::Internal::SourceQuery.new(:pane, where: {active: true, title: {contains: "logs"}}, pushdown: :auto)
+    assert_raises(ArgumentError) { plan.execute(source, pane_filter: "1") }
+    assert_raises(ArgumentError) { plan.execute(source, pane_filter: nil) }
+    assert_empty source.filters
+
+    result = plan.execute(source, timeout: 0.5)
+    assert_equal ['#{==:#{pane_active},1}'], source.filters
+    assert_equal ["%1"], result.map(&:id)
+    assert_equal ["%1", "%2"], result.one.window.panes.map(&:id)
+
+    bad_rows = {window: [{id: "@1"}], pane: [
+      {id: "%1", window_id: "@1", index: "0", active: "1", title: "ok"},
+      {id: "%2", window_id: "@1", index: "1", active: "0", title: "bad\xFF".b}
+    ]}
+    bad_graph = LibTmux::Snapshot.__send__(:new, rows: bad_rows, binding_key: "binding",
+      started_at: 1.0, finished_at: 2.0, reads: [], server_info: {})
+    bad_source = source.class.new(bad_graph)
+    bad_plan = LibTmux::Internal::SourceQuery.new(:pane, where: {title: "ok"}, pushdown: :auto)
+    assert_raises(LibTmux::FieldDecodeError) { bad_plan.execute(bad_source) }
   end
 end

@@ -71,7 +71,14 @@ class QueryIntegrationTest < Minitest::Test
       "q'\"\\x",
       "café 🚀",
       "",
-      " spaced "
+      " spaced ",
+      "a\tb",
+      ",leading",
+      "#leading",
+      "#,",
+      "trailing#",
+      "trailing##",
+      "a#P"
     ]
     LibTmuxTest::TmuxFixture.open do |fixture|
       LibTmux::Server.open(socket_path: fixture.socket_path) do |server|

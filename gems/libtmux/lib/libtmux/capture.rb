@@ -112,7 +112,8 @@ module LibTmux
           argv.concat(["list-clients", "-F", "#{nonce}C#{framing(schemas.fetch(:client).map(&:format))}", ";"])
         end
         if pane_filter
-          argv.concat(["list-panes", "-a", "-f", pane_filter, "-F", "#{nonce}M#{framing(["pane_id"])}", ";"])
+          encoded_filter = pane_filter.end_with?(";") ? "#{pane_filter[0...-1]}\\;" : pane_filter
+          argv.concat(["list-panes", "-a", "-f", encoded_filter, "-F", "#{nonce}M#{framing(["pane_id"])}", ";"])
         end
         identity_argv, marker = TmuxVersion.daemon_identity_argv
         [argv + identity_argv, marker]

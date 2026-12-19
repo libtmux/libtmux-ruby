@@ -43,6 +43,9 @@ module LibTmux
       end
 
       def execute(server, **options)
+        if options.key?(:pane_filter)
+          raise ArgumentError, "unknown keyword: :pane_filter"
+        end
         if @pushdown == :required && !@explanation.fetch(:executable)
           raise UnsupportedFeatureError.new("required pushdown could not compile the full predicate; use :auto or :never", phase: :plan)
         end

@@ -251,10 +251,9 @@ More: the [field catalog][doc-fields] and the
 
 ### [`Server#snapshot`][server-snapshot]: reuse one snapshot
 
-Each call to [`Entity#snapshot`][pane-snapshot] reads the server graph. On a
-four-pane server, `server.list_panes.map { |p| p.snapshot.width }` launches 5
-tmux clients; `server.snapshot.panes.map(&:width)` launches 1; reusing a
-snapshot launches 0.
+Each [`Entity#snapshot`][pane-snapshot] reads the server graph. On four panes,
+`list_panes.map { |p| p.snapshot.width }` spawns 5 clients;
+`server.snapshot.panes.map(&:width)` spawns 1; reusing a snapshot spawns 0.
 
 ### [`Server#explain_panes`][server-explain_panes]: what runs in tmux, what runs in Ruby
 
