@@ -106,6 +106,7 @@ module LibTmux
             raise SystemCallError.new("read", errno)
           end
           break if count.zero?
+          retries = 0
           raw << chunk.byteslice(0, count)
         end
         raw
