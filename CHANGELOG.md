@@ -15,6 +15,8 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.5 (unreleased)
 
+## 0.1.5.alpha.2 (2026-12-19)
+
 - Fix the `[Pane#send_line]` reference link in root `README.md`, update the
   `api_split_resize` example to use `Pane#send_line` and `Pane#wait_for_text`
   instead of manual polling, and list `capture`, `server_ops`, and

@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.5 (unreleased)
 
+## 0.1.5.alpha.2 (2026-12-19)
+
 - Retry `InconsistentSnapshotError` when tmux returns `no current target`
   mid-batch with partial stdout, record `:pane_filter` reads and check budgets
   in `Capture#acquire_filtered_ids`, reuse `Internal::ServerOps` in `Operations`,

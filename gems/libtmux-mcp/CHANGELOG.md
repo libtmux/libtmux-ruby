@@ -11,6 +11,10 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.5 (unreleased)
 
+## 0.1.5.alpha.2 (2026-12-19)
+
+- No changes.
+
 ## 0.1.5.alpha.1 (2026-12-18)
 
 - Migrate `Thread.handle_interrupt` to `LibTmux::Internal::InterruptGuard`,
