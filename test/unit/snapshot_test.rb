@@ -3,6 +3,7 @@
 require_relative "../test_helper"
 require "libtmux"
 require "libtmux/snapshot" if File.exist?(File.expand_path("../../gems/libtmux/lib/libtmux/snapshot.rb", __dir__))
+require "libtmux/capture" if File.exist?(File.expand_path("../../gems/libtmux/lib/libtmux/capture.rb", __dir__))
 
 class SnapshotTest < Minitest::Test
   def test_graph_owns_values_orders_numeric_ids_and_retains_link_occurrences
@@ -209,6 +210,75 @@ class SnapshotTest < Minitest::Test
     per_record = build(graph_rows, coverage: {pane: {records: {"%2" => {fields: {title: :unsupported}}}}})
     assert_raises(LibTmux::UnsupportedFeatureError) { per_record.panes.first.title }
     assert_equal "sibling", per_record.panes.to_a.last.title
+  end
+
+  def test_mid_batch_no_current_target_retries_as_inconsistent_snapshot
+    fail_status = Struct.new(:success?).new(false)
+    calls = 0
+    fake_server = Object.new
+    fake_server.define_singleton_method(:run) do |argv, **_options|
+      calls += 1
+      LibTmux::CommandResult.new(stdout: "partial".b, stderr: "no current target\n".b,
+        status: fail_status, elapsed_seconds: 0.01, pid: nil, argv: argv)
+    end
+    capture = LibTmux::Internal::Capture.new(fake_server, binding_key: "binding")
+    error = assert_raises(LibTmux::InconsistentSnapshotError) { capture.call }
+    assert_equal :observed, error.delivery
+    assert_equal 2, calls
+  end
+
+  def test_fallback_filtered_ids_records_read_and_checks_budget
+    ok = Struct.new(:success?).new(true)
+    fail_status = Struct.new(:success?).new(false)
+    encode = ->(values) { values.map { |v| "#{v.bytesize}:#{v}" }.join + "\n" }
+    session_fields = LibTmux::Internal::Catalog.entity(:session).fields.values
+    window_fields = LibTmux::Internal::Catalog.entity(:window).fields.values
+    link_fields = LibTmux::Internal::Catalog.entity(:window_link).fields.values
+    pane_fields = LibTmux::Internal::Catalog.entity(:pane).fields.values
+
+    row_values = ->(fields, map) { fields.map { |f| map.fetch(f.name, (f.type == :integer || f.type == :boolean) ? "0" : "").to_s } }
+    session_row = row_values.call(session_fields, {id: "$0", name: "main", window_count: "1"})
+    window_row = row_values.call(window_fields, {id: "@0", name: "win", pane_count: "1"})
+    link_row = row_values.call(link_fields, {session_id: "$0", window_id: "@0", index: "0", active: "1"})
+    pane_row = row_values.call(pane_fields, {id: "%0", window_id: "@0", index: "0", active: "1", width: "80", height: "24"})
+
+    batch_calls = 0
+    fake_server = Object.new
+    fake_server.define_singleton_method(:run) do |argv, **_options|
+      if argv.include?(";")
+        batch_calls += 1
+        stdout = (batch_calls == 1) ? "partial".b : "".b
+        return LibTmux::CommandResult.new(stdout: stdout, stderr: "no current target\n".b,
+          status: fail_status, elapsed_seconds: 0.01, pid: nil, argv: argv)
+      end
+      if argv.first == "list-sessions"
+        LibTmux::CommandResult.new(stdout: encode.call(session_row).b, stderr: "".b,
+          status: ok, elapsed_seconds: 0.01, pid: nil, argv: argv)
+      elsif argv.first == "list-windows"
+        LibTmux::CommandResult.new(stdout: encode.call(window_row + link_row).b, stderr: "".b,
+          status: ok, elapsed_seconds: 0.01, pid: nil, argv: argv)
+      elsif argv.first == "list-panes" && argv.include?("-f")
+        LibTmux::CommandResult.new(stdout: encode.call(["%0"]).b, stderr: "".b,
+          status: ok, elapsed_seconds: 0.01, pid: nil, argv: argv)
+      elsif argv.first == "list-panes"
+        LibTmux::CommandResult.new(stdout: encode.call(pane_row).b, stderr: "".b,
+          status: ok, elapsed_seconds: 0.01, pid: nil, argv: argv)
+      else
+        marker = argv.last.split('#{').first
+        LibTmux::CommandResult.new(stdout: "".b, stderr: "unknown command: #{marker}3.4,100,200\n".b,
+          status: fail_status, elapsed_seconds: 0.01, pid: nil, argv: argv)
+      end
+    end
+
+    capture = LibTmux::Internal::Capture.new(fake_server, binding_key: "binding")
+    snapshot, matched = capture.call_with_filter(pane_filter: "\#{==:\#{pane_active},1}")
+    assert_equal 2, batch_calls
+    assert_equal Set["%0"], matched
+    filter_read = snapshot.reads.find { |entry| entry.fetch(:source) == :pane_filter }
+    refute_nil filter_read
+    assert_equal 2, filter_read.fetch(:attempt)
+    assert_equal 1, filter_read.fetch(:rows)
+    assert_operator filter_read.fetch(:bytes), :>, 0
   end
 
   private

@@ -74,18 +74,19 @@ logs: %1, %2
 
 [`Server.start`][server-start] closes its private server on exit. Pane
 commands take argument arrays. For shell prompts, use
-[`Pane#send_line`][doc-api] and [`Pane#wait_for_text`][pane-wait_for_text].
+[`Pane#send_line`][pane-send_line] and [`Pane#wait_for_text`][pane-wait_for_text].
 
 ## Drive a pane
 
 ### [`Pane#split`][pane-split]: split a pane, type into it, resize it
 
-[`send_text`][pane-send_text] types literal text, [`send_keys`][pane-send_keys]
-sends key names such as `Enter`, and [`capture`][pane-capture] reads the screen.
-Omit `name:` to let tmux name a session or window. Omit `command:` to run
-its configured `default-command` or, when empty, `default-shell`.
-[`Pane#resize`][pane-resize] and [`Window#resize`][window-resize] set sizes in
-cells:
+[`send_line`][pane-send_line] types a line and presses `Enter`, while
+[`wait_for_text`][pane-wait_for_text] polls until text appears.
+[`send_text`][pane-send_text], [`send_keys`][pane-send_keys], and
+[`capture`][pane-capture] cover lower-level input and reads. Omit `name:` to let
+tmux name a session or window, and omit `command:` for `default-command` or
+`default-shell`. [`Pane#resize`][pane-resize] and
+[`Window#resize`][window-resize] set sizes in cells:
 
 <!-- example: api_split_resize/main -->
 ```ruby
@@ -96,17 +97,9 @@ LibTmux::Server.start do |server|
   pane = created.pane
   side = pane.split(direction: :horizontal, size: "40%")
 
-  pane.send_text("echo café")
-  pane.send_keys("Enter")
-  line = nil
-  50.times do
-    line = pane.capture.text.lines(chomp: true).find do |text|
-      text == "café"
-    end
-    break if line
-    sleep 0.1
-  end
-  raise "shell did not print café" unless line
+  pane.send_line("printf 'caf%s\\n' 'é'")
+  screen = pane.wait_for_text("café", timeout: 5.0)
+  line = screen.text.lines(chomp: true).find { |text| text == "café" }
   puts "captured: #{line}"
 
   created.window.resize(width: 100, height: 30)
@@ -709,6 +702,7 @@ Part of the [libtmux.org](https://libtmux.org/) family alongside Python
 [pane-capture]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-capture/
 [pane-resize]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-resize/
 [pane-send_keys]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_keys/
+[pane-send_line]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_line/
 [pane-send_text]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_text/
 [pane-snapshot]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-snapshot/
 [pane-split]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-split/

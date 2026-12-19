@@ -200,8 +200,7 @@ module LibTmux
 
       if enter
         budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
-        native = @server.method(:tmux_command)
-        yes = "#{native.call([@names.fetch("send-keys"), "-l", "-t", @pane.id, "--", text])} ; #{native.call([@names.fetch("send-keys"), "-t", @pane.id, "--", "Enter"])}"
+        yes = "#{Internal::ServerOps.tmux_command([@names.fetch("send-keys"), "-l", "-t", @pane.id, "--", text])} ; #{Internal::ServerOps.tmux_command([@names.fetch("send-keys"), "-t", @pane.id, "--", "Enter"])}"
         return guarded_command(yes, **budget.options)
       end
 

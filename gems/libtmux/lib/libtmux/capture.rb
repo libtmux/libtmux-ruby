@@ -34,16 +34,14 @@ module LibTmux
         2.times do |attempt|
           rows, matched_ids, server_info = acquire_batched(budget, attempt + 1, clients, pane_filter)
           check_budget(budget)
-          begin
-            verify_matched_ids(rows, matched_ids) if pane_filter
-            snapshot = Snapshot.__send__(:new, rows: rows, binding_key: @binding_key,
-              started_at: started_at, finished_at: monotonic, reads: budget.fetch(:reads), server_info: server_info)
-            check_budget(budget)
-            return [snapshot, matched_ids]
-          rescue InconsistentSnapshotError
-            raise if attempt == 1
-            check_budget(budget)
-          end
+          verify_matched_ids(rows, matched_ids) if pane_filter
+          snapshot = Snapshot.__send__(:new, rows: rows, binding_key: @binding_key,
+            started_at: started_at, finished_at: monotonic, reads: budget.fetch(:reads), server_info: server_info)
+          check_budget(budget)
+          return [snapshot, matched_ids]
+        rescue InconsistentSnapshotError
+          raise if attempt == 1
+          check_budget(budget)
         end
       end
 
@@ -75,8 +73,11 @@ module LibTmux
         argv, marker = build_batched_argv(nonce, schemas, clients, pane_filter)
         result = @server.run(argv, timeout: remaining, cancel: budget.fetch(:cancel))
         finished_at = monotonic
-        if result.stdout.empty? && result.stderr.b == NO_CURRENT_TARGET
-          return acquire_empty_or_fallback(budget, attempt, clients, pane_filter)
+        if result.stderr.b == NO_CURRENT_TARGET
+          return acquire_empty_or_fallback(budget, attempt, clients, pane_filter) if result.stdout.empty?
+
+          raise InconsistentSnapshotError.new("tmux lost current target mid-capture",
+            delivery: :observed, phase: :capture)
         end
 
         server_info = parse_batched_server_info(result, marker)
@@ -230,7 +231,7 @@ module LibTmux
           return [rows, pane_filter ? Set.new.freeze : nil, server_info]
         end
         rows = acquire_rows_after_sessions(budget, attempt, clients, sessions)
-        matched_ids = pane_filter ? acquire_filtered_ids(budget, pane_filter) : nil
+        matched_ids = pane_filter ? acquire_filtered_ids(budget, attempt, pane_filter) : nil
         [rows, matched_ids, server_info]
       end
 
@@ -271,13 +272,19 @@ module LibTmux
         rows
       end
 
-      def acquire_filtered_ids(budget, pane_filter)
+      def acquire_filtered_ids(budget, attempt, pane_filter)
+        started_at = monotonic
         remaining = check_budget(budget)
         result = ServerOps.execute_typed(@server, ["list-panes", "-a", "-f", pane_filter, "-F", framing(["pane_id"])],
           timeout: remaining, cancel: budget.fetch(:cancel))
+        finished_at = monotonic
         budget[:bytes] += result.stdout.bytesize
         capacity("capture exceeds its total byte limit") if budget.fetch(:bytes) > budget.fetch(:max_bytes)
-        decode_matched_ids(result.stdout, budget)
+        matched = decode_matched_ids(result.stdout, budget)
+        budget.fetch(:reads) << {source: :pane_filter, attempt: attempt, started_at: started_at,
+                                finished_at: finished_at, bytes: result.stdout.bytesize, rows: matched.size}
+        check_budget(budget)
+        matched
       end
 
       def catalog_read(budget, kind, attempt, command)
