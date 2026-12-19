@@ -2,6 +2,6 @@
 
 module LibTmux
   class Workspace
-    VERSION = "0.1.4.alpha.3"
+    VERSION = "0.1.4.alpha.4"
   end
 end

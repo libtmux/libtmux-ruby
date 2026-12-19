@@ -11,6 +11,8 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+## 0.1.4.alpha.4 (2026-12-18)
+
 - Name positional parameters in `gems/libtmux-async/sig/libtmux-async.rbs`.
   (#216)
 - Reject unexpected blocks on `LibTmux::Async::Server#run`, add redacted
