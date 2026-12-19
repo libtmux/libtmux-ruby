@@ -200,8 +200,7 @@ module LibTmux
 
       if enter
         budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
-        native = @server.method(:tmux_command)
-        yes = "#{native.call([@names.fetch("send-keys"), "-l", "-t", @pane.id, "--", text])} ; #{native.call([@names.fetch("send-keys"), "-t", @pane.id, "--", "Enter"])}"
+        yes = "#{Internal::ServerOps.tmux_command([@names.fetch("send-keys"), "-l", "-t", @pane.id, "--", text])} ; #{Internal::ServerOps.tmux_command([@names.fetch("send-keys"), "-t", @pane.id, "--", "Enter"])}"
         return guarded_command(yes, **budget.options)
       end
 
@@ -260,11 +259,10 @@ module LibTmux
     private
 
     def capture_within_geometry(timeout:, cancel:)
-      native = @server.method(:tmux_command)
       marker = "libtmux-screen-geometry-#{SecureRandom.hex(12)}"
       fits = "\#{&&:\#{e|<=:\#{pane_width},#{MAX_WIDTH}},\#{e|<=:\#{pane_height},#{MAX_HEIGHT}}}"
-      capture = native.call([@names.fetch("capture-pane"), "-p", "-S", (-@history_lines).to_s, "-t", @pane.id])
-      refuse = native.call([@names.fetch("display-message"), "-p", "--", marker])
+      capture = Internal::ServerOps.tmux_command([@names.fetch("capture-pane"), "-p", "-S", (-@history_lines).to_s, "-t", @pane.id])
+      refuse = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "--", marker])
       result = guarded("if-shell", ["-F", "-t", @pane.id, fits, capture, refuse],
         timeout: timeout, cancel: cancel, stdout_tail: SCREEN_TAIL)
       return result.stdout unless result.stdout == "#{marker}\n"
@@ -439,20 +437,18 @@ module LibTmux
     end
 
     def guarded(command, arguments, pane: @pane.id, pid: @pid, window: nil, **options)
-      native = @server.method(:tmux_command)
-      yes = native.call([@names.fetch(command), *arguments])
+      yes = Internal::ServerOps.tmux_command([@names.fetch(command), *arguments])
       guarded_command(yes, pane: pane, pid: pid, window: window, **options)
     end
 
     def guarded_command(yes, pane: @pane.id, pid: @pid, window: nil, **options)
       # New sessions run a supervisor whose startup command includes a fresh
       # directory. That directory accepts one peer and one launch only.
-      native = @server.method(:tmux_command)
       nonce = "\#{m:*#{@nonce}*,\#{pane_start_command}}"
       guard = "\#{&&:\#{==:\#{pane_pid},#{pid}},#{nonce}}"
       guard = "\#{&&:#{guard},\#{==:\#{window_id},#{window}}}" if window
       marker = "libtmux-replaced-#{SecureRandom.hex(12)}"
-      no = native.call([@names.fetch("display-message"), "-p", "--", marker])
+      no = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "--", marker])
       result = Internal::ServerOps.execute_typed(@server, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, no], **options)
       return result unless result.stdout == "#{marker}\n"
 

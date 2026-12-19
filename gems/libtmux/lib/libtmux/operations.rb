@@ -278,17 +278,17 @@ module LibTmux
     end
 
     def set_environment(name, value, hidden: false, timeout: 5.0, cancel: nil, &block)
-      server.__send__(:reject_block!, :set_environment, block)
+      Internal::ServerOps.reject_block!(:set_environment, block)
       Internal::ServerOps.mutate_environment(server, ["-t", target], name, value, hidden: hidden, timeout: timeout, cancel: cancel)
     end
 
     def environment(name, hidden: false, timeout: 5.0, cancel: nil, &block)
-      server.__send__(:reject_block!, :environment, block)
+      Internal::ServerOps.reject_block!(:environment, block)
       Internal::ServerOps.read_environment(server, ["-t", target], name, hidden: hidden, timeout: timeout, cancel: cancel)
     end
 
     def unset_environment(name, timeout: 5.0, cancel: nil, &block)
-      server.__send__(:reject_block!, :unset_environment, block)
+      Internal::ServerOps.reject_block!(:unset_environment, block)
       Internal::ServerOps.execute_typed(server, ["set-environment", "-t", target, "-u", "--", Internal::ServerOps.environment_name(name)], timeout: timeout, cancel: cancel)
     end
   end

@@ -128,7 +128,7 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
     consumer.call("::LibTmux::Server", server, :list_buffers, expected: "Array[::LibTmux::BufferInfo]")
     consumer.call("::LibTmux::Server", server, :list_clients, expected: "Array[::LibTmux::ClientInfo]")
     consumer.call("::LibTmux::Server", server, :explain_panes, where: {active: true},
-      expected: "{entity: Symbol, requested_pushdown: Symbol, capture: Symbol, capture_requirements: Array[Symbol], pushed: Hash[String, untyped]?, residual: Hash[String, untyped]?, executable: bool, rejected_optimization_reasons: Array[String]}")
+      expected: "{entity: Symbol, requested_pushdown: Symbol, capture: Symbol, capture_requirements: Array[Symbol], pushed: Hash[String, String]?, residual: Hash[String, untyped]?, executable: bool, rejected_optimization_reasons: Array[String]}")
     consumer.call("::LibTmux::PaneSnapshot", record, :deconstruct_keys, [:id, :active], expected: "Hash[Symbol, untyped]")
     consumer.call("::LibTmux::EntityRef", pane.ref, :deconstruct_keys, [:kind, :id], expected: "Hash[Symbol, untyped]")
     token = LibTmux::Cancellation.new

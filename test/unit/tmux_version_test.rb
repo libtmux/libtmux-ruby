@@ -5,7 +5,7 @@ require "libtmux"
 require "libtmux/tmux_version"
 
 class TmuxVersionTest < Minitest::Test
-  Report = Struct.new(:stdout, :stderr, :ok, keyword_init: true) do
+  Report = Struct.new(:stdout, :stderr, :ok) do
     def success?
       ok
     end

@@ -221,6 +221,7 @@
       "api": {
         "symbols": [
           "LibTmux::Pane#split",
+          "LibTmux::Pane#send_line",
           "LibTmux::Pane#resize",
           "LibTmux::Window#resize"
         ],

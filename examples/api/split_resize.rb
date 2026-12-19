@@ -9,17 +9,9 @@ begin
     pane = created.pane
     side = pane.split(direction: :horizontal, size: "40%")
 
-    pane.send_text("echo café")
-    pane.send_keys("Enter")
-    line = nil
-    50.times do
-      line = pane.capture.text.lines(chomp: true).find do |text|
-        text == "café"
-      end
-      break if line
-      sleep 0.1
-    end
-    raise "shell did not print café" unless line
+    pane.send_line("printf 'caf%s\\n' 'é'")
+    screen = pane.wait_for_text("café", timeout: 5.0)
+    line = screen.text.lines(chomp: true).find { |text| text == "café" }
     puts "captured: #{line}"
 
     created.window.resize(width: 100, height: 30)

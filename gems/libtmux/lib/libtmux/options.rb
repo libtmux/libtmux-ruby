@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "server_ops"
+
 module LibTmux
   # Raw bytes remain available even when a caller requests a typed conversion.
   class OptionValue
@@ -70,7 +72,7 @@ module LibTmux
     private_class_method :new
 
     def list(name: nil, inherited: false, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "list does not accept a block" if block
+      Internal::ServerOps.reject_block!(:list, block)
       hooks = is_a?(Hooks)
       if inherited && hooks
         raise UnsupportedFeatureError.new("inherited hook acquisition is not implemented", phase: :admission)
@@ -108,7 +110,7 @@ module LibTmux
     end
 
     def get(name, index: nil, inherited: true, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "get does not accept a block" if block
+      Internal::ServerOps.reject_block!(:get, block)
       if !(index.nil? || (index.is_a?(Integer) && index >= 0))
         raise ArgumentError, "index must be a nonnegative Integer"
       end
@@ -133,7 +135,7 @@ module LibTmux
     end
 
     def get_or_nil(name, index: nil, inherited: true, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "get_or_nil does not accept a block" if block
+      Internal::ServerOps.reject_block!(:get_or_nil, block)
       get(name, index: index, inherited: inherited, timeout: timeout, cancel: cancel)
     rescue NoMatchError
       nil
@@ -152,17 +154,17 @@ module LibTmux
     end
 
     def [](name, &block)
-      raise ArgumentError, "[] does not accept a block" if block
+      Internal::ServerOps.reject_block!(:[], block)
       get_or_nil(name)
     end
 
     def []=(name, value, &block)
-      raise ArgumentError, "[]= does not accept a block" if block
+      Internal::ServerOps.reject_block!(:[]=, block)
       set(name, value)
     end
 
     def set(name, value, index: nil, append: false, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "set does not accept a block" if block
+      Internal::ServerOps.reject_block!(:set, block)
       value = case value
       when true then "on"
       when false then "off"
@@ -174,7 +176,7 @@ module LibTmux
     end
 
     def unset(name, index: nil, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "unset does not accept a block" if block
+      Internal::ServerOps.reject_block!(:unset, block)
       command = is_a?(Hooks) ? "set-hook" : "set-option"
       Internal::ServerOps.execute_typed(@server, [command, *scope_flags, "-u", "--", option_name(indexed_name(name, index))], timeout: timeout, cancel: cancel)
     end
@@ -249,19 +251,19 @@ module LibTmux
     end
 
     def []=(name, value, &block)
-      raise ArgumentError, "[]= does not accept a block" if block
+      Internal::ServerOps.reject_block!(:[]=, block)
       set(name, command: value)
     end
 
     def set(name, command:, index: nil, append: false, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "set does not accept a block" if block
+      Internal::ServerOps.reject_block!(:set, block)
       raise ArgumentError, "command must be a String" unless command.is_a?(String)
 
       mutate("set-hook", name, command, index: index, append: append, timeout: timeout, cancel: cancel)
     end
 
     def run(name, timeout: 5.0, cancel: nil, &block)
-      raise ArgumentError, "run does not accept a block" if block
+      Internal::ServerOps.reject_block!(:run, block)
       Internal::ServerOps.execute_typed(@server, ["set-hook", *scope_flags, "-R", "--", option_name(name)], timeout: timeout, cancel: cancel)
     end
   end
