@@ -291,7 +291,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L408) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::ClosedError
 
@@ -490,19 +490,19 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#===](../../gems/libtmux/lib/libtmux/criteria.rb#L95) | `bool` | [Criteria](behavior.md#criteria) |
-| [#and](../../gems/libtmux/lib/libtmux/criteria.rb#L83) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [#call](../../gems/libtmux/lib/libtmux/criteria.rb#L95) | `bool` | [Criteria](behavior.md#criteria) |
-| [#entity](../../gems/libtmux/lib/libtmux/criteria.rb#L32) | `::Symbol` | [Criteria](behavior.md#criteria) |
-| [#inspect](../../gems/libtmux/lib/libtmux/criteria.rb#L119) | `::String` | [Criteria](behavior.md#criteria) |
-| [#not](../../gems/libtmux/lib/libtmux/criteria.rb#L91) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [#or](../../gems/libtmux/lib/libtmux/criteria.rb#L87) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [#to_h](../../gems/libtmux/lib/libtmux/criteria.rb#L105) | `::Hash[::String, untyped]` | [Criteria](behavior.md#criteria) |
-| [#to_json](../../gems/libtmux/lib/libtmux/criteria.rb#L111) | `::String` | [Criteria](behavior.md#criteria) |
-| [#to_proc](../../gems/libtmux/lib/libtmux/criteria.rb#L101) | `^(untyped) -> bool` | [Criteria](behavior.md#criteria) |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L34) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [.from_json](../../gems/libtmux/lib/libtmux/criteria.rb#L54) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
-| [.json_schema](../../gems/libtmux/lib/libtmux/criteria.rb#L11) | `::Hash[::String, untyped]` | [Criteria](behavior.md#criteria) |
+| [#===](../../gems/libtmux/lib/libtmux/criteria.rb#L98) | `bool` | [Criteria](behavior.md#criteria) |
+| [#and](../../gems/libtmux/lib/libtmux/criteria.rb#L86) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [#call](../../gems/libtmux/lib/libtmux/criteria.rb#L98) | `bool` | [Criteria](behavior.md#criteria) |
+| [#entity](../../gems/libtmux/lib/libtmux/criteria.rb#L35) | `::Symbol` | [Criteria](behavior.md#criteria) |
+| [#inspect](../../gems/libtmux/lib/libtmux/criteria.rb#L122) | `::String` | [Criteria](behavior.md#criteria) |
+| [#not](../../gems/libtmux/lib/libtmux/criteria.rb#L94) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [#or](../../gems/libtmux/lib/libtmux/criteria.rb#L90) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [#to_h](../../gems/libtmux/lib/libtmux/criteria.rb#L108) | `::Hash[::String, untyped]` | [Criteria](behavior.md#criteria) |
+| [#to_json](../../gems/libtmux/lib/libtmux/criteria.rb#L114) | `::String` | [Criteria](behavior.md#criteria) |
+| [#to_proc](../../gems/libtmux/lib/libtmux/criteria.rb#L104) | `^(untyped) -> bool` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L37) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.from_json](../../gems/libtmux/lib/libtmux/criteria.rb#L57) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.json_schema](../../gems/libtmux/lib/libtmux/criteria.rb#L14) | `::Hash[::String, untyped]` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::GroupResult
 
@@ -804,7 +804,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L408) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::Program
 
@@ -988,7 +988,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L408) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::Snapshot
 
@@ -1172,7 +1172,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L408) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::WindowSnapshot
 
@@ -1201,7 +1201,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L405) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
+| [.build](../../gems/libtmux/lib/libtmux/criteria.rb#L408) | `::LibTmux::FilterExpr` | [Criteria](behavior.md#criteria) |
 
 ## LibTmux::Workspace
 

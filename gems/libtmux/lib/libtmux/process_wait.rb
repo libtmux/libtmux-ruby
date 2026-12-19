@@ -9,25 +9,32 @@ module LibTmux
       P_PID = 1
       WNOHANG = 0x00000001
       WEXITED = 0x00000004
-      private_constant :P_PID, :WNOHANG, :WEXITED
+      # Native wait.h values differ: Linux WNOWAIT=0x01000000, Darwin=0x20.
+      Backend = Data.define(:name, :options, :information_size)
+      private_constant :P_PID, :WNOHANG, :WEXITED, :Backend
 
-      def initialize
-        unless Fiddle::SIZEOF_INT == 4
+      def self.select_backend(platform: RUBY_PLATFORM, sizeof_int: Fiddle::SIZEOF_INT,
+        sizeof_voidp: Fiddle::SIZEOF_VOIDP, sizeof_long: Fiddle::SIZEOF_LONG)
+        unless sizeof_int == 4
           raise UnsupportedFeatureError.new("native process waiting requires a 32-bit C int", phase: :admission)
         end
 
-        # Native wait.h values differ: Linux WNOWAIT=0x01000000, Darwin=0x20.
-        case RUBY_PLATFORM
-        when /linux/
-          @options = WEXITED | 0x01000000
-          @information_size = 128 # Linux siginfo_t has a fixed 128-byte ABI.
-        when /darwin/
-          @options = WEXITED | 0x00000020
-          @information_size = 6 * Fiddle::SIZEOF_INT + 2 * Fiddle::SIZEOF_VOIDP + 8 * Fiddle::SIZEOF_LONG
+        if platform.include?("linux")
+          # Linux siginfo_t has a fixed 128-byte ABI.
+          Backend.new(name: :linux, options: WEXITED | 0x01000000, information_size: 128)
+        elsif platform.include?("darwin")
+          size = 6 * sizeof_int + 2 * sizeof_voidp + 8 * sizeof_long
+          Backend.new(name: :darwin, options: WEXITED | 0x00000020, information_size: size)
         else
           raise UnsupportedFeatureError.new("native process waiting is unavailable on this platform", phase: :admission)
         end
+      end
+      private_class_method :select_backend
 
+      def initialize
+        backend = self.class.__send__(:select_backend)
+        @options = backend.options
+        @information_size = backend.information_size
         @waitid = Fiddle::Function.new(Fiddle::Handle::DEFAULT["waitid"],
           [Fiddle::TYPE_INT, Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT],
           Fiddle::TYPE_INT, need_gvl: false)

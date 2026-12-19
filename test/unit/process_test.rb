@@ -304,6 +304,51 @@ class ProcessExecutorTest < Minitest::Test
     end
   end
 
+  def test_platform_wait_and_readiness_backends_validate_abi_and_platform
+    linux_wait = LibTmux::Internal::ProcessWait.__send__(:select_backend,
+      platform: "aarch64-linux", sizeof_int: 4, sizeof_voidp: 8, sizeof_long: 8)
+    assert_equal :linux, linux_wait.name
+    assert_equal 128, linux_wait.information_size
+    assert_equal 0x01000004, linux_wait.options
+
+    darwin_wait = LibTmux::Internal::ProcessWait.__send__(:select_backend,
+      platform: "arm64-darwin24", sizeof_int: 4, sizeof_voidp: 8, sizeof_long: 8)
+    assert_equal :darwin, darwin_wait.name
+    assert_equal 104, darwin_wait.information_size
+    assert_equal 0x00000024, darwin_wait.options
+
+    assert_raises(LibTmux::UnsupportedFeatureError) do
+      LibTmux::Internal::ProcessWait.__send__(:select_backend,
+        platform: "x86_64-linux", sizeof_int: 8, sizeof_voidp: 8, sizeof_long: 8)
+    end
+    assert_raises(LibTmux::UnsupportedFeatureError) do
+      LibTmux::Internal::ProcessWait.__send__(:select_backend,
+        platform: "x86_64-freebsd", sizeof_int: 4, sizeof_voidp: 8, sizeof_long: 8)
+    end
+
+    require "libtmux/socket_readiness"
+    readiness = LibTmux::Internal.const_get(:ReadinessBackend, false)
+    linux_readiness = readiness.select(platform: "x86_64-linux", sizeof_int: 4, sizeof_voidp: 8)
+    assert_equal :linux, linux_readiness.name
+    assert_equal LibTmux::Internal.const_get(:InotifyReadinessEvents, false), linux_readiness.event_class
+    assert_equal LibTmux::Internal.const_get(:SocketReadiness, false), linux_readiness.socket_class
+
+    darwin_readiness = readiness.select(platform: "arm64-darwin24", sizeof_int: 4, sizeof_voidp: 8)
+    assert_equal :darwin, darwin_readiness.name
+    assert_equal LibTmux::Internal.const_get(:KqueueReadinessEvents, false), darwin_readiness.event_class
+    assert_equal LibTmux::Internal.const_get(:LogSocketReadiness, false), darwin_readiness.socket_class
+
+    assert_raises(LibTmux::UnsupportedFeatureError) do
+      readiness.select(platform: "x86_64-linux", sizeof_int: 8, sizeof_voidp: 8)
+    end
+    assert_raises(LibTmux::UnsupportedFeatureError) do
+      readiness.select(platform: "arm64-darwin24", sizeof_int: 4, sizeof_voidp: 4)
+    end
+    assert_raises(LibTmux::UnsupportedFeatureError) do
+      readiness.select(platform: "x86_64-freebsd", sizeof_int: 4, sizeof_voidp: 8)
+    end
+  end
+
   def test_shared_child_owner_reaps_only_after_final_signal_handoff
     assert LibTmux::Internal.const_defined?(:OwnedChild), "shared child owner is missing"
     child = LibTmux::Internal::OwnedChild.new

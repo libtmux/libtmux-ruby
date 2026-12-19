@@ -7,9 +7,12 @@ require_relative "catalog"
 module LibTmux
   # A schema-validated predicate over captured records; evaluation performs no I/O.
   class FilterExpr
+    SCHEMA_JSON = File.binread(File.expand_path("../../schema/where-v1.json", __dir__)).freeze
+    private_constant :SCHEMA_JSON
+
     # Runtime validation also enforces byte, node, depth and duplicate-key limits.
     def self.json_schema
-      JSON.parse(File.binread(File.expand_path("../../schema/where-v1.json", __dir__)), freeze: true)
+      JSON.parse(SCHEMA_JSON, freeze: true)
     end
 
     PROFILE = "libtmux-ruby.where"

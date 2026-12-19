@@ -11,6 +11,13 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.4 (unreleased)
 
+- Preload `where-v1.json` at require time in `FilterExpr` to avoid blocking
+  `File.binread` inside `Async`'s fiber scheduler and eliminate Ruby 4.0's
+  `IO::Buffer` warning during unit runs. (#224)
+- Factor explicit Linux/Darwin backend descriptors with ABI checks into
+  `Internal::ProcessWait` and `Internal::ReadinessBackend` in
+  `socket_readiness.rb`. (#224)
+
 ## 0.1.4.alpha.5 (2026-12-18)
 
 - Batch `Server#snapshot` full-graph capture into a single nonce-tagged tmux

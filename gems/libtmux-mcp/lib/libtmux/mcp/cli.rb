@@ -142,15 +142,66 @@ module LibTmux
         false
       end
 
-      def server_pid(server)
-        server.display('#{pid}', timeout: @options.fetch(:timeout)).text.strip
+      def server_pid(server, timeout: @options.fetch(:timeout))
+        server.display('#{pid}', timeout: timeout).text.strip
       end
 
       # Stops the server this process started, and only that one: when the
       # socket now answers with another pid, the one it started is already gone.
       def stop_started_server(endpoint, pid)
-        Server.open(endpoint: endpoint) { |server| server.kill(timeout: @options.fetch(:timeout)) if server_pid(server) == pid }
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + @options.fetch(:timeout)
+        exit_io = nil
+        Server.open(endpoint: endpoint) do |server|
+          remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          next unless server_pid(server, timeout: [remaining, 0.01].max) == pid
+
+          exit_io = open_exit_observer(pid.to_i)
+          if exit_io
+            remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            unless server_pid(server, timeout: [remaining, 0.01].max) == pid
+              exit_io.close unless exit_io.closed?
+              exit_io = nil
+              next
+            end
+          end
+          remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          server.kill(timeout: [remaining, 0.01].max)
+        end
       rescue TargetNotFoundError
+        nil
+      ensure
+        wait_for_exit(exit_io, deadline) if exit_io
+      end
+
+      def wait_for_exit(exit_io, deadline)
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        IO.select([exit_io], nil, nil, [remaining, 0].max) if remaining.positive?
+      ensure
+        exit_io.close unless exit_io.closed?
+      end
+
+      def open_exit_observer(pid)
+        return nil unless RUBY_PLATFORM.include?("linux") && pid.positive?
+
+        opener = ProcessIdentity.native("pidfd_open", [Fiddle::TYPE_INT, Fiddle::TYPE_INT], Fiddle::TYPE_INT)
+        fd = opener.call(pid, 0)
+        return nil if fd.negative?
+
+        io = nil
+        begin
+          io = IO.for_fd(fd, autoclose: true)
+          io.close_on_exec = true
+          io
+        rescue Exception
+          if io
+            io.close unless io.closed?
+          else
+            close_fn = Fiddle::Function.new(Fiddle::Handle::DEFAULT["close"], [Fiddle::TYPE_INT], Fiddle::TYPE_INT)
+            close_fn.call(fd)
+          end
+          nil
+        end
+      rescue Fiddle::DLError, SystemCallError, UnsupportedFeatureError
         nil
       end
 

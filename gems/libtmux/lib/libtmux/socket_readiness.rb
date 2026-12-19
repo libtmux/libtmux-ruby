@@ -6,6 +6,30 @@ require "libtmux/errors"
 
 module LibTmux
   module Internal
+    module ReadinessBackend
+      Descriptor = Data.define(:name, :event_class, :socket_class)
+
+      module_function
+
+      def select(platform: RUBY_PLATFORM, sizeof_int: Fiddle::SIZEOF_INT, sizeof_voidp: Fiddle::SIZEOF_VOIDP)
+        unless sizeof_int == 4
+          raise UnsupportedFeatureError.new("owned daemon readiness requires a 32-bit C int", phase: :startup)
+        end
+
+        if platform.include?("linux")
+          Descriptor.new(name: :linux, event_class: InotifyReadinessEvents, socket_class: SocketReadiness)
+        elsif platform.include?("darwin")
+          unless sizeof_voidp == 8
+            raise UnsupportedFeatureError.new("owned daemon readiness requires 64-bit Darwin", phase: :startup)
+          end
+
+          Descriptor.new(name: :darwin, event_class: KqueueReadinessEvents, socket_class: LogSocketReadiness)
+        else
+          raise UnsupportedFeatureError.new("owned daemon readiness requires Linux or Darwin", phase: :startup)
+        end
+      end
+    end
+
     class InotifyReadinessEvents
       attr_reader :reader
 
@@ -60,9 +84,7 @@ module LibTmux
       attr_reader :reader
 
       def initialize(directory)
-        unless Fiddle::SIZEOF_VOIDP == 8
-          raise UnsupportedFeatureError.new("owned daemon readiness requires 64-bit Darwin", phase: :startup)
-        end
+        ReadinessBackend.select(platform: "darwin")
         libc = Fiddle::Handle::DEFAULT
         create = Fiddle::Function.new(libc["kqueue"], [], Fiddle::TYPE_INT)
         @kevent = Fiddle::Function.new(libc["kevent"], [Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP,
@@ -121,10 +143,8 @@ module LibTmux
 
     class SocketReadiness
       def self.new(directory)
-        return LogSocketReadiness.new(directory) if RUBY_PLATFORM.include?("darwin")
-        unless RUBY_PLATFORM.include?("linux")
-          raise UnsupportedFeatureError.new("owned daemon readiness requires Linux or Darwin", phase: :startup)
-        end
+        backend = ReadinessBackend.select
+        return backend.socket_class.new(directory) unless backend.socket_class == self
 
         super
       end
@@ -155,13 +175,9 @@ module LibTmux
 
       def initialize(directory)
         @directory, @bytes_read, @tail = directory, 0, +"".b
-        @events = if RUBY_PLATFORM.include?("darwin")
-          KqueueReadinessEvents.new(directory)
-        elsif RUBY_PLATFORM.include?("linux")
-          InotifyReadinessEvents.new(directory, mask: 0x00000102) # IN_CREATE|IN_MODIFY
-        else
-          raise UnsupportedFeatureError.new("owned log readiness requires Linux or Darwin", phase: :startup)
-        end
+        backend = ReadinessBackend.select
+        options = (backend.name == :linux) ? {mask: 0x00000102} : {} # IN_CREATE|IN_MODIFY on Linux
+        @events = backend.event_class.new(directory, **options)
       end
 
       def reader = @events.reader
@@ -231,6 +247,6 @@ module LibTmux
       end
     end
 
-    private_constant :InotifyReadinessEvents, :KqueueReadinessEvents, :SocketReadiness, :LogSocketReadiness
+    private_constant :ReadinessBackend, :InotifyReadinessEvents, :KqueueReadinessEvents, :SocketReadiness, :LogSocketReadiness
   end
 end

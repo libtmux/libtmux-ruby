@@ -328,10 +328,11 @@ class TmuxVersionCheckTest < Minitest::Test
       next assert_refused(fixture) if refused?(fixture)
       Dir.mktmpdir("libtmux-ruby-version-check-") do |directory|
         started = []
+        target_client = LibTmuxTest::StubExecutable.resolve_tmux(CLIENT_PATH.call)
         ["selected tmux", "selected-\xFF".b].each do |name|
           selected = File.join(directory, name)
           begin
-            File.symlink(CLIENT_PATH.call, selected)
+            File.symlink(target_client, selected)
           rescue Errno::EILSEQ
             # APFS rejects file names that are not valid UTF-8.
             raise unless RUBY_PLATFORM.include?("darwin") && !name.dup.force_encoding(Encoding::UTF_8).valid_encoding?

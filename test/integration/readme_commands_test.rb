@@ -304,8 +304,9 @@ class ReadmeCommandsTest < Minitest::Test
   # A runner whose tmux ignores kill-server, with one server it cannot stop.
   def with_a_server_kill_server_leaves
     real = Sandbox.new
+    target_tmux = LibTmuxTest::StubExecutable.resolve_tmux(real.tmux)
     Dir.mktmpdir("libtmux-ruby-readme-noop-") do |bin|
-      noop = LibTmuxTest::StubExecutable.write(File.join(bin, "tmux"), <<~'STUB', TMUX: real.tmux)
+      noop = LibTmuxTest::StubExecutable.write(File.join(bin, "tmux"), <<~'STUB', TMUX: target_tmux)
         exit if ARGV.include?("kill-server")
         exec TMUX, *ARGV
       STUB
@@ -314,7 +315,7 @@ class ReadmeCommandsTest < Minitest::Test
         assert sandbox.run(sandbox.tmux, "-L", "agent", "-f", "/dev/null", "new-session", "-d", "-s", "work").status.success?
         yield sandbox
       ensure
-        LibTmuxTest::Sandbox.release(sandbox.directory, tmux: real.tmux)
+        LibTmuxTest::Sandbox.release(sandbox.directory, tmux: target_tmux)
         real.close
       end
     end

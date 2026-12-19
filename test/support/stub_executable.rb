@@ -19,5 +19,23 @@ module LibTmuxTest
       File.write(path, "#{SHEBANG}\n#{prelude}#{body}", perm: 0o700)
       path
     end
+
+    # Resolves past symlink-dispatched shim managers (mise/asdf/rtx) only when
+    # a non-shim tmux binary on PATH reports the exact same -V version line.
+    def self.resolve_tmux(path)
+      resolved = File.realpath(path)
+      return path unless %w[mise asdf rtx].include?(File.basename(resolved))
+
+      expected_version = IO.popen([path, "-V"], &:read).strip
+      ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).each do |directory|
+        candidate = File.join(directory, "tmux")
+        next unless File.file?(candidate) && File.executable?(candidate)
+        next if File.realpath(candidate) == resolved
+        next unless IO.popen([candidate, "-V"], &:read).strip == expected_version
+
+        return candidate
+      end
+      raise "no non-shim tmux matching #{expected_version.inspect} found on PATH"
+    end
   end
 end

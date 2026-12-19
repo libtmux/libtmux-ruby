@@ -15,6 +15,11 @@ at one version, so a release has a section in each changelog.
 
 ## 0.1.4 (unreleased)
 
+- Resolve past symlink-dispatched shims (such as `mise`) in
+  `TmuxVersionCheckTest` renamed-executable and `ReadmeCommandsTest` noop-stub
+  tests, and give `MCPMutationTest` and `MCPEnrollmentTest` deadline headroom
+  for shim/load latency. (#224)
+
 ## 0.1.4.alpha.5 (2026-12-18)
 
 - Refresh `docs/reference/api.md`, `docs/reference/behavior.md`,
