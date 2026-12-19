@@ -251,6 +251,7 @@ module LibTmux
         result = @server.run(argv, timeout: remaining, cancel: budget.fetch(:cancel))
         identity = TmuxVersion.parse_daemon_identity(result, marker, phase: :capture)
         budget[:bytes] += result.stderr.bytesize
+        capacity("capture exceeds its total byte limit") if budget.fetch(:bytes) > budget.fetch(:max_bytes)
         budget[:rows] += 1
         budget.fetch(:reads) << {source: :server, attempt: attempt, started_at: started_at, finished_at: monotonic,
                                 bytes: result.stderr.bytesize, rows: 1}

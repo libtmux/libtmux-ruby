@@ -316,6 +316,28 @@ class SnapshotTest < Minitest::Test
     end
     assert_equal :observed, error.delivery
     assert_equal :capture, error.phase
+
+    # Identity probe stderr bytes must stop fallback before list-sessions runs.
+    seen = []
+    probe_server = Object.new
+    probe_server.define_singleton_method(:run) do |argv, **_options|
+      if argv.include?(";")
+        seen << :batched
+        LibTmux::CommandResult.new(stdout: "".b, stderr: "no current target\n".b,
+          status: fail_status, elapsed_seconds: 0.01, pid: nil, argv: argv)
+      else
+        seen << argv.first
+        marker = argv.last.split('#{').first
+        LibTmux::CommandResult.new(stdout: "".b, stderr: "unknown command: #{marker}3.4,100,200\n".b,
+          status: fail_status, elapsed_seconds: 0.01, pid: nil, argv: argv)
+      end
+    end
+    cap_error = assert_raises(LibTmux::CapacityError) do
+      LibTmux::Internal::Capture.new(probe_server, binding_key: "binding").call(max_bytes: 20)
+    end
+    assert_equal :observed, cap_error.delivery
+    assert_equal :capture, cap_error.phase
+    assert_equal [:batched, "run-shel"], seen
   end
 
   private

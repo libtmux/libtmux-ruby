@@ -319,7 +319,7 @@ module LibTmux
           raise CapacityError.new("authored output exceeds response reservation", phase: :admission)
         end
         target = arguments.fetch("target")
-        reference = @server.__send__(:with_bound_endpoint) do |_endpoint, pin|
+        reference = LibTmux::Internal::ServerOps.with_bound_endpoint(@server) do |_endpoint, pin|
           unless target.fetch("generation") == pin.key
             raise TargetNotFoundError.new("authored target belongs to another binding", phase: :admission)
           end

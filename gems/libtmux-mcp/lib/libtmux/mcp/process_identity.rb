@@ -88,12 +88,38 @@ module LibTmux
         raise TransportError.new("process descriptor poll remained interrupted", phase: :read)
       end
 
+      def self.read_procfs(fd, limit)
+        read_fn = native("read", [Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP, Fiddle::TYPE_SIZE_T], Fiddle::TYPE_SSIZE_T)
+        raw = +"".b
+        chunk = "\0".b * 4096
+        retries = 0
+        while raw.bytesize < limit
+          want = [chunk.bytesize, limit - raw.bytesize].min
+          count = read_fn.call(fd, chunk, want)
+          if count.negative?
+            errno = Fiddle.last_error
+            if errno == Errno::EINTR::Errno
+              retries += 1
+              raise SystemCallError.new("read", errno) if retries > 16
+              next
+            end
+            raise SystemCallError.new("read", errno)
+          end
+          break if count.zero?
+          retries = 0
+          raw << chunk.byteslice(0, count)
+        end
+        raw
+      end
+      private_class_method :read_procfs
+
       def self.procfs_namespace
         File.open("/proc/self/status") do |status|
           buffer = "\0" * 256
           statfs = native("fstatfs", [Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP], Fiddle::TYPE_INT)
           valid = statfs.call(status.fileno, buffer).zero? && buffer.unpack1("l!") == 0x9fa0
-          rows = status.read(65_537).lines.grep(/^NSpid:/)
+          # Read via libc to avoid Ruby 4.0's IO::Buffer warning under Async's fiber scheduler.
+          rows = read_procfs(status.fileno, 65_537).lines.grep(/^NSpid:/)
           valid &&= rows.length == 1 && rows.first.split.drop(1) == [Process.pid.to_s]
           raise UnsupportedFeatureError.new("process cursors require procfs in the caller PID namespace", phase: :admission) unless valid
         end
@@ -142,7 +168,7 @@ module LibTmux
 
       def self.acquire_linux(server, server_pid, pane_pid, budget, resources)
         own_namespace = resources.add(procfs_namespace)
-        route = server.__send__(:with_bound_endpoint) { |_endpoint, pin| pin.command_prefix.last }
+        route = LibTmux::Internal::ServerOps.with_bound_endpoint(server) { |_endpoint, pin| pin.command_prefix.last }
         socket = resources.add(Socket.new(Socket::AF_UNIX, Socket::SOCK_STREAM, 0))
         address = Socket.sockaddr_un(route)
         loop do

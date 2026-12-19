@@ -28,7 +28,7 @@ begin
       puts "planned steps: #{plan.steps.length}"
       result = plan.apply(server: server)
       puts "applied: #{result.success?}"
-      sessions = server.list_sessions.map { |session| session.snapshot.name }
+      sessions = server.snapshot.sessions.map(&:name)
       puts "sessions: #{sessions.join(', ')}"
     end
   end
