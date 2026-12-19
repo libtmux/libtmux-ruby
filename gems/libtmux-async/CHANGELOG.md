@@ -9,7 +9,9 @@ The gems are released together at one version, so every release has a section
 here. Changes that span gems, such as documentation, CI and release tooling, are
 in the [main changelog](../../CHANGELOG.md).
 
-## 0.1.4 (unreleased)
+## 0.1.5 (unreleased)
+
+## 0.1.5.alpha.1 (2026-12-18)
 
 - Migrate `Thread.handle_interrupt` to `LibTmux::Internal::InterruptGuard` and
   conform to StandardRB, preserving `StopIteration` propagation in
