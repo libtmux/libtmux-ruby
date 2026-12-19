@@ -415,6 +415,37 @@ class McpCLIIntegrationTest < Minitest::Test
     end
   end
 
+  def test_stop_started_server_waits_for_exit_even_after_target_not_found
+    reader, writer = IO.pipe
+    out_r, out_w = IO.pipe
+    cli = LibTmux::MCP::CLI.__send__(:new, ["--timeout", "1"], reader, out_w, StringIO.new)
+    fake_server = Object.new
+    fake_server.define_singleton_method(:display) { |_fmt, timeout:| Struct.new(:text).new("4242\n") }
+    fake_server.define_singleton_method(:kill) { |timeout:| raise LibTmux::TargetNotFoundError, "gone" }
+    exit_reader, exit_writer = IO.pipe
+    waited = false
+    original_select = IO.method(:select)
+    cli.define_singleton_method(:open_exit_observer) { |_pid| exit_reader }
+    cli.define_singleton_method(:wait_for_exit) do |io, _deadline|
+      waited = (io == exit_reader)
+      original_select.call([io], nil, nil, 0.5)
+    ensure
+      io.close unless io.closed?
+    end
+    exit_writer.write("x")
+    original_open = LibTmux::Server.method(:open)
+    LibTmux::Server.define_singleton_method(:open) { |**_, &block| block.call(fake_server) }
+    begin
+      cli.__send__(:stop_started_server, nil, "4242")
+    ensure
+      LibTmux::Server.define_singleton_method(:open, original_open)
+      exit_writer.close unless exit_writer.closed?
+      [reader, writer, out_r, out_w].each { |io| io.close unless io.closed? }
+    end
+    assert waited, "stop_started_server skipped exit wait after TargetNotFoundError"
+    assert exit_reader.closed?, "stop_started_server leaked exit observer IO"
+  end
+
   private
 
   def with_protocol_peer(source)

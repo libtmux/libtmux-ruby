@@ -328,8 +328,19 @@ class ProcessExecutorTest < Minitest::Test
 
     require "libtmux/socket_readiness"
     readiness = LibTmux::Internal.const_get(:ReadinessBackend, false)
-    assert_equal :linux, readiness.select(platform: "x86_64-linux", sizeof_int: 4, sizeof_voidp: 8).name
-    assert_equal :darwin, readiness.select(platform: "arm64-darwin24", sizeof_int: 4, sizeof_voidp: 8).name
+    linux_readiness = readiness.select(platform: "x86_64-linux", sizeof_int: 4, sizeof_voidp: 8)
+    assert_equal :linux, linux_readiness.name
+    assert_equal LibTmux::Internal.const_get(:InotifyReadinessEvents, false), linux_readiness.event_class
+    assert_equal LibTmux::Internal.const_get(:SocketReadiness, false), linux_readiness.socket_class
+
+    darwin_readiness = readiness.select(platform: "arm64-darwin24", sizeof_int: 4, sizeof_voidp: 8)
+    assert_equal :darwin, darwin_readiness.name
+    assert_equal LibTmux::Internal.const_get(:KqueueReadinessEvents, false), darwin_readiness.event_class
+    assert_equal LibTmux::Internal.const_get(:LogSocketReadiness, false), darwin_readiness.socket_class
+
+    assert_raises(LibTmux::UnsupportedFeatureError) do
+      readiness.select(platform: "x86_64-linux", sizeof_int: 8, sizeof_voidp: 8)
+    end
     assert_raises(LibTmux::UnsupportedFeatureError) do
       readiness.select(platform: "arm64-darwin24", sizeof_int: 4, sizeof_voidp: 4)
     end

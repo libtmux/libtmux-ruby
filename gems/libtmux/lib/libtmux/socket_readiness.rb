@@ -83,7 +83,7 @@ module LibTmux
     class KqueueReadinessEvents
       attr_reader :reader
 
-      def initialize(directory, mask: nil)
+      def initialize(directory)
         ReadinessBackend.select(platform: "darwin")
         libc = Fiddle::Handle::DEFAULT
         create = Fiddle::Function.new(libc["kqueue"], [], Fiddle::TYPE_INT)
@@ -176,7 +176,8 @@ module LibTmux
       def initialize(directory)
         @directory, @bytes_read, @tail = directory, 0, +"".b
         backend = ReadinessBackend.select
-        @events = backend.event_class.new(directory, mask: 0x00000102) # IN_CREATE|IN_MODIFY on Linux
+        options = (backend.name == :linux) ? {mask: 0x00000102} : {} # IN_CREATE|IN_MODIFY on Linux
+        @events = backend.event_class.new(directory, **options)
       end
 
       def reader = @events.reader
