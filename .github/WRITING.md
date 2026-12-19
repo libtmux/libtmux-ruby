@@ -99,3 +99,10 @@ one file under its unreleased heading, using relative `../../` repository links
 inside gem changelogs. All four gems share one `0.1.N` version; when a release
 has no entries for a gem, write ``No entries for `libtmux-mcp`.`` under its
 heading (`test/unit/changelog_test.rb`).
+
+A final release entry explains the complete net user-facing delta since the
+previous final release, excluding prereleases (`alpha`, `beta`, `rc`). Fold
+intervening prerelease changes under the final release heading, remove
+superseded prerelease headings, drop prerelease-only churn, and never write a
+promotion stub. See
+[`libtmux/.github` `WRITING.md`](https://github.com/libtmux/.github/blob/main/WRITING.md#changelog-and-release-notes).
