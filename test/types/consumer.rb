@@ -32,8 +32,8 @@ class SignatureConsumer
       substitution = RBS::Substitution.build(definition.type_params, type.args)
       overloads = overloads.map { |entry| entry.sub(substitution) }
     end
-    checker = RBS::Test::TypeCheck.new(self_class: singleton ? klass.singleton_class : klass,
-      instance_class: klass, class_class: klass.singleton_class, builder: @builder,
+    context_class = singleton ? RBS::Test::TypeCheck::SingletonContext : RBS::Test::TypeCheck::InstanceContext
+    checker = RBS::Test::TypeCheck.new(context: context_class.new(klass: klass), builder: @builder,
       sample_size: nil, unchecked_classes: [])
     spy = RBS::UnitTest::Spy.wrap(receiver, method)
     trace = nil
