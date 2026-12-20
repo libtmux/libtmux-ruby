@@ -11,7 +11,7 @@ group :test do
   gem "fiddle", "~> 1.1"
   gem "fileutils", "~> 1.8"
   gem "minitest", "~> 6.0"
-  gem "open3", "~> 0.2"
+  gem "open3", "~> 0.3"
   gem "standard", "~> 1.57", require: false
 end
 

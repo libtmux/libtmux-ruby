@@ -74,7 +74,7 @@ GEM
     minitest (6.0.6)
       drb (~> 2.0)
       prism (~> 1.5)
-    open3 (0.2.1)
+    open3 (0.3.1)
     optparse (0.8.1)
     parallel (2.3.0)
     parser (3.3.13.0)
@@ -147,7 +147,7 @@ DEPENDENCIES
   libtmux-mcp!
   libtmux-workspace!
   minitest (~> 6.0)
-  open3 (~> 0.2)
+  open3 (~> 0.3)
   rake (~> 13.3)
   rbs (~> 4.3)
   standard (~> 1.57)
@@ -181,7 +181,7 @@ CHECKSUMS
   logger (1.7.0) sha256=196edec7cc44b66cfb40f9755ce11b392f21f7967696af15d274dde7edff0203
   mcp (1.5.1) sha256=883ddd0f59e5bf43805e300158c7ecc4b6a559d126d584d41bd241355545bedf
   minitest (6.0.6) sha256=153ea36d1d987a62942382b61075745042a2b3123b1cd48f4c3675af9cc7d6f1
-  open3 (0.2.1) sha256=8e2d7d2113526351201438c1aa35c8139f0141c9e8913baa007c898973bf3952
+  open3 (0.3.1) sha256=6685b0cc22ba79d41dd44abd7d2988c37bf6bd052295352498f5057b1f034cad
   optparse (0.8.1) sha256=42bea10d53907ccff4f080a69991441d611fbf8733b60ed1ce9ee365ce03bd1a
   parallel (2.3.0) sha256=f75a3e904101ce6a1ccb6b8dc800cbafd42166d83330192438dcf29395167a6f
   parser (3.3.13.0) sha256=e02f9b63c2fe05b0c68f692ba4df89b3cb113b663964f75d988fbebfd6c3deca
