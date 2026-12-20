@@ -16,5 +16,5 @@ group :test do
 end
 
 gem "rake", "~> 13.3"
-gem "rbs", "~> 3.10"
+gem "rbs", "~> 4.3"
 gem "yard", "~> 0.9"
