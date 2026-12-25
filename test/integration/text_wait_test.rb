@@ -209,13 +209,18 @@ class TextWaitTest < Minitest::Test
   end
 
   def test_reports_when_a_retained_pane_process_exits
-    with_pane do |_server, session, pane|
-      session.list_windows.first.options.set("remain-on-exit", "on")
-      pane.send_text("exit")
-      pane.send_keys("Enter")
+    with_pane(program: "#{PROGRAM}puts 'fixture ended'") do |_server, session, pane|
+      options = session.list_windows.first.options
+      options.set("remain-on-exit", "on")
+      # Before 3.7, tmux can report the pane dead before it draws "Pane is dead"; draw nothing.
+      options.set("remain-on-exit-format", "")
 
-      error = assert_raises(LibTmux::PaneDied) { pane.wait_for_text(REPLY, interval: 0.03, timeout: 1) }
+      error = wait_for_end(pane) do
+        pane.send_text("exit")
+        pane.send_keys("Enter")
+      end
       assert_equal :pane_exited, error.reason
+      assert_includes error.text, "fixture ended"
       assert_equal pane.capture(join: true).text, error.text
     end
   end
