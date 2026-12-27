@@ -6,6 +6,6 @@ authors:
   orcid: "https://orcid.org/0000-0002-2568-415X"
 title: "libtmux-ruby"
 type: software
-url: "https://libtmux.org/en/ruby/"
+url: "https://libtmux.org/ruby/"
 repository-code: "https://github.com/libtmux/libtmux-ruby"
 license: MIT

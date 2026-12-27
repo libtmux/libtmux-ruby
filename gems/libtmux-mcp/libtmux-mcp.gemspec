@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
   spec.metadata = {
     "source_code_uri" => spec.homepage,
     "changelog_uri" => "#{spec.homepage}/blob/master/gems/libtmux-mcp/CHANGELOG.md",
-    "documentation_uri" => "https://libtmux.org/en/ruby/v#{spec.version}/mcp/"
+    "documentation_uri" => "https://libtmux.org/ruby/mcp/"
   }
   spec.require_paths = ["lib"]
   spec.bindir = "exe"

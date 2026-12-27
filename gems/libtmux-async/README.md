@@ -16,13 +16,13 @@ Run libtmux operations inside an application-owned Async task: a
 [control replies][guardedreply] and
 [event subscriptions][async-controlsubscription].
 
-[API reference](https://libtmux.org/en/ruby/latest/reference/libtmux-async/) ·
-[Guide](https://libtmux.org/en/ruby/latest/guides/async/) ·
+[API reference](https://libtmux.org/ruby/reference/libtmux-async/) ·
+[Guide](https://libtmux.org/ruby/guides/async/) ·
 [RubyGems](https://rubygems.org/gems/libtmux-async)
 
 [![compatibility](https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml/badge.svg)](https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml)
 [![libtmux-async](https://img.shields.io/gem/v/libtmux-async?label=libtmux-async)](https://rubygems.org/gems/libtmux-async)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/ruby/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/ruby/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/libtmux/libtmux-ruby/blob/master/LICENSE)
 
 </div>
@@ -292,36 +292,36 @@ The contract is in [Control connections][behavior-control].
 
 | | |
 | --- | --- |
-| [Reference](https://libtmux.org/en/ruby/latest/reference/libtmux-async/) | The Async classes, one page each |
-| [Async guide](https://libtmux.org/en/ruby/latest/guides/async/) | Running concurrent commands within an owned scope |
+| [Reference](https://libtmux.org/ruby/reference/libtmux-async/) | The Async classes, one page each |
+| [Async guide](https://libtmux.org/ruby/guides/async/) | Running concurrent commands within an owned scope |
 | [Execution modes][doc-modes] | Blocking calls, Async tasks and control subscriptions |
 | [Recipes][doc-recipes] | Complete programs and their excerpts |
 | [Public behavior][behavior-async-scope] | Scheduling, ownership and limits of a scope |
 
-[async-controlconnection-events]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-controlconnection-events/
-[async-controlconnection-exchange]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-controlconnection-exchange/
-[async-controlconnection-pause_output]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-controlconnection-pause_output/
-[async-controlconnection-resume_output]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-controlconnection-resume_output/
-[async-controlconnection-subscribe]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-controlconnection-subscribe/
-[async-controlsubscription]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-controlsubscription/
-[async-open]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-open/
-[async-scope-map]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-scope-map/
-[async-server]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-server/
-[async-server-open_control]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-server-open_control/
-[async-server-run]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-server-run/
-[async-server-wait_for]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-server-wait_for/
+[async-controlconnection-events]: https://libtmux.org/ruby/reference/libtmux-async-controlconnection-events/
+[async-controlconnection-exchange]: https://libtmux.org/ruby/reference/libtmux-async-controlconnection-exchange/
+[async-controlconnection-pause_output]: https://libtmux.org/ruby/reference/libtmux-async-controlconnection-pause_output/
+[async-controlconnection-resume_output]: https://libtmux.org/ruby/reference/libtmux-async-controlconnection-resume_output/
+[async-controlconnection-subscribe]: https://libtmux.org/ruby/reference/libtmux-async-controlconnection-subscribe/
+[async-controlsubscription]: https://libtmux.org/ruby/reference/libtmux-async-controlsubscription/
+[async-open]: https://libtmux.org/ruby/reference/libtmux-async-open/
+[async-scope-map]: https://libtmux.org/ruby/reference/libtmux-async-scope-map/
+[async-server]: https://libtmux.org/ruby/reference/libtmux-async-server/
+[async-server-open_control]: https://libtmux.org/ruby/reference/libtmux-async-server-open_control/
+[async-server-run]: https://libtmux.org/ruby/reference/libtmux-async-server-run/
+[async-server-wait_for]: https://libtmux.org/ruby/reference/libtmux-async-server-wait_for/
 [behavior-async-map]: ../../docs/reference/behavior.md#async-map
 [behavior-async-scope]: ../../docs/reference/behavior.md#async-scope
 [behavior-control]: ../../docs/reference/behavior.md#control-connections
-[cancelled]: https://libtmux.org/en/ruby/latest/reference/libtmux-cancelled/
-[commandresult]: https://libtmux.org/en/ruby/latest/reference/libtmux-commandresult/
+[cancelled]: https://libtmux.org/ruby/reference/libtmux-cancelled/
+[commandresult]: https://libtmux.org/ruby/reference/libtmux-commandresult/
 [compat]: https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml
 [doc-modes]: ../../docs/modes.md
 [doc-recipes]: ../../docs/recipes.md
-[guardedreply]: https://libtmux.org/en/ruby/latest/reference/libtmux-guardedreply/
-[server]: https://libtmux.org/en/ruby/latest/reference/libtmux-server/
-[server-start]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-start/
-[unsupportedfeatureerror]: https://libtmux.org/en/ruby/latest/reference/libtmux-unsupportedfeatureerror/
+[guardedreply]: https://libtmux.org/ruby/reference/libtmux-guardedreply/
+[server]: https://libtmux.org/ruby/reference/libtmux-server/
+[server-start]: https://libtmux.org/ruby/reference/libtmux-server-start/
+[unsupportedfeatureerror]: https://libtmux.org/ruby/reference/libtmux-unsupportedfeatureerror/
 
-[async-server-capabilities]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-server-capabilities/
+[async-server-capabilities]: https://libtmux.org/ruby/reference/libtmux-async-server-capabilities/
 [behavior-capabilities]: ../../docs/reference/behavior.md#daemon-capabilities

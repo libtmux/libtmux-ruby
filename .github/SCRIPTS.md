@@ -55,8 +55,3 @@ real tmux.
 - Shell commands that a README prints, which a test runs as written, and the
   `script` argument of the MCP run tool, which a test passes to a shell
   because the shell is the subject.
-- `.github/workflows/docs.yml`, which has not moved onto the shared
-  `port-docs.yml`. The shared workflow does not yet accept the `v<N>.x` release
-  branches, the `branch` dispatch kind or the publish environments this port
-  uses. [libtmux/docs#326](https://github.com/libtmux/docs/issues/326) tracks
-  the gap.

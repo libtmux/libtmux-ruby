@@ -15,14 +15,14 @@ Expose a tmux server over MCP stdio. Read snapshots, capture pane output and
 wait for events, or enable creation, input and shell commands one tool at a
 time.
 
-[API reference](https://libtmux.org/en/ruby/latest/mcp/reference/) ·
-[Tools](https://libtmux.org/en/ruby/latest/mcp/tools/) ·
-[Guides](https://libtmux.org/en/ruby/latest/mcp/guides/) ·
+[API reference](https://libtmux.org/ruby/mcp/reference/) ·
+[Tools](https://libtmux.org/ruby/mcp/tools/) ·
+[Guides](https://libtmux.org/ruby/mcp/guides/) ·
 [RubyGems](https://rubygems.org/gems/libtmux-mcp)
 
 [![compatibility](https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml/badge.svg)](https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml)
 [![libtmux-mcp](https://img.shields.io/gem/v/libtmux-mcp?label=libtmux-mcp)](https://rubygems.org/gems/libtmux-mcp)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/ruby/latest/mcp/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/ruby/mcp/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/libtmux/libtmux-ruby/blob/master/LICENSE)
 
 </div>
@@ -166,10 +166,10 @@ result schema. Repeat `--enable-tool` for each additional tool.
 
 | Tools | Default | Purpose |
 | --- | --- | --- |
-| [`tmux_capabilities`](https://libtmux.org/en/ruby/latest/mcp/tools/tmux_capabilities/), [`tmux_snapshot`](https://libtmux.org/en/ruby/latest/mcp/tools/tmux_snapshot/) | Enabled | Discover capabilities and query captured metadata |
-| [`tmux_capture`](https://libtmux.org/en/ruby/latest/mcp/tools/tmux_capture/), [`tmux_wait`](https://libtmux.org/en/ruby/latest/mcp/tools/tmux_wait/) | Disabled | Capture a screen or wait for text/process exit |
-| [`tmux_create`](https://libtmux.org/en/ruby/latest/mcp/tools/tmux_create/), [`tmux_send`](https://libtmux.org/en/ruby/latest/mcp/tools/tmux_send/), [`tmux_close`](https://libtmux.org/en/ruby/latest/mcp/tools/tmux_close/) | Disabled | Create entities, send text/keys and tear down exact targets |
-| [`tmux_run`](https://libtmux.org/en/ruby/latest/mcp/tools/tmux_run/) | Disabled | Run a script in an explicitly enrolled zsh shell |
+| [`tmux_capabilities`](https://libtmux.org/ruby/mcp/tools/tmux_capabilities/), [`tmux_snapshot`](https://libtmux.org/ruby/mcp/tools/tmux_snapshot/) | Enabled | Discover capabilities and query captured metadata |
+| [`tmux_capture`](https://libtmux.org/ruby/mcp/tools/tmux_capture/), [`tmux_wait`](https://libtmux.org/ruby/mcp/tools/tmux_wait/) | Disabled | Capture a screen or wait for text/process exit |
+| [`tmux_create`](https://libtmux.org/ruby/mcp/tools/tmux_create/), [`tmux_send`](https://libtmux.org/ruby/mcp/tools/tmux_send/), [`tmux_close`](https://libtmux.org/ruby/mcp/tools/tmux_close/) | Disabled | Create entities, send text/keys and tear down exact targets |
+| [`tmux_run`](https://libtmux.org/ruby/mcp/tools/tmux_run/) | Disabled | Run a script in an explicitly enrolled zsh shell |
 
 - Disabled tools are absent from discovery and denied on direct application
   calls.
@@ -385,33 +385,33 @@ pass the invitation to [`accept_shell`][mcp-application-accept_shell].
 
 | | |
 | --- | --- |
-| [Reference](https://libtmux.org/en/ruby/latest/mcp/reference/) | The embedding types and methods |
-| [Tools](https://libtmux.org/en/ruby/latest/mcp/tools/) | One page per tool, with arguments, limits and result schema |
+| [Reference](https://libtmux.org/ruby/mcp/reference/) | The embedding types and methods |
+| [Tools](https://libtmux.org/ruby/mcp/tools/) | One page per tool, with arguments, limits and result schema |
 | [Guides][mcp-guides] | Connect a client to a private tmux server and select its tools |
 | [Resources][mcp-resources] | Metadata pages and pane screens as URIs |
 | [Public behavior][behavior-mcp-application] | The application, transport and command |
 
-[async]: https://libtmux.org/en/ruby/latest/reference/libtmux-async/
-[async-server]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-server/
+[async]: https://libtmux.org/ruby/reference/libtmux-async/
+[async-server]: https://libtmux.org/ruby/reference/libtmux-async-server/
 [behavior-mcp-application]: ../../docs/reference/behavior.md#mcp-application
 [compat]: https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml
-[mcp-application]: https://libtmux.org/en/ruby/latest/mcp/reference/libtmux-mcp-application/
-[mcp-application-accept_shell]: https://libtmux.org/en/ruby/latest/mcp/reference/libtmux-mcp-application-accept_shell/
-[mcp-application-close]: https://libtmux.org/en/ruby/latest/mcp/reference/libtmux-mcp-application-close/
-[mcp-application-invite_shell]: https://libtmux.org/en/ruby/latest/mcp/reference/libtmux-mcp-application-invite_shell/
-[mcp-application-sdk_server]: https://libtmux.org/en/ruby/latest/mcp/reference/libtmux-mcp-application-sdk_server/
-[mcp-guides]: https://libtmux.org/en/ruby/latest/mcp/guides/
-[mcp-resources]: https://libtmux.org/en/ruby/latest/mcp/resources/
-[mcp-snapshots-topic]: https://libtmux.org/en/ruby/latest/mcp/topics/snapshots-and-references/
-[mcp-stdiotransport]: https://libtmux.org/en/ruby/latest/mcp/reference/libtmux-mcp-stdiotransport/
-[resource-tmux_metadata]: https://libtmux.org/en/ruby/latest/mcp/resources/templates/tmux_metadata/
-[resource-tmux_metadata_page]: https://libtmux.org/en/ruby/latest/mcp/resources/templates/tmux_metadata_page/
-[resource-tmux_screen]: https://libtmux.org/en/ruby/latest/mcp/resources/templates/tmux_screen/
-[tool-tmux_capabilities]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_capabilities/
-[tool-tmux_capture]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_capture/
-[tool-tmux_close]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_close/
-[tool-tmux_create]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_create/
-[tool-tmux_run]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_run/
-[tool-tmux_send]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_send/
-[tool-tmux_snapshot]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_snapshot/
-[tool-tmux_wait]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_wait/
+[mcp-application]: https://libtmux.org/ruby/mcp/reference/libtmux-mcp-application/
+[mcp-application-accept_shell]: https://libtmux.org/ruby/mcp/reference/libtmux-mcp-application-accept_shell/
+[mcp-application-close]: https://libtmux.org/ruby/mcp/reference/libtmux-mcp-application-close/
+[mcp-application-invite_shell]: https://libtmux.org/ruby/mcp/reference/libtmux-mcp-application-invite_shell/
+[mcp-application-sdk_server]: https://libtmux.org/ruby/mcp/reference/libtmux-mcp-application-sdk_server/
+[mcp-guides]: https://libtmux.org/ruby/mcp/guides/
+[mcp-resources]: https://libtmux.org/ruby/mcp/resources/
+[mcp-snapshots-topic]: https://libtmux.org/ruby/mcp/topics/snapshots-and-references/
+[mcp-stdiotransport]: https://libtmux.org/ruby/mcp/reference/libtmux-mcp-stdiotransport/
+[resource-tmux_metadata]: https://libtmux.org/ruby/mcp/resources/templates/tmux_metadata/
+[resource-tmux_metadata_page]: https://libtmux.org/ruby/mcp/resources/templates/tmux_metadata_page/
+[resource-tmux_screen]: https://libtmux.org/ruby/mcp/resources/templates/tmux_screen/
+[tool-tmux_capabilities]: https://libtmux.org/ruby/mcp/tools/tmux_capabilities/
+[tool-tmux_capture]: https://libtmux.org/ruby/mcp/tools/tmux_capture/
+[tool-tmux_close]: https://libtmux.org/ruby/mcp/tools/tmux_close/
+[tool-tmux_create]: https://libtmux.org/ruby/mcp/tools/tmux_create/
+[tool-tmux_run]: https://libtmux.org/ruby/mcp/tools/tmux_run/
+[tool-tmux_send]: https://libtmux.org/ruby/mcp/tools/tmux_send/
+[tool-tmux_snapshot]: https://libtmux.org/ruby/mcp/tools/tmux_snapshot/
+[tool-tmux_wait]: https://libtmux.org/ruby/mcp/tools/tmux_wait/
