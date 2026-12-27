@@ -14,7 +14,7 @@ Gem::Specification.new do |spec|
   spec.metadata = {
     "source_code_uri" => spec.homepage,
     "changelog_uri" => "#{spec.homepage}/blob/master/gems/libtmux-workspace/CHANGELOG.md",
-    "documentation_uri" => "https://libtmux.org/en/ruby/v#{spec.version}/workspace/"
+    "documentation_uri" => "https://libtmux.org/ruby/workspace/"
   }
   spec.require_paths = ["lib"]
   spec.bindir = "exe"

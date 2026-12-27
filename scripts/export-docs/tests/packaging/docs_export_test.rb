@@ -25,7 +25,7 @@ class DocsExportTest < Minitest::Test
     packages.each do |entry|
       name = entry.fetch("name")
       spec = Gem::Specification.find_by_name(name)
-      assert_equal "https://libtmux.org/en/ruby/v#{spec.version}/#{expected_paths.fetch(name)}",
+      assert_equal "https://libtmux.org/ruby/#{expected_paths.fetch(name)}",
         spec.metadata.fetch("documentation_uri")
     end
     assert_equal PublicAPI.new.records.map { |record| record.fetch("id") }, symbols.map { |symbol| symbol.fetch("id") }

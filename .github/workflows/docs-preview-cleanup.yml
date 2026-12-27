@@ -33,4 +33,4 @@ jobs:
             echo 'pull request number must be numeric' >&2
             exit 1
           }
-          aws s3 rm "s3://$BUCKET/en/ruby/pr-$PR/" --recursive
+          aws s3 rm "s3://$BUCKET/pr-ruby-$PR/" --recursive
