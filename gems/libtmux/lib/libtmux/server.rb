@@ -151,6 +151,8 @@ module LibTmux
     attr_reader :endpoint
 
     # Does nothing. It tests how the docs build treats a new public name.
+    #
+    # @since 0.1.6
     def docs_history_probe
     end
 
