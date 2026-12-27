@@ -1,0 +1,62 @@
+{
+  "workspace": {
+    "repo": "libtmux/libtmux-ruby",
+    "revision": "cf70dd4a8301460f64d8e0fa14ed5e875757b518",
+    "verbs": [
+      "load"
+    ],
+    "formats": [
+      "YAML",
+      "JSON"
+    ],
+    "checks": [
+      {
+        "path": "gems/libtmux-workspace/lib/libtmux/workspace/cli.rb",
+        "find": [
+          {
+            "text": "libtmux-workspace validate|plan|load",
+            "line": 91
+          }
+        ],
+        "absent": [
+          "freeze",
+          "convert"
+        ]
+      },
+      {
+        "path": "gems/libtmux-workspace/lib/libtmux/workspace.rb",
+        "find": [
+          {
+            "text": "when \".json\" then :json",
+            "line": 29
+          },
+          {
+            "text": "when \".yaml\", \".yml\" then :yaml",
+            "line": 30
+          }
+        ],
+        "absent": []
+      }
+    ]
+  },
+  "mcp": {
+    "repo": "libtmux/libtmux-ruby",
+    "revision": "cf70dd4a8301460f64d8e0fa14ed5e875757b518",
+    "sdk": {
+      "name": "MCP Ruby SDK",
+      "href": "https://github.com/modelcontextprotocol/ruby-sdk"
+    },
+    "checks": [
+      {
+        "path": "gems/libtmux-mcp/libtmux-mcp.gemspec",
+        "find": [
+          {
+            "text": "spec.add_dependency \"mcp\"",
+            "line": 45
+          }
+        ],
+        "absent": []
+      }
+    ]
+  }
+}

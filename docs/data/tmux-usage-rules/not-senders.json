@@ -1,0 +1,358 @@
+[
+  {
+    "port": "ruby",
+    "owner": "Pane",
+    "names": [
+      "copy_command"
+    ],
+    "commands": [
+      "copy-mode"
+    ],
+    "kind": "other-command",
+    "why": "copy_command sends send-keys -X to the pane's copy mode; it does not send copy-mode.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "\"send-keys\", \"-X\""
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Pane",
+    "names": [
+      "display"
+    ],
+    "commands": [
+      "display-panes"
+    ],
+    "kind": "other-command",
+    "why": "display formats text with display-message, through Server#display; it sends no display-panes.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "server.display(format, target: ref"
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "\"display-message\""
+        ],
+        "within": "display"
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Pane",
+    "names": [
+      "wait_for_text"
+    ],
+    "commands": [
+      "wait-for"
+    ],
+    "kind": "other-command",
+    "why": "wait_for_text polls the pane with capture-pane until the text is on screen; it sends no wait-for.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/text_wait.rb",
+        "has": [
+          "\"capture-pane\", \"-p\", \"-J\", \"-t\", pane_id"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "PaneSnapshot",
+    "names": [
+      "capture_id"
+    ],
+    "commands": [
+      "capture-pane"
+    ],
+    "kind": "values",
+    "why": "A captured record answers from the capture it holds, and the capture id and window links are values of it; it sends nothing.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/snapshot.rb",
+        "has": [
+          "@capture_id = graph.capture_id"
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/snapshot.rb",
+        "has": [
+          "def window_links"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Server",
+    "names": [
+      "close"
+    ],
+    "commands": [
+      "kill-server"
+    ],
+    "kind": "no-send",
+    "why": "close shuts the server handle's requests and controls, and in an Async scope closes the scope; it does not send kill-server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/server.rb",
+        "has": [
+          "def close"
+        ]
+      },
+      {
+        "at": "gems/libtmux-async/lib/libtmux/async/server.rb",
+        "has": [
+          "@scope.close"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Server",
+    "names": [
+      "delete_buffer"
+    ],
+    "commands": [
+      "kill-server"
+    ],
+    "kind": "other-command",
+    "why": "delete_buffer sends delete-buffer, and not kill-server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "\"delete-buffer\""
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Server",
+    "names": [
+      "list_window_links"
+    ],
+    "commands": [
+      "link-window"
+    ],
+    "kind": "other-command",
+    "why": "list_window_links lists windows with list-windows and reads their links; it does not send link-window.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "\"list-windows\""
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Server",
+    "names": [
+      "read_buffer"
+    ],
+    "commands": [
+      "show-buffer"
+    ],
+    "kind": "other-command",
+    "why": "read_buffer reads a buffer with save-buffer to standard output; it sends no show-buffer.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "\"save-buffer\""
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Server",
+    "names": [
+      "start"
+    ],
+    "commands": [
+      "start-server"
+    ],
+    "kind": "no-send",
+    "why": "Server.start spawns an owned tmux daemon as a process with -D; it sends no start-server command.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/owned.rb",
+        "has": [
+          "Process.spawn("
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/owned.rb",
+        "has": [
+          "\"-u\", \"-D\""
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Server",
+    "names": [
+      "start_program"
+    ],
+    "commands": [
+      "start-server"
+    ],
+    "kind": "no-send",
+    "why": "Server#start_program hands its argv to a terminal program on a daemon the server is already bound to; it sends no start-server command.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/program.rb",
+        "has": [
+          "LibTmux.start_program(argv, **options, server: self, &block)"
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/program.rb",
+        "has": [
+          "Program.__send__(:start_with, nil, argv, **options, &block)"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Server",
+    "names": [
+      "window_link"
+    ],
+    "commands": [
+      "link-window"
+    ],
+    "kind": "no-send",
+    "why": "window_link resolves a window-link reference to a handle; it sends nothing.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "resolve(ref, :window_link)"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Session",
+    "names": [
+      "list_window_links"
+    ],
+    "commands": [
+      "link-window",
+      "list-sessions"
+    ],
+    "kind": "other-command",
+    "why": "list_window_links lists a session's windows with list-windows -t and reads their links; it lists no sessions and sends no link-window.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "\"list-windows\""
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          ":acquire_links, [\"-t\", target]"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "SessionSnapshot",
+    "names": [
+      "window_links"
+    ],
+    "commands": [
+      "link-window"
+    ],
+    "kind": "values",
+    "why": "window_links reads the window links of a capture from the capture; it sends nothing.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/snapshot.rb",
+        "has": [
+          "def window_links"
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/snapshot.rb",
+        "has": [
+          "collection(:window_link)"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Snapshot",
+    "names": [
+      "window_links"
+    ],
+    "commands": [
+      "link-window"
+    ],
+    "kind": "values",
+    "why": "window_links reads the window links of a capture from the capture; it sends nothing.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/snapshot.rb",
+        "has": [
+          "def window_links"
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/snapshot.rb",
+        "has": [
+          "collection(:window_link)"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "WindowSnapshot",
+    "names": [
+      "window_links"
+    ],
+    "commands": [
+      "link-window"
+    ],
+    "kind": "values",
+    "why": "window_links reads the window links of a capture from the capture; it sends nothing.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/snapshot.rb",
+        "has": [
+          "def window_links"
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/snapshot.rb",
+        "has": [
+          "collection(:window_link)"
+        ]
+      }
+    ]
+  }
+]

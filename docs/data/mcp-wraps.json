@@ -1,0 +1,14 @@
+{
+  "repo": "libtmux/libtmux-ruby",
+  "revision": "cf70dd4a8301460f64d8e0fa14ed5e875757b518",
+  "tools": {
+    "tmux_close": {
+      "call": "LibTmux::Entity#kill",
+      "source": "gems/libtmux-mcp/lib/libtmux/mcp/mutations.rb:37"
+    },
+    "tmux_snapshot": {
+      "call": "LibTmux::Async::Server#snapshot",
+      "source": "gems/libtmux-mcp/lib/libtmux/mcp/application.rb:409"
+    }
+  }
+}

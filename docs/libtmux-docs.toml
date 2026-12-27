@@ -1,0 +1,131 @@
+schema = 1
+
+[ports.ruby]
+projectName = "libtmux-ruby"
+logoLanguage = "ruby"
+shortName = "Rb"
+name = "Ruby"
+language = "Ruby"
+packageName = "libtmux"
+workspaceCli = "libtmux-workspace load"
+workspaceCliAvailability = "released"
+repo = "libtmux/libtmux-ruby"
+checkout = "~/work/libtmux/libtmux-ruby"
+worktree = "~/work/libtmux/libtmux-ruby-docs"
+tagGrammar = "rubygems"
+renderer = "astro"
+generator = "public inventory + YARD JSON + RBS"
+
+[ports.ruby.productAvailability]
+workspace = "available"
+mcp = "available"
+
+[[ports.ruby.packages]]
+id = "core"
+name = "libtmux"
+registry = "https://rubygems.org/gems/libtmux"
+require = "libtmux"
+
+[[ports.ruby.packages]]
+id = "async"
+name = "libtmux-async"
+registry = "https://rubygems.org/gems/libtmux-async"
+require = "libtmux/async"
+
+[ports.ruby.packages.source]
+path = "gems/libtmux-async"
+ref = "master"
+
+[[ports.ruby.packages.installs]]
+label = "gem"
+target = "Terminal"
+lang = "console"
+code = "gem install libtmux-async"
+
+[[ports.ruby.packages.installs]]
+label = "Bundler"
+target = "Gemfile"
+lang = "ruby"
+code = "gem \"libtmux-async\""
+
+[[ports.ruby.packages]]
+id = "mcp"
+name = "libtmux-mcp"
+registry = "https://rubygems.org/gems/libtmux-mcp"
+require = "libtmux/mcp"
+executable = "libtmux-mcp"
+
+[ports.ruby.packages.source]
+path = "gems/libtmux-mcp"
+ref = "master"
+
+[[ports.ruby.packages.installs]]
+label = "gem"
+target = "Terminal"
+lang = "console"
+code = "gem install libtmux-mcp"
+
+[[ports.ruby.packages.installs]]
+label = "Bundler"
+target = "Gemfile"
+lang = "ruby"
+code = "gem \"libtmux-mcp\""
+
+[[ports.ruby.packages]]
+id = "workspace"
+name = "libtmux-workspace"
+registry = "https://rubygems.org/gems/libtmux-workspace"
+require = "libtmux/workspace"
+executable = "libtmux-workspace"
+
+[ports.ruby.packages.source]
+path = "gems/libtmux-workspace"
+ref = "master"
+
+[[ports.ruby.packages.installs]]
+label = "gem"
+target = "Terminal"
+lang = "console"
+code = "gem install libtmux-workspace"
+
+[[ports.ruby.packages.installs]]
+label = "Bundler"
+target = "Gemfile"
+lang = "ruby"
+code = "gem \"libtmux-workspace\""
+
+[ports.ruby.docsDispatch]
+workflow = "docs.yml"
+
+[[ports.ruby.installs]]
+label = "gem"
+target = "Terminal"
+lang = "console"
+code = "gem install libtmux"
+
+[[ports.ruby.installs]]
+label = "Bundler"
+target = "Gemfile"
+lang = "ruby"
+code = "gem \"libtmux\""
+
+[ports.ruby.registry]
+name = "RubyGems"
+url = "https://rubygems.org/gems/libtmux"
+icon = "rubygems"
+
+[ports.ruby.initProject]
+code = "bundle init"
+lang = "console"
+
+[ports.ruby.installForms.release]
+code = "bundle add libtmux"
+lang = "console"
+
+[ports.ruby.installForms.prerelease]
+code = "bundle add libtmux --version {version}"
+lang = "console"
+
+[ports.ruby.installForms.git]
+code = "bundle add libtmux --git https://github.com/libtmux/libtmux-ruby.git --ref {tag}"
+lang = "console"
