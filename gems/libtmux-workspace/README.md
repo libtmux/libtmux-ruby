@@ -15,14 +15,14 @@
 [creation plan][workspace-plan-class], then explicitly
 [apply][workspace-plan-apply] it to an open libtmux server.
 
-[API reference](https://libtmux.org/en/ruby/latest/workspace/reference/) ·
-[Command reference](https://libtmux.org/en/ruby/latest/workspace/cli/) ·
-[Guides](https://libtmux.org/en/ruby/latest/workspace/guides/) ·
+[API reference](https://libtmux.org/ruby/workspace/reference/) ·
+[Command reference](https://libtmux.org/ruby/workspace/cli/) ·
+[Guides](https://libtmux.org/ruby/workspace/guides/) ·
 [RubyGems](https://rubygems.org/gems/libtmux-workspace)
 
 [![compatibility](https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml/badge.svg)](https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml)
 [![libtmux-workspace](https://img.shields.io/gem/v/libtmux-workspace?label=libtmux-workspace)](https://rubygems.org/gems/libtmux-workspace)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/ruby/latest/workspace/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/ruby/workspace/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/libtmux/libtmux-ruby/blob/master/LICENSE)
 
 </div>
@@ -443,7 +443,7 @@ values by design.
 
 | | |
 | --- | --- |
-| [Reference](https://libtmux.org/en/ruby/latest/workspace/reference/) | Every public workspace class and method |
+| [Reference](https://libtmux.org/ruby/workspace/reference/) | Every public workspace class and method |
 | [Command reference][ws-cli] | A page for `validate`, `plan` and `load` |
 | [Guides][workspace-guides] | Validate, inspect and explicitly apply a plan |
 | [Topics][workspace-topics] | Format, planning boundaries, effects and failure ledgers |
@@ -457,23 +457,23 @@ values by design.
 [behavior-workspace-plans]: ../../docs/reference/behavior.md#workspace-plans
 [behavior-workspace-results]: ../../docs/reference/behavior.md#workspace-results
 [workspace-cli]: ../../docs/reference/behavior.md#workspace-cli
-[cli-load]: https://libtmux.org/en/ruby/latest/workspace/cli/load/
-[cli-plan]: https://libtmux.org/en/ruby/latest/workspace/cli/plan/
-[cli-validate]: https://libtmux.org/en/ruby/latest/workspace/cli/validate/
+[cli-load]: https://libtmux.org/ruby/workspace/cli/load/
+[cli-plan]: https://libtmux.org/ruby/workspace/cli/plan/
+[cli-validate]: https://libtmux.org/ruby/workspace/cli/validate/
 [compat]: https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml
 [doc-recipes]: ../../docs/recipes.md
-[workspace-applyerror]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-applyerror/
-[workspace-applyerror-result]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-applyerror-result/
-[workspace-applyresult-created_refs]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-applyresult-created_refs/
-[workspace-applyresult-to_h]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-applyresult-to_h/
-[workspace-configerror]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-configerror/
-[workspace-guides]: https://libtmux.org/en/ruby/latest/workspace/guides/
-[workspace-load]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-load/
-[workspace-parse]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-parse/
-[workspace-plan-apply]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-plan-apply/
-[workspace-plan-class]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-plan-1qko/
-[workspace-plan-method]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-plan-1c5c/
-[workspace-plan-to_h]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-plan-to_h/
-[workspace-to_h]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace-to_h/
-[workspace-topics]: https://libtmux.org/en/ruby/latest/workspace/topics/
-[ws-cli]: https://libtmux.org/en/ruby/latest/workspace/cli/
+[workspace-applyerror]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-applyerror/
+[workspace-applyerror-result]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-applyerror-result/
+[workspace-applyresult-created_refs]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-applyresult-created_refs/
+[workspace-applyresult-to_h]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-applyresult-to_h/
+[workspace-configerror]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-configerror/
+[workspace-guides]: https://libtmux.org/ruby/workspace/guides/
+[workspace-load]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-load/
+[workspace-parse]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-parse/
+[workspace-plan-apply]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-plan-apply/
+[workspace-plan-class]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-plan-1qko/
+[workspace-plan-method]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-plan-1c5c/
+[workspace-plan-to_h]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-plan-to_h/
+[workspace-to_h]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace-to_h/
+[workspace-topics]: https://libtmux.org/ruby/workspace/topics/
+[ws-cli]: https://libtmux.org/ruby/workspace/cli/

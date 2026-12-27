@@ -18,7 +18,7 @@ Ruby. Read server state into a [snapshot][snapshot], then query it with
 
 [![compatibility](https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml/badge.svg)](https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml)
 [![libtmux](https://img.shields.io/gem/v/libtmux?label=libtmux)](https://rubygems.org/gems/libtmux)
-[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/en/ruby/)
+[![libtmux.org](https://img.shields.io/badge/docs-libtmux.org-0b7285)](https://libtmux.org/ruby/)
 [![license](https://img.shields.io/badge/license-MIT-blue)](https://github.com/libtmux/libtmux-ruby/blob/master/LICENSE)
 
 </div>
@@ -491,8 +491,8 @@ Blocking [server][server], [session][session], [window][window] and
 [pane][pane] handles, immutable [snapshots][snapshot], and
 [control connections][controlconnection]. Require `libtmux`.
 
-[API reference](https://libtmux.org/en/ruby/latest/reference/) ·
-[Guides](https://libtmux.org/en/ruby/latest/guides/) ·
+[API reference](https://libtmux.org/ruby/reference/) ·
+[Guides](https://libtmux.org/ruby/guides/) ·
 [RubyGems](https://rubygems.org/gems/libtmux)
 
 ```console
@@ -512,8 +512,8 @@ Concurrent commands and bounded control streams inside an Async task that your
 application owns. Require `libtmux/async`, then open a scope with
 [`LibTmux::Async.open`][async-open].
 
-[API reference](https://libtmux.org/en/ruby/latest/reference/libtmux-async/) ·
-[Guide](https://libtmux.org/en/ruby/latest/guides/async/) ·
+[API reference](https://libtmux.org/ruby/reference/libtmux-async/) ·
+[Guide](https://libtmux.org/ruby/guides/async/) ·
 [RubyGems](https://rubygems.org/gems/libtmux-async)
 
 ```console
@@ -557,9 +557,9 @@ An MCP server over stdio for one tmux server, with an explicit tool policy.
 Installs `libtmux-mcp`; require `libtmux/mcp` to embed it through
 [`LibTmux::MCP::Application`][mcp-application].
 
-[API reference](https://libtmux.org/en/ruby/latest/mcp/reference/) ·
-[Tools](https://libtmux.org/en/ruby/latest/mcp/tools/) ·
-[Guides](https://libtmux.org/en/ruby/latest/mcp/guides/) ·
+[API reference](https://libtmux.org/ruby/mcp/reference/) ·
+[Tools](https://libtmux.org/ruby/mcp/tools/) ·
+[Guides](https://libtmux.org/ruby/mcp/guides/) ·
 [RubyGems](https://rubygems.org/gems/libtmux-mcp)
 
 ```console
@@ -588,9 +588,9 @@ YAML or JSON workspaces, validated, planned offline and applied to an open
 server. Installs `libtmux-workspace`; require `libtmux/workspace` to use it
 from Ruby through [`LibTmux::Workspace`][workspace].
 
-[API reference](https://libtmux.org/en/ruby/latest/workspace/reference/) ·
-[Command reference](https://libtmux.org/en/ruby/latest/workspace/cli/) ·
-[Guides](https://libtmux.org/en/ruby/latest/workspace/guides/) ·
+[API reference](https://libtmux.org/ruby/workspace/reference/) ·
+[Command reference](https://libtmux.org/ruby/workspace/cli/) ·
+[Guides](https://libtmux.org/ruby/workspace/guides/) ·
 [RubyGems](https://rubygems.org/gems/libtmux-workspace)
 
 ```console
@@ -676,16 +676,16 @@ Part of the [libtmux.org](https://libtmux.org/) family alongside Python
 [`libtmux`](https://github.com/tmux-python/libtmux) and sibling
 [language ports](https://github.com/libtmux).
 
-[ai-policy]: https://libtmux.org/en/meta/ai-policy/
-[async-open]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-open/
-[async-scope-map]: https://libtmux.org/en/ruby/latest/reference/libtmux-async-scope-map/
+[ai-policy]: https://libtmux.org/meta/ai-policy/
+[async-open]: https://libtmux.org/ruby/reference/libtmux-async-open/
+[async-scope-map]: https://libtmux.org/ruby/reference/libtmux-async-scope-map/
 [capabilities-json]: capabilities.json
 [compat]: https://github.com/libtmux/libtmux-ruby/actions/workflows/compatibility.yml
-[controlconnection]: https://libtmux.org/en/ruby/latest/reference/libtmux-controlconnection/
-[controlconnection-exchange]: https://libtmux.org/en/ruby/latest/reference/libtmux-controlconnection-exchange/
-[controlconnection-subscribe]: https://libtmux.org/en/ruby/latest/reference/libtmux-controlconnection-subscribe/
-[controlevent]: https://libtmux.org/en/ruby/latest/reference/libtmux-controlevent/
-[controlsubscription-next]: https://libtmux.org/en/ruby/latest/reference/libtmux-controlsubscription-next/
+[controlconnection]: https://libtmux.org/ruby/reference/libtmux-controlconnection/
+[controlconnection-exchange]: https://libtmux.org/ruby/reference/libtmux-controlconnection-exchange/
+[controlconnection-subscribe]: https://libtmux.org/ruby/reference/libtmux-controlconnection-subscribe/
+[controlevent]: https://libtmux.org/ruby/reference/libtmux-controlevent/
+[controlsubscription-next]: https://libtmux.org/ruby/reference/libtmux-controlsubscription-next/
 [doc-api]: docs/reference/api.md
 [doc-benchmark]: docs/benchmark.md
 [doc-endpoints]: docs/reference/behavior.md#endpoints
@@ -693,46 +693,46 @@ Part of the [libtmux.org](https://libtmux.org/) family alongside Python
 [doc-modes]: docs/modes.md
 [doc-optional-features]: docs/reference/behavior.md#optional-tmux-features
 [doc-ownership]: docs/ownership-errors.md
-[endpoint-new]: https://libtmux.org/en/ruby/latest/reference/libtmux-endpoint-new/
-[entity-kill]: https://libtmux.org/en/ruby/latest/reference/libtmux-entity-kill/
-[groupresult]: https://libtmux.org/en/ruby/latest/reference/libtmux-groupresult/
-[mcp-application]: https://libtmux.org/en/ruby/latest/mcp/reference/libtmux-mcp-application/
-[multiplematcheserror]: https://libtmux.org/en/ruby/latest/reference/libtmux-multiplematcheserror/
-[nomatcherror]: https://libtmux.org/en/ruby/latest/reference/libtmux-nomatcherror/
+[endpoint-new]: https://libtmux.org/ruby/reference/libtmux-endpoint-new/
+[entity-kill]: https://libtmux.org/ruby/reference/libtmux-entity-kill/
+[groupresult]: https://libtmux.org/ruby/reference/libtmux-groupresult/
+[mcp-application]: https://libtmux.org/ruby/mcp/reference/libtmux-mcp-application/
+[multiplematcheserror]: https://libtmux.org/ruby/reference/libtmux-multiplematcheserror/
+[nomatcherror]: https://libtmux.org/ruby/reference/libtmux-nomatcherror/
 [owned-terminal-programs]: docs/reference/behavior.md#owned-terminal-programs
-[pane]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-14z6/
-[pane-capture]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-capture/
-[pane-resize]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-resize/
-[pane-send_keys]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_keys/
-[pane-send_line]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_line/
-[pane-send_text]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-send_text/
-[pane-snapshot]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-snapshot/
-[pane-split]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-split/
-[pane-wait_for_text]: https://libtmux.org/en/ruby/latest/reference/libtmux-pane-wait_for_text/
-[rc-policy]: https://libtmux.org/en/tmux/guides/tmux-support/#release-candidates
-[selection-one]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-one/
-[selection-one_or_nil]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-one_or_nil/
-[selection-select]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-select/
-[selection-where]: https://libtmux.org/en/ruby/latest/reference/libtmux-selection-where/
-[server]: https://libtmux.org/en/ruby/latest/reference/libtmux-server/
-[server-explain_panes]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-explain_panes/
-[server-kill]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-kill/
-[server-new]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-new/
-[server-open]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-open/
-[server-open_control]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-open_control/
-[server-run_group]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-run_group/
-[server-search_panes]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-search_panes/
-[server-snapshot]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-snapshot/
-[server-start]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-start/
-[session]: https://libtmux.org/en/ruby/latest/reference/libtmux-session-nvps/
-[session-snapshot]: https://libtmux.org/en/ruby/latest/reference/libtmux-session-snapshot/
-[snapshot]: https://libtmux.org/en/ruby/latest/reference/libtmux-snapshot/
-[tool-tmux_capabilities]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_capabilities/
-[tool-tmux_snapshot]: https://libtmux.org/en/ruby/latest/mcp/tools/tmux_snapshot/
-[window]: https://libtmux.org/en/ruby/latest/reference/libtmux-window-1vfx/
-[window-resize]: https://libtmux.org/en/ruby/latest/reference/libtmux-window-resize/
-[window-snapshot]: https://libtmux.org/en/ruby/latest/reference/libtmux-window-snapshot/
-[workspace]: https://libtmux.org/en/ruby/latest/workspace/reference/libtmux-workspace/
+[pane]: https://libtmux.org/ruby/reference/libtmux-pane-14z6/
+[pane-capture]: https://libtmux.org/ruby/reference/libtmux-pane-capture/
+[pane-resize]: https://libtmux.org/ruby/reference/libtmux-pane-resize/
+[pane-send_keys]: https://libtmux.org/ruby/reference/libtmux-pane-send_keys/
+[pane-send_line]: https://libtmux.org/ruby/reference/libtmux-pane-send_line/
+[pane-send_text]: https://libtmux.org/ruby/reference/libtmux-pane-send_text/
+[pane-snapshot]: https://libtmux.org/ruby/reference/libtmux-pane-snapshot/
+[pane-split]: https://libtmux.org/ruby/reference/libtmux-pane-split/
+[pane-wait_for_text]: https://libtmux.org/ruby/reference/libtmux-pane-wait_for_text/
+[rc-policy]: https://libtmux.org/tmux/guides/tmux-support/#release-candidates
+[selection-one]: https://libtmux.org/ruby/reference/libtmux-selection-one/
+[selection-one_or_nil]: https://libtmux.org/ruby/reference/libtmux-selection-one_or_nil/
+[selection-select]: https://libtmux.org/ruby/reference/libtmux-selection-select/
+[selection-where]: https://libtmux.org/ruby/reference/libtmux-selection-where/
+[server]: https://libtmux.org/ruby/reference/libtmux-server/
+[server-explain_panes]: https://libtmux.org/ruby/reference/libtmux-server-explain_panes/
+[server-kill]: https://libtmux.org/ruby/reference/libtmux-server-kill/
+[server-new]: https://libtmux.org/ruby/reference/libtmux-server-new/
+[server-open]: https://libtmux.org/ruby/reference/libtmux-server-open/
+[server-open_control]: https://libtmux.org/ruby/reference/libtmux-server-open_control/
+[server-run_group]: https://libtmux.org/ruby/reference/libtmux-server-run_group/
+[server-search_panes]: https://libtmux.org/ruby/reference/libtmux-server-search_panes/
+[server-snapshot]: https://libtmux.org/ruby/reference/libtmux-server-snapshot/
+[server-start]: https://libtmux.org/ruby/reference/libtmux-server-start/
+[session]: https://libtmux.org/ruby/reference/libtmux-session-nvps/
+[session-snapshot]: https://libtmux.org/ruby/reference/libtmux-session-snapshot/
+[snapshot]: https://libtmux.org/ruby/reference/libtmux-snapshot/
+[tool-tmux_capabilities]: https://libtmux.org/ruby/mcp/tools/tmux_capabilities/
+[tool-tmux_snapshot]: https://libtmux.org/ruby/mcp/tools/tmux_snapshot/
+[window]: https://libtmux.org/ruby/reference/libtmux-window-1vfx/
+[window-resize]: https://libtmux.org/ruby/reference/libtmux-window-resize/
+[window-snapshot]: https://libtmux.org/ruby/reference/libtmux-window-snapshot/
+[workspace]: https://libtmux.org/ruby/workspace/reference/libtmux-workspace/
 
-[server-capabilities]: https://libtmux.org/en/ruby/latest/reference/libtmux-server-capabilities/
+[server-capabilities]: https://libtmux.org/ruby/reference/libtmux-server-capabilities/
 [behavior-capabilities]: docs/reference/behavior.md#daemon-capabilities

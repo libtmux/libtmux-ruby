@@ -10,7 +10,7 @@ module LibTmuxTest
     GEMS = %w[libtmux libtmux-async libtmux-mcp libtmux-workspace].freeze
     DOCUMENTS = (["README.md"] + GEMS.map { |name| "gems/#{name}/README.md" }).freeze
     GEM_TREE = "https://github.com/libtmux/libtmux-ruby/tree/master/gems"
-    TOOL_PAGES = "https://libtmux.org/en/ruby/latest/mcp/tools"
+    TOOL_PAGES = "https://libtmux.org/ruby/mcp/tools/"
 
     Fence = Struct.new(:language, :lines, :line)
     Step = Struct.new(:command, :line, :output)
