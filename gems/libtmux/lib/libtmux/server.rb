@@ -150,6 +150,10 @@ module LibTmux
   class Server
     attr_reader :endpoint
 
+    # Does nothing. It tests how the docs build treats a new public name.
+    def docs_history_probe
+    end
+
     def self.open(**options)
       return new(**options) unless block_given?
 
