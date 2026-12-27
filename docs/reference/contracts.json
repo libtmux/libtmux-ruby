@@ -259,6 +259,7 @@
         "LibTmux::ControlConnection#pid",
         "LibTmux::ControlConnection#previous_generation",
         "LibTmux::ControlConnection#subscribe",
+        "LibTmux::Server#docs_history_probe",
         "LibTmux::Server#open_control"
       ]
     },
