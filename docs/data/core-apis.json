@@ -1,0 +1,86 @@
+{
+  "typed-graph": [
+    "LibTmux::Server",
+    "LibTmux::Server.start",
+    "LibTmux::Server#new_session",
+    "LibTmux::Session#snapshot",
+    "LibTmux::SessionSnapshot#current_window",
+    "LibTmux::Server#window",
+    "LibTmux::Window#rename",
+    "LibTmux::Window#snapshot",
+    "LibTmux::WindowSnapshot#active_pane",
+    "LibTmux::Server#pane",
+    "LibTmux::Pane#split",
+    "LibTmux::Session#new_window",
+    "LibTmux::Pane#send_text",
+    "LibTmux::Pane#send_keys",
+    "LibTmux::Pane#capture",
+    "LibTmux::CommandResult#stdout",
+    "LibTmux::Pane#select",
+    "LibTmux::Session#list_window_links",
+    "LibTmux::WindowLink#window",
+    "LibTmux::WindowLink#select",
+    "LibTmux::Server#snapshot",
+    "LibTmux::Snapshot#sessions",
+    "LibTmux::SessionSnapshot#window_links",
+    "LibTmux::WindowLinkSnapshot#window",
+    "LibTmux::WindowSnapshot#panes",
+    "LibTmux::Snapshot#resolve",
+    "LibTmux::PaneSnapshot#window",
+    "LibTmux::WindowSnapshot#window_links",
+    "LibTmux::WindowLinkSnapshot#session",
+    "LibTmux::Server#close"
+  ],
+  "create-windows": [
+    "LibTmux::Server",
+    "LibTmux::Server.start",
+    "LibTmux::Server#new_session",
+    "LibTmux::Session#new_window",
+    "LibTmux::Window#snapshot",
+    "LibTmux::WindowSnapshot#name",
+    "LibTmux::Session#list_windows"
+  ],
+  "send-keys": [
+    "LibTmux::Server",
+    "LibTmux::Server.start",
+    "LibTmux::Server#new_session",
+    "LibTmux::CreationReceipt#pane",
+    "LibTmux::Pane#send_text",
+    "LibTmux::Pane#send_keys",
+    "LibTmux::Pane#capture",
+    [
+      "LibTmux::CommandResult#text",
+      "LibTmux::CommandResult#stdout"
+    ],
+    "LibTmux::Pane#snapshot",
+    "LibTmux::PaneSnapshot#dead_status"
+  ],
+  "watch": [
+    "LibTmux::Server#open_control",
+    "LibTmux::ControlConnection#subscribe",
+    "LibTmux::Session#list_windows",
+    "LibTmux::Window#rename",
+    "LibTmux::ControlSubscription#next",
+    "LibTmux::ControlEvent#raw"
+  ],
+  "move-windows": [
+    "LibTmux::Session#list_window_links",
+    "LibTmux::WindowLink#move",
+    "LibTmux::WindowLink#index",
+    "LibTmux::WindowLink#window"
+  ],
+  "set-layouts": [
+    "LibTmux::Window#split",
+    "LibTmux::Window#select_layout",
+    "LibTmux::Window#snapshot",
+    "LibTmux::WindowSnapshot#panes",
+    "LibTmux::PaneSnapshot#width"
+  ],
+  "run-applications": [
+    "LibTmux::Server#wait_for",
+    "LibTmux::Pane#snapshot",
+    "LibTmux::PaneSnapshot#dead_status",
+    "LibTmux::Pane#capture",
+    "LibTmux::CommandResult#text"
+  ]
+}

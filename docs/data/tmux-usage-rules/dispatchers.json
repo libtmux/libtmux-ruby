@@ -1,0 +1,562 @@
+[
+  {
+    "port": "ruby",
+    "name": "execute_typed",
+    "why": "Sends the argument list it is given to the server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/server.rb",
+        "has": [
+          "execute_typed"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "run(arguments"
+            ],
+            "calls": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "dispatch("
+            ],
+            "calls": "dispatch",
+            "within": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "@executor.run("
+            ],
+            "calls": "run",
+            "on": "ProcessExecutor",
+            "within": "dispatch"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Execution.new("
+            ],
+            "calls": "call",
+            "on": "Execution"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "spawn"
+            ],
+            "leads": "spawn",
+            "why": "spawn is called by its bare name, which the Ruby scan does not read as a call",
+            "within": "call"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Process.spawn(@env"
+            ]
+          }
+        ],
+        "within": "execute_typed"
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "name": "catalog_read",
+    "why": "Sends the argument list it is given to the server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/capture.rb",
+        "has": [
+          "catalog_read"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux/lib/libtmux/capture.rb",
+            "has": [
+              "read(budget, kind, attempt, command + [\"-F\", framing(fields.map(&:format))], fields.length)"
+            ],
+            "calls": "read"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/capture.rb",
+            "has": [
+              "execute_typed"
+            ],
+            "calls": "execute_typed"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "run(arguments"
+            ],
+            "calls": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "dispatch("
+            ],
+            "calls": "dispatch",
+            "within": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "@executor.run("
+            ],
+            "calls": "run",
+            "on": "ProcessExecutor",
+            "within": "dispatch"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Execution.new("
+            ],
+            "calls": "call",
+            "on": "Execution"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "spawn"
+            ],
+            "leads": "spawn",
+            "why": "spawn is called by its bare name, which the Ruby scan does not read as a call",
+            "within": "call"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Process.spawn(@env"
+            ]
+          }
+        ],
+        "within": "catalog_read"
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "name": "read",
+    "why": "Sends the argument list it is given to the server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/capture.rb",
+        "has": [
+          "def read(budget,"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux/lib/libtmux/capture.rb",
+            "has": [
+              "execute_typed"
+            ],
+            "calls": "execute_typed"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "run(arguments"
+            ],
+            "calls": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "dispatch("
+            ],
+            "calls": "dispatch",
+            "within": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "@executor.run("
+            ],
+            "calls": "run",
+            "on": "ProcessExecutor",
+            "within": "dispatch"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Execution.new("
+            ],
+            "calls": "call",
+            "on": "Execution"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "spawn"
+            ],
+            "leads": "spawn",
+            "why": "spawn is called by its bare name, which the Ruby scan does not read as a call",
+            "within": "call"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Process.spawn(@env"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "name": "reposition",
+    "why": "Sends the argument list it is given to the server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "reposition"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux/lib/libtmux/operations.rb",
+            "has": [
+              "execute_typed"
+            ],
+            "calls": "execute_typed",
+            "within": "reposition"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "run(arguments"
+            ],
+            "calls": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "dispatch("
+            ],
+            "calls": "dispatch",
+            "within": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "@executor.run("
+            ],
+            "calls": "run",
+            "on": "ProcessExecutor",
+            "within": "dispatch"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Execution.new("
+            ],
+            "calls": "call",
+            "on": "Execution"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "spawn"
+            ],
+            "leads": "spawn",
+            "why": "spawn is called by its bare name, which the Ruby scan does not read as a call",
+            "within": "call"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Process.spawn(@env"
+            ]
+          }
+        ],
+        "within": "reposition"
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "name": "mutate",
+    "why": "Sends the argument list it is given to the server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/options.rb",
+        "has": [
+          "mutate"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux/lib/libtmux/options.rb",
+            "has": [
+              "execute_typed"
+            ],
+            "calls": "execute_typed",
+            "within": "mutate"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "run(arguments"
+            ],
+            "calls": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "dispatch("
+            ],
+            "calls": "dispatch",
+            "within": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "@executor.run("
+            ],
+            "calls": "run",
+            "on": "ProcessExecutor",
+            "within": "dispatch"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Execution.new("
+            ],
+            "calls": "call",
+            "on": "Execution"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "spawn"
+            ],
+            "leads": "spawn",
+            "why": "spawn is called by its bare name, which the Ruby scan does not read as a call",
+            "within": "call"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Process.spawn(@env"
+            ]
+          }
+        ],
+        "within": "mutate"
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "name": "exchange_request",
+    "why": "Sends the argument list it is given to the server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux-async/lib/libtmux/async/control.rb",
+        "has": [
+          "exchange_request"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux-async/lib/libtmux/async/control.rb",
+            "has": [
+              "admit"
+            ],
+            "calls": "admit"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/control.rb",
+            "has": [
+              "@queue << request"
+            ],
+            "leads": "run",
+            "why": "the request is pushed onto a queue that the connection thread takes it from and writes to the control client"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/control.rb",
+            "has": [
+              "@input.write_nonblock(request.wire"
+            ]
+          }
+        ],
+        "within": "exchange_request"
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/control.rb",
+        "has": [
+          "exchange_request"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux/lib/libtmux/control.rb",
+            "has": [
+              "admit"
+            ],
+            "calls": "admit",
+            "within": "exchange_request"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/control.rb",
+            "has": [
+              "@queue << request"
+            ],
+            "leads": "run",
+            "why": "the request is pushed onto a queue that the connection thread takes it from and writes to the control client"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/control.rb",
+            "has": [
+              "@input.write_nonblock(request.wire"
+            ]
+          }
+        ],
+        "within": "exchange_request"
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "name": "create_entity",
+    "why": "Sends the argument list it is given to the server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/server.rb",
+        "has": [
+          "create_entity"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "execute_typed"
+            ],
+            "calls": "execute_typed",
+            "within": "create_entity"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "run(arguments"
+            ],
+            "calls": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "dispatch("
+            ],
+            "calls": "dispatch",
+            "within": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "@executor.run("
+            ],
+            "calls": "run",
+            "on": "ProcessExecutor",
+            "within": "dispatch"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Execution.new("
+            ],
+            "calls": "call",
+            "on": "Execution"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "spawn"
+            ],
+            "leads": "spawn",
+            "why": "spawn is called by its bare name, which the Ruby scan does not read as a call",
+            "within": "call"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Process.spawn(@env"
+            ]
+          }
+        ],
+        "within": "create_entity"
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "name": "execute_link",
+    "why": "Sends the argument list it is given to the server.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "execute_link"
+        ],
+        "reaches": [
+          {
+            "at": "gems/libtmux/lib/libtmux/operations.rb",
+            "has": [
+              "execute_typed"
+            ],
+            "calls": "execute_typed",
+            "within": "execute_link"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "run(arguments"
+            ],
+            "calls": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "dispatch("
+            ],
+            "calls": "dispatch",
+            "within": "run"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/server.rb",
+            "has": [
+              "@executor.run("
+            ],
+            "calls": "run",
+            "on": "ProcessExecutor",
+            "within": "dispatch"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Execution.new("
+            ],
+            "calls": "call",
+            "on": "Execution"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "spawn"
+            ],
+            "leads": "spawn",
+            "why": "spawn is called by its bare name, which the Ruby scan does not read as a call",
+            "within": "call"
+          },
+          {
+            "at": "gems/libtmux/lib/libtmux/process.rb",
+            "has": [
+              "Process.spawn(@env"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

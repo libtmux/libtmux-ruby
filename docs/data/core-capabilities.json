@@ -1,0 +1,232 @@
+{
+  "create-windows": {
+    "file": "examples/api/new_window.rb",
+    "lang": "ruby",
+    "ci": {
+      "workflow": ".github/workflows/compatibility.yml",
+      "job": "cell",
+      "step": "Run the complete cell",
+      "planOutput": "run_cells",
+      "command": "bundle exec scripts/matrix/matrix"
+    },
+    "checkedBy": [
+      {
+        "file": "examples/manifest.json",
+        "contains": "\"output\": \"window: logs\\nsession windows: 2\\n\""
+      },
+      {
+        "file": "scripts/matrix/matrix",
+        "contains": "\"scripts/check\", \"outer\""
+      },
+      {
+        "file": "scripts/check",
+        "contains": "system(*command) || exit($?.exitstatus || 1)"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": "assert status.success?, \"installed example"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": [
+          "entry.dig(\"api\", \"output\")",
+          "assert_equal expected.b, output.b"
+        ]
+      }
+    ]
+  },
+  "send-keys": {
+    "file": "examples/api/capture.rb",
+    "lang": "ruby",
+    "ci": {
+      "workflow": ".github/workflows/compatibility.yml",
+      "job": "cell",
+      "step": "Run the complete cell",
+      "planOutput": "run_cells",
+      "command": "bundle exec scripts/matrix/matrix"
+    },
+    "checkedBy": [
+      {
+        "file": "examples/api/capture.rb",
+        "contains": [
+          "raise \"CLI exited with status #{status}\" unless status == 0",
+          "raise \"CLI did not greet Ada\" unless greeting"
+        ]
+      },
+      {
+        "file": "examples/manifest.json",
+        "contains": [
+          "\"minimum_tmux\": \"3.6\"",
+          "\"output\": \"Hello, Ada!\\n\""
+        ]
+      },
+      {
+        "file": "scripts/matrix/matrix",
+        "contains": "\"scripts/check\", \"outer\""
+      },
+      {
+        "file": "scripts/check",
+        "contains": "system(*command) || exit($?.exitstatus || 1)"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": "assert status.success?, \"installed example"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": [
+          "entry.dig(\"api\", \"output\")",
+          "assert_equal expected.b, output.b"
+        ]
+      }
+    ]
+  },
+  "watch": {
+    "file": "examples/api/control.rb",
+    "lang": "ruby",
+    "requires": "control-mode",
+    "ci": {
+      "workflow": ".github/workflows/compatibility.yml",
+      "job": "cell",
+      "step": "Run the complete cell",
+      "planOutput": "run_cells",
+      "command": "bundle exec scripts/matrix/matrix"
+    },
+    "checkedBy": [
+      {
+        "file": "examples/manifest.json",
+        "contains": "\"output\": \"reply: ready\\nevent: %window-renamed @0 renamed\\n\""
+      },
+      {
+        "file": "scripts/matrix/matrix",
+        "contains": "\"scripts/check\", \"outer\""
+      },
+      {
+        "file": "scripts/check",
+        "contains": "system(*command) || exit($?.exitstatus || 1)"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": "assert status.success?, \"installed example"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": [
+          "entry.dig(\"api\", \"output\")",
+          "assert_equal expected.b, output.b"
+        ]
+      }
+    ]
+  },
+  "move-windows": {
+    "file": "examples/api/move_window.rb",
+    "lang": "ruby",
+    "ci": {
+      "workflow": ".github/workflows/compatibility.yml",
+      "job": "cell",
+      "step": "Run the complete cell",
+      "planOutput": "run_cells",
+      "command": "bundle exec scripts/matrix/matrix"
+    },
+    "checkedBy": [
+      {
+        "file": "examples/manifest.json",
+        "contains": "\"output\": \"Window @0 is at index 7\\n\""
+      },
+      {
+        "file": "scripts/matrix/matrix",
+        "contains": "\"scripts/check\", \"outer\""
+      },
+      {
+        "file": "scripts/check",
+        "contains": "system(*command) || exit($?.exitstatus || 1)"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": "assert status.success?, \"installed example"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": [
+          "entry.dig(\"api\", \"output\")",
+          "assert_equal expected.b, output.b"
+        ]
+      }
+    ]
+  },
+  "set-layouts": {
+    "file": "examples/api/select_layout.rb",
+    "lang": "ruby",
+    "ci": {
+      "workflow": ".github/workflows/compatibility.yml",
+      "job": "cell",
+      "step": "Run the complete cell",
+      "planOutput": "run_cells",
+      "command": "bundle exec scripts/matrix/matrix"
+    },
+    "checkedBy": [
+      {
+        "file": "examples/manifest.json",
+        "contains": "\"output\": \"Pane widths: 40, 40\\n\""
+      },
+      {
+        "file": "scripts/matrix/matrix",
+        "contains": "\"scripts/check\", \"outer\""
+      },
+      {
+        "file": "scripts/check",
+        "contains": "system(*command) || exit($?.exitstatus || 1)"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": "assert status.success?, \"installed example"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": [
+          "entry.dig(\"api\", \"output\")",
+          "assert_equal expected.b, output.b"
+        ]
+      }
+    ]
+  },
+  "run-applications": {
+    "file": "examples/api/run_to_exit.rb",
+    "lang": "ruby",
+    "ci": {
+      "workflow": ".github/workflows/compatibility.yml",
+      "job": "cell",
+      "step": "Run the complete cell",
+      "planOutput": "run_cells",
+      "command": "bundle exec scripts/matrix/matrix"
+    },
+    "checkedBy": [
+      {
+        "file": "examples/manifest.json",
+        "contains": [
+          "\"minimum_tmux\": \"3.6\"",
+          "\"output\": \"Exit 7: Missing résumé\\n\""
+        ]
+      },
+      {
+        "file": "scripts/matrix/matrix",
+        "contains": "\"scripts/check\", \"outer\""
+      },
+      {
+        "file": "scripts/check",
+        "contains": "system(*command) || exit($?.exitstatus || 1)"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": "assert status.success?, \"installed example"
+      },
+      {
+        "file": "test/support/installed_gems.rb",
+        "contains": [
+          "entry.dig(\"api\", \"output\")",
+          "assert_equal expected.b, output.b"
+        ]
+      }
+    ]
+  }
+}
