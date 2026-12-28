@@ -1,0 +1,18 @@
+{
+  "objects": {
+    "server": "LibTmux::Server",
+    "session": "LibTmux::Session",
+    "window": "LibTmux::Window",
+    "pane": "LibTmux::Pane"
+  },
+  "capabilities": {
+    "objects": "LibTmux::PaneSnapshot",
+    "queries": "LibTmux::FilterExpr",
+    "errors": "LibTmux::Error",
+    "traversal": "LibTmux::Server#list_panes",
+    "argv": "LibTmux::Server#run",
+    "send-keys": "LibTmux::Pane#send_keys",
+    "control-mode": "LibTmux::ControlConnection",
+    "capture": "LibTmux::Pane#capture"
+  }
+}

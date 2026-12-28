@@ -1,0 +1,52 @@
+[
+  {
+    "port": "ruby",
+    "owner": "Pane",
+    "names": [
+      "capture"
+    ],
+    "commands": [
+      "list-commands"
+    ],
+    "why": "capture asks list-commands whether tmux knows a flag only when trim_trailing or mode_screen is set; a default capture does not send it.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/entity.rb",
+        "has": [
+          "next unless enabled"
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/entity.rb",
+        "has": [
+          "require_command_flag"
+        ]
+      }
+    ]
+  },
+  {
+    "port": "ruby",
+    "owner": "Pane",
+    "names": [
+      "copy_mode"
+    ],
+    "commands": [
+      "list-commands"
+    ],
+    "why": "copy_mode asks list-commands whether tmux knows a flag only when one of those flags is set; a default copy_mode does not send it.",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "next unless enabled"
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "server.__send__(:require_command_flag, \"copy-mode\", flag, budget: budget)"
+        ]
+      }
+    ]
+  }
+]

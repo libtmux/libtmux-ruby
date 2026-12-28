@@ -1,0 +1,1335 @@
+{
+  "commands": [
+    "attach-session",
+    "bind-key",
+    "break-pane",
+    "capture-pane",
+    "choose-buffer",
+    "choose-client",
+    "choose-tree",
+    "clear-history",
+    "clear-prompt-history",
+    "clock-mode",
+    "command-prompt",
+    "confirm-before",
+    "copy-mode",
+    "customize-mode",
+    "delete-buffer",
+    "detach-client",
+    "display-menu",
+    "display-message",
+    "display-panes",
+    "display-popup",
+    "find-window",
+    "has-session",
+    "if-shell",
+    "join-pane",
+    "kill-pane",
+    "kill-server",
+    "kill-session",
+    "kill-window",
+    "last-pane",
+    "last-window",
+    "link-window",
+    "list-buffers",
+    "list-clients",
+    "list-commands",
+    "list-keys",
+    "list-panes",
+    "list-sessions",
+    "list-windows",
+    "load-buffer",
+    "lock-client",
+    "lock-server",
+    "lock-session",
+    "move-pane",
+    "move-window",
+    "new-pane",
+    "new-session",
+    "new-window",
+    "next-layout",
+    "next-window",
+    "paste-buffer",
+    "pipe-pane",
+    "previous-layout",
+    "previous-window",
+    "refresh-client",
+    "rename-session",
+    "rename-window",
+    "resize-pane",
+    "resize-window",
+    "respawn-pane",
+    "respawn-window",
+    "rotate-window",
+    "run-shell",
+    "save-buffer",
+    "select-layout",
+    "select-pane",
+    "select-window",
+    "send-keys",
+    "send-prefix",
+    "server-access",
+    "set-buffer",
+    "set-environment",
+    "set-hook",
+    "set-option",
+    "set-window-option",
+    "show-buffer",
+    "show-environment",
+    "show-hooks",
+    "show-messages",
+    "show-options",
+    "show-prompt-history",
+    "show-window-options",
+    "source-file",
+    "split-window",
+    "start-server",
+    "suspend-client",
+    "swap-pane",
+    "swap-window",
+    "switch-client",
+    "unbind-key",
+    "unlink-window",
+    "wait-for"
+  ],
+  "port": "ruby",
+  "repo": "libtmux/libtmux-ruby",
+  "revision": "cf70dd4a8301460f64d8e0fa14ed5e875757b518",
+  "schemaVersion": 1,
+  "symbols": {
+    "LibTmux::Async::ControlConnection#pause_output": [
+      {
+        "command": "refresh-client",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/control.rb:634",
+          "gems/libtmux/lib/libtmux/control.rb:503"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::ControlConnection#resume_output": [
+      {
+        "command": "refresh-client",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/control.rb:634",
+          "gems/libtmux/lib/libtmux/control.rb:507"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#delete_buffer": [
+      {
+        "command": "delete-buffer",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:70"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#display": [
+      {
+        "command": "display-message",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:31"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#environment": [
+      {
+        "command": "show-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:235",
+          "gems/libtmux/lib/libtmux/operations.rb:93"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#kill": [
+      {
+        "command": "kill-server",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:303"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#list_buffers": [
+      {
+        "command": "list-buffers",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:74"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#list_clients": [
+      {
+        "command": "list-clients",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:102"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#list_panes": [
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/server.rb:337"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Async::Server#list_sessions": [
+      {
+        "command": "list-sessions",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/server.rb:329"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#list_window_links": [
+      {
+        "command": "list-windows",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:214",
+          "gems/libtmux/lib/libtmux/operations.rb:81"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Async::Server#list_windows": [
+      {
+        "command": "list-windows",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/server.rb:333"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Async::Server#new_session": [
+      {
+        "command": "new-session",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:325"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#read_buffer": [
+      {
+        "command": "save-buffer",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:66"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#search_panes": [
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:96",
+          "gems/libtmux/lib/libtmux/server.rb:402",
+          "gems/libtmux/lib/libtmux/source_query.rb:42",
+          "gems/libtmux/lib/libtmux/server.rb:406"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Async::Server#set_environment": [
+      {
+        "command": "set-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:230",
+          "gems/libtmux/lib/libtmux/operations.rb:89"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#snapshot": [
+      {
+        "command": "list-clients",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:97",
+          "gems/libtmux/lib/libtmux/server.rb:402"
+        ],
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:96",
+          "gems/libtmux/lib/libtmux/server.rb:402"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      },
+      {
+        "command": "list-sessions",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:75",
+          "gems/libtmux/lib/libtmux/server.rb:402"
+        ],
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "list-windows",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:87",
+          "gems/libtmux/lib/libtmux/server.rb:402"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Async::Server#source_file": [
+      {
+        "command": "source-file",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:43"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#switch_client": [
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/terminal.rb:46"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/terminal.rb:46"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "switch-client",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/terminal.rb:46",
+          "gems/libtmux/lib/libtmux/terminal.rb:47"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#unset_environment": [
+      {
+        "command": "set-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:97"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#wait_for": [
+      {
+        "command": "wait-for",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:51"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Async::Server#write_buffer": [
+      {
+        "command": "load-buffer",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:62"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::ControlConnection#pause_output": [
+      {
+        "command": "refresh-client",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/control.rb:634",
+          "gems/libtmux/lib/libtmux/control.rb:503"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::ControlConnection#resume_output": [
+      {
+        "command": "refresh-client",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/control.rb:634",
+          "gems/libtmux/lib/libtmux/control.rb:507"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Hooks#get": [
+      {
+        "command": "show-hooks",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:195"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Hooks#list": [
+      {
+        "command": "show-hooks",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/options.rb:75"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Hooks#run": [
+      {
+        "command": "set-hook",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:205"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Hooks#set": [
+      {
+        "command": "set-hook",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:201"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Hooks#unset": [
+      {
+        "command": "set-hook",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:133",
+          "gems/libtmux/lib/libtmux/options.rb:134"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Options#get": [
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:109"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Options#list": [
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/options.rb:75"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Options#set": [
+      {
+        "command": "set-option",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:129"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Options#unset": [
+      {
+        "command": "set-option",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:133",
+          "gems/libtmux/lib/libtmux/options.rb:134"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#break_out": [
+      {
+        "command": "break-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:363"
+        ],
+        "scope": null
+      },
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:367"
+        ],
+        "scope": "window"
+      },
+      {
+        "command": "rename-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:376"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#capture": [
+      {
+        "command": "capture-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:372"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#copy_command": [
+      {
+        "command": "send-keys",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:427"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#copy_mode": [
+      {
+        "command": "copy-mode",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:423"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#join": [
+      {
+        "command": "join-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:348"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#kill": [
+      {
+        "command": "kill-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:88",
+          "gems/libtmux/lib/libtmux/server.rb:671",
+          "gems/libtmux/lib/libtmux/entity.rb:87"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#move": [
+      {
+        "command": "move-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:352"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#paste": [
+      {
+        "command": "paste-buffer",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:393"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#pipe": [
+      {
+        "command": "pipe-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:407"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#resize": [
+      {
+        "command": "resize-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:340"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#respawn": [
+      {
+        "command": "respawn-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:385"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#select": [
+      {
+        "command": "select-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:322"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#send_keys": [
+      {
+        "command": "send-keys",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:384"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#send_text": [
+      {
+        "command": "send-keys",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:378"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#split": [
+      {
+        "command": "split-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:771",
+          "gems/libtmux/lib/libtmux/entity.rb:347"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#swap": [
+      {
+        "command": "swap-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:344"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Pane#wait_for_text": [
+      {
+        "command": "capture-pane",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/text_wait.rb:38"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Program#send_keys": [
+      {
+        "command": "send-keys",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/program.rb:436",
+          "gems/libtmux/lib/libtmux/program.rb:205"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#attach": [
+      {
+        "command": "attach-session",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/terminal.rb:65",
+          "gems/libtmux/lib/libtmux/terminal.rb:67",
+          "gems/libtmux/lib/libtmux/terminal.rb:93"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#delete_buffer": [
+      {
+        "command": "delete-buffer",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:70"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#display": [
+      {
+        "command": "display-message",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:31"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#environment": [
+      {
+        "command": "show-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:235",
+          "gems/libtmux/lib/libtmux/operations.rb:93"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#kill": [
+      {
+        "command": "kill-server",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:303"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#list_buffers": [
+      {
+        "command": "list-buffers",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:74"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#list_clients": [
+      {
+        "command": "list-clients",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:102"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#list_panes": [
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/server.rb:337"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Server#list_sessions": [
+      {
+        "command": "list-sessions",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/server.rb:329"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#list_window_links": [
+      {
+        "command": "list-windows",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:214",
+          "gems/libtmux/lib/libtmux/operations.rb:81"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Server#list_windows": [
+      {
+        "command": "list-windows",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/server.rb:333"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Server#new_session": [
+      {
+        "command": "new-session",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:325"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#read_buffer": [
+      {
+        "command": "save-buffer",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:66"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#search_panes": [
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:96",
+          "gems/libtmux/lib/libtmux/server.rb:402",
+          "gems/libtmux/lib/libtmux/source_query.rb:42",
+          "gems/libtmux/lib/libtmux/server.rb:406"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Server#set_environment": [
+      {
+        "command": "set-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:230",
+          "gems/libtmux/lib/libtmux/operations.rb:89"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#snapshot": [
+      {
+        "command": "list-clients",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:97",
+          "gems/libtmux/lib/libtmux/server.rb:402"
+        ],
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:96",
+          "gems/libtmux/lib/libtmux/server.rb:402"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      },
+      {
+        "command": "list-sessions",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:75",
+          "gems/libtmux/lib/libtmux/server.rb:402"
+        ],
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "list-windows",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/capture.rb:87",
+          "gems/libtmux/lib/libtmux/server.rb:402"
+        ],
+        "reviewed": true,
+        "scope": "server"
+      }
+    ],
+    "LibTmux::Server#source_file": [
+      {
+        "command": "source-file",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:43"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#switch_client": [
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/terminal.rb:46"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/terminal.rb:46"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "switch-client",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/terminal.rb:46",
+          "gems/libtmux/lib/libtmux/terminal.rb:47"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#unset_environment": [
+      {
+        "command": "set-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:97"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#wait_for": [
+      {
+        "command": "wait-for",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:51"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Server#write_buffer": [
+      {
+        "command": "load-buffer",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:62"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Session#environment": [
+      {
+        "command": "show-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:235",
+          "gems/libtmux/lib/libtmux/operations.rb:287"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Session#kill": [
+      {
+        "command": "if-shell",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:179",
+          "gems/libtmux/lib/libtmux/operations.rb:178",
+          "gems/libtmux/lib/libtmux/operations.rb:264"
+        ],
+        "reviewed": true,
+        "scope": null,
+        "when": "expected windows or panes are given"
+      },
+      {
+        "command": "kill-session",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:88",
+          "gems/libtmux/lib/libtmux/server.rb:671",
+          "gems/libtmux/lib/libtmux/operations.rb:262"
+        ],
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/operations.rb:172",
+          "gems/libtmux/lib/libtmux/operations.rb:264"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null,
+        "when": "expected windows or panes are given"
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/operations.rb:172",
+          "gems/libtmux/lib/libtmux/operations.rb:264"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null,
+        "when": "expected windows or panes are given"
+      }
+    ],
+    "LibTmux::Session#link_window": [
+      {
+        "command": "link-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:279"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Session#list_panes": [
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/entity.rb:170"
+        ],
+        "reviewed": true,
+        "scope": "session"
+      }
+    ],
+    "LibTmux::Session#list_window_links": [
+      {
+        "command": "list-windows",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:214",
+          "gems/libtmux/lib/libtmux/operations.rb:272"
+        ],
+        "reviewed": true,
+        "scope": "session"
+      }
+    ],
+    "LibTmux::Session#list_windows": [
+      {
+        "command": "list-windows",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/entity.rb:166"
+        ],
+        "reviewed": true,
+        "scope": "session"
+      }
+    ],
+    "LibTmux::Session#new_window": [
+      {
+        "command": "new-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:751",
+          "gems/libtmux/lib/libtmux/entity.rb:161"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Session#rename": [
+      {
+        "command": "rename-session",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:268"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Session#set_environment": [
+      {
+        "command": "set-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:230",
+          "gems/libtmux/lib/libtmux/operations.rb:283"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Session#unset_environment": [
+      {
+        "command": "set-environment",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:291"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Window#kill": [
+      {
+        "command": "kill-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:88",
+          "gems/libtmux/lib/libtmux/server.rb:671",
+          "gems/libtmux/lib/libtmux/entity.rb:87"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::Window#list_panes": [
+      {
+        "command": "list-panes",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:706",
+          "gems/libtmux/lib/libtmux/entity.rb:231"
+        ],
+        "reviewed": true,
+        "scope": "window"
+      }
+    ],
+    "LibTmux::Window#rename": [
+      {
+        "command": "rename-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:297"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Window#resize": [
+      {
+        "command": "resize-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:316"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Window#respawn": [
+      {
+        "command": "respawn-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:304"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Window#select_layout": [
+      {
+        "command": "select-layout",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:276"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::Window#split": [
+      {
+        "command": "split-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/server.rb:771",
+          "gems/libtmux/lib/libtmux/entity.rb:235"
+        ],
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::WindowLink#display": [
+      {
+        "command": "display-message",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:427"
+        ],
+        "scope": null
+      },
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:427"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:427"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::WindowLink#kill": [
+      {
+        "command": "kill-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:410"
+        ],
+        "scope": null
+      },
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:410"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:410"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::WindowLink#move": [
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:417"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "move-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:417"
+        ],
+        "scope": null
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:417"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::WindowLink#select": [
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:402"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "select-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:402"
+        ],
+        "scope": null
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:402"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      }
+    ],
+    "LibTmux::WindowLink#swap": [
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:422"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:422"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "swap-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:422"
+        ],
+        "scope": null
+      }
+    ],
+    "LibTmux::WindowLink#unlink": [
+      {
+        "command": "list-commands",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/operations.rb:144",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:406"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "show-options",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/options.rb:75",
+          "gems/libtmux/lib/libtmux/options.rb:71",
+          "gems/libtmux/lib/libtmux/operations.rb:137",
+          "gems/libtmux/lib/libtmux/operations.rb:120",
+          "gems/libtmux/lib/libtmux/entity.rb:406"
+        ],
+        "incidental": true,
+        "reviewed": true,
+        "scope": null
+      },
+      {
+        "command": "unlink-window",
+        "evidence": [
+          "gems/libtmux/lib/libtmux/entity.rb:406"
+        ],
+        "scope": null
+      }
+    ]
+  }
+}

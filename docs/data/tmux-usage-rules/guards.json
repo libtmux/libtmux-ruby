@@ -1,0 +1,28 @@
+[
+  {
+    "port": "ruby",
+    "name": "execute_link",
+    "purpose": "refuses a window link that was removed or replaced since the handle was read",
+    "evidence": [
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "def execute_link("
+        ]
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "builtin_spellings(\"if-shell\""
+        ],
+        "within": "execute_link"
+      },
+      {
+        "at": "gems/libtmux/lib/libtmux/operations.rb",
+        "has": [
+          "tmux_command([names.fetch(\"if-shell\"),"
+        ]
+      }
+    ]
+  }
+]
