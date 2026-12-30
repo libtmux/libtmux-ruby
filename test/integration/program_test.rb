@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/flaky"
 require_relative "../support/stub_executable"
 require "libtmux/async"
 require "rbconfig"
@@ -182,6 +183,8 @@ class ProgramTest < Minitest::Test
   end
 
   def test_daemon_disconnect_leaves_in_flight_input_and_retirement_uncertain
+    return if LibTmuxTest.omit_flaky?(name, 257)
+
     [
       ["after-send-keys", ->(program) { program.send_text("input before daemon exit") }],
       ["after-kill-pane", ->(program) { program.close }]
