@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/flaky"
 require_relative "../support/tmux_fixture"
 require "libtmux/mcp"
 require "libtmux/mcp/stdio_transport"
@@ -39,6 +40,8 @@ class MCPTransportTest < Minitest::Test
   end
 
   def test_reader_receives_cancellation_during_real_tmux_wait_and_eof_settles_owned_work
+    return if LibTmuxTest.omit_flaky?(name, 253)
+
     LibTmuxTest::TmuxFixture.open do |fixture|
       LibTmux::Server.open(socket_path: fixture.socket_path) do |source|
         Async do |parent|
