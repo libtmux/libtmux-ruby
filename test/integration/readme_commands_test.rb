@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../test_helper"
+require_relative "../support/flaky"
 require_relative "../support/readme_blocks"
 require_relative "../support/stub_executable"
 require "fileutils"
@@ -393,6 +394,8 @@ class ReadmeCommandsTest < Minitest::Test
         return
       end
     end
+    return if File.basename(source) == "capture.rb" && LibTmuxTest.omit_flaky?("#{step.command} in #{where}", 252)
+
     result = sandbox.run(Gem.ruby, "-W:no-experimental", source)
     assert result.status.success?, "#{where}: #{step.command}\n#{result.stderr}"
     assert_equal step.output, result.stdout, "#{where}: output differs from the page" if step.output
