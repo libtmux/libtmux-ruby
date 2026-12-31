@@ -471,7 +471,7 @@ module LibTmux
     # Read the owned-program requirement and support decision from the bound daemon.
     def program_support(timeout: 5.0, cancel: nil)
       identity = bound_daemon_identity(timeout: timeout, cancel: cancel)
-      capability = Internal::Capabilities.capability("owned-terminal-program")
+      capability = Internal::Capabilities.capability("program-owned")
       identity.merge(binding_key: @pin.key, since: capability.since, supported: capability.available?(@release)).freeze
     end
 
@@ -486,7 +486,7 @@ module LibTmux
       return if support.fetch(:supported)
 
       raise UnsupportedFeatureError.new("owned terminal programs require tmux #{support.fetch(:since)} or newer",
-        phase: :admission, delivery: :not_sent, expected: "owned-terminal-program")
+        phase: :admission, delivery: :not_sent, expected: "program-owned")
     end
   end
 end

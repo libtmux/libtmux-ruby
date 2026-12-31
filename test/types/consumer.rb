@@ -91,7 +91,7 @@ LibTmux::Server.start(executable: ENV.fetch("LIBTMUX_TEST_TMUX", "tmux")) do |se
       expected: "::LibTmux::Capabilities::Feature")
     consumer.call("::LibTmux::Capabilities::Feature", feature, :supported?, expected: "bool")
     consumer.call("::LibTmux::Capabilities", capabilities, :supports?, "control-mode", expected: "bool")
-    unless capabilities.feature("owned-terminal-program").supported? == supports_programs
+    unless capabilities.feature("program-owned").supported? == supports_programs
       raise "owned program discovery disagrees with admission"
     end
     consumer.call("::LibTmux::Server", server, :diagnostics,

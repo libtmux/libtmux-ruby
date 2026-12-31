@@ -58,6 +58,18 @@ class CapabilitiesTest < Minitest::Test
     assert_equal expected.sort, REGISTRY.capability("control-mode").apis.sort
   end
 
+  # Every API the argv entry lists refuses below the owned-program release, so
+  # an earlier release there would claim support that no call can reach.
+  def test_the_program_entries_open_together_at_3_7
+    entries = %w[program-argv program-owned].map { |id| REGISTRY.capability(id) }
+    entries.each do |entry|
+      assert_equal [REGISTRY::PROGRAM_APIS, "3.7"], [entry.apis, entry.since], entry.id
+      %w[3.3a 3.6b next-3.7 3.7-rc].each { |text| refute entry.available?(release(text)), "#{entry.id} #{text}" }
+      %w[3.7 3.7c 3.8 next-3.9].each { |text| assert entry.available?(release(text)), "#{entry.id} #{text}" }
+      refute_empty entry.commands, entry.id
+    end
+  end
+
   def test_a_record_that_names_one_command_channel_names_its_twins
     # Every caller-written command line passes the same guard, so a record that
     # can refuse through one run channel can refuse through each, and likewise

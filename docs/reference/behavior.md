@@ -1195,16 +1195,17 @@ separate evidence.
 `LibTmux.start_program(argv)` creates a private daemon. Pass `server:` or
 call `server.start_program(argv)` to borrow an existing binding. Each program
 owns one terminal in a new private session. Existing sessions and their
-options keep their settings. The capability `owned-terminal-program` requires
-tmux 3.7. The library checks the bound daemon before it creates a pane or
-starts the application. The helper and Ruby installation must be accessible
-to the daemon on the same machine.
+options keep their settings. The capabilities `program-owned` and
+`program-argv` require tmux 3.7. The library checks the bound daemon before
+it creates a pane or starts the application. The helper and Ruby installation
+must be accessible to the daemon on the same machine.
 
 `server.program_support` returns the bound daemon's identity, minimum
 release and support decision in a frozen hash. It queries the binding
 without running display hooks or acquiring a pane listing.
 
-Pass an argv array of up to 256 KiB. Empty arguments and shell metacharacters
+Pass an argv array of up to 256 KiB. No shell reads it (`program-argv`):
+empty arguments, shell metacharacters, a final `;` and an argv of one element
 reach the executable literally. Set `cwd:`, `environment:`, `width:` or
 `height:` when launching. Geometry defaults to 80×24 and accepts 1–256
 columns and 1–100 rows. `history_lines:` accepts 0–100 and defaults to 100.

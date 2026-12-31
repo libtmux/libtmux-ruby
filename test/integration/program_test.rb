@@ -14,6 +14,48 @@ class ProgramTest < Minitest::Test
     Async { assert_program_admission(LibTmux::Async.method(:start_program)) }.wait
   end
 
+  def test_admission_decides_before_a_borrowed_daemon_gains_a_pane
+    LibTmux::Server.start(executable: executable) do |server|
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
+      before = server.list_panes.map(&:id)
+      server.hooks.set("after-new-session", command: "set-option -gq @program-session yes")
+      created = -> { server.run(["show-options", "-gqv", "@program-session"]).text }
+      %w[program-argv program-owned].each do |id|
+        feature = server.capabilities.feature(id)
+        assert_equal ["3.7", supported?], [feature.since, feature.supported?], id
+      end
+      assert_equal supported?, server.program_support.fetch(:supported)
+
+      if supported?
+        server.start_program(["/bin/cat"]) { assert_equal before.length + 1, server.list_panes.length }
+        assert_equal "yes\n", created.call
+      else
+        require_program_support(server.method(:start_program))
+        assert_empty created.call
+      end
+      assert_equal before, server.list_panes.map(&:id)
+      assert_equal [neighbor.id], server.list_sessions.map(&:id)
+    end
+  end
+
+  def test_argv_reaches_the_program_without_a_shell
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      # A shell would split this name at the space and end the command at ';'.
+      alone = LibTmuxTest::StubExecutable.write(File.join(directory, "one $word;"), 'puts "arguments: #{ARGV.length}"')
+      arguments = ["two words", "$HOME", "", "last;"]
+      listing = [RbConfig.ruby, "-e", "puts ARGV.map(&:inspect)", *arguments]
+      rows = ->(result) { [result.exit_status, result.screen.lines(chomp: true).reject(&:empty?)] }
+      check = lambda do |run|
+        next unless require_program_support(run)
+
+        assert_equal [0, arguments.map(&:inspect)], rows.call(run.call(listing, executable: executable))
+        assert_equal [0, ["arguments: 0"]], rows.call(run.call([alone], executable: executable))
+      end
+      check.call(LibTmux.method(:run_program))
+      Async { check.call(LibTmux::Async.method(:run_program)) }.wait
+    end
+  end
+
   def test_adapter_is_private_to_the_factories
     assert_raises ArgumentError do
       LibTmux.start_program(["/bin/true"], adapter: nil, executable: executable) { nil }
@@ -674,7 +716,7 @@ class ProgramTest < Minitest::Test
     error = assert_raises(LibTmux::UnsupportedFeatureError) do
       launch.call(argv, executable: executable, **options) { flunk "yielded a program owner" }
     end
-    assert_equal [:admission, :not_sent], [error.phase, error.delivery]
+    assert_equal [:admission, :not_sent, "program-owned"], [error.phase, error.delivery, error.expected]
     assert_match(/owned terminal programs require tmux 3\.7 or newer/, error.message)
     false
   end
