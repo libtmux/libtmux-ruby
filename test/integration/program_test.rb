@@ -456,6 +456,18 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_a_script_without_an_interpreter_line_runs_in_the_shell
+    return unless require_program_support
+
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      script = File.join(directory, "script")
+      File.write(script, "echo ran-as-a-script\nexit 3\n", perm: 0o700)
+      result = LibTmux.run_program([script], executable: executable)
+      assert_equal [3, nil], [result.exit_status, result.signal]
+      assert_includes result.screen, "ran-as-a-script"
+    end
+  end
+
   def test_signal_has_no_numeric_exit
     return unless require_program_support(LibTmux.method(:run_program))
 
