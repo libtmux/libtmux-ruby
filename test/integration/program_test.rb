@@ -689,34 +689,60 @@ class ProgramTest < Minitest::Test
     with_held_title_reads do |wrapper, held|
       LibTmux::Server.start(executable: wrapper) do |server|
         outcomes = {}
+        argv = ["/bin/cat"]
+        # Each client starts through a Ruby stand-in, which is slow under load.
+        allowed = {timeout: 20}
         lose = lambda do |label, program, concurrently|
           waiter = concurrently.call do
-            program.wait(timeout: 4)
+            program.wait(timeout: 20)
           rescue => error
             error
           end
-          assert held.wait_readable(4), "#{label}: the waiter started no client"
+          assert held.wait_readable(20), "#{label}: the waiter started no client"
           client = held.accept
           assert_nil program.close, label
-          # Closing a borrowed core server's program leaves the client running.
+          # Closing a program that owns neither daemon nor scope leaves it running.
           client.close
           error = waiter.call
-          outcomes[label] = error.is_a?(LibTmux::Error) ? [error.class, error.message, error.phase] : error
+          outcomes[label] = error.is_a?(LibTmux::Error) ? [error.class, error.message, error.phase, error.delivery] : error
         ensure
           client&.close
           program.close
         end
         in_thread = ->(&wait) { Thread.new(&wait).method(:value) }
-        lose.call("core, private daemon", LibTmux.start_program(["/bin/cat"], executable: wrapper), in_thread)
-        lose.call("core, borrowed daemon", server.start_program(["/bin/cat"]), in_thread)
+        lose.call("core, private daemon", LibTmux.start_program(argv, executable: wrapper, **allowed), in_thread)
+        lose.call("core, borrowed daemon", server.start_program(argv, **allowed), in_thread)
         Async do |task|
           in_task = ->(&wait) { task.async(&wait).method(:wait) }
-          lose.call("Async, private daemon", LibTmux::Async.start_program(["/bin/cat"], executable: wrapper), in_task)
-          lose.call("Async, borrowed daemon", LibTmux::Async.start_program(["/bin/cat"], server: server), in_task)
+          lose.call("Async, private daemon", LibTmux::Async.start_program(argv, executable: wrapper, **allowed), in_task)
+          lose.call("Async, borrowed daemon", LibTmux::Async.start_program(argv, server: server, **allowed), in_task)
+          LibTmux::Async.open(server: server) do |scope|
+            lose.call("Async, supplied scope", scope.server.start_program(argv, **allowed), in_task)
+          end
         end.wait
-        assert_equal outcomes.transform_values { [LibTmux::ClosedError, "program is closing", :retire] }, outcomes
-        assert_equal 4, outcomes.length
+        closed = [LibTmux::ClosedError, "program is closing", :retire]
+        # The delivery shows that each client was running when the close came:
+        # a cancelled one may have reached tmux, and the others got its reply.
+        assert_equal({
+          "core, private daemon" => [*closed, :possibly_sent], "core, borrowed daemon" => [*closed, :observed],
+          "Async, private daemon" => [*closed, :possibly_sent], "Async, borrowed daemon" => [*closed, :possibly_sent],
+          "Async, supplied scope" => [*closed, :observed]
+        }, outcomes)
       end
+    end
+  end
+
+  def test_a_close_keeps_the_evidence_of_the_request_it_cancelled
+    return unless require_program_support
+
+    LibTmux.start_program(["/bin/cat"], executable: executable) do |program|
+      program.define_singleton_method(:guarded) do |*, **|
+        close
+        raise LibTmux::Cancelled.new("command was cancelled", phase: :read, delivery: :possibly_sent,
+          cleanup_errors: ["client still pending"])
+      end
+      failure = assert_raises(LibTmux::ClosedError) { program.wait }
+      assert_equal [:possibly_sent, ["client still pending"]], [failure.delivery, failure.cleanup_errors]
     end
   end
 
@@ -728,14 +754,14 @@ class ProgramTest < Minitest::Test
         # A borrowed core server leaves the waiter's client running after the
         # close, so the caller's own token or deadline is what ends it.
         token = LibTmux::Cancellation.new
-        {LibTmux::Cancelled => {timeout: 4, cancel: token}, LibTmux::DeadlineExceeded => {timeout: 1}}.each do |expected, options|
-          program = server.start_program(["/bin/cat"])
+        {LibTmux::Cancelled => {timeout: 20, cancel: token}, LibTmux::DeadlineExceeded => {timeout: 2}}.each do |expected, options|
+          program = server.start_program(["/bin/cat"], timeout: 20)
           waiter = Thread.new do
             program.wait(**options)
           rescue => error
             error
           end
-          assert held.wait_readable(4), "the waiter started no client"
+          assert held.wait_readable(20), "the waiter started no client"
           client = held.accept
           assert_nil program.close
           token.cancel
@@ -745,13 +771,13 @@ class ProgramTest < Minitest::Test
           program&.close
         end
         Async do |task|
-          program = LibTmux::Async.start_program(["/bin/cat"], server: server)
+          program = LibTmux::Async.start_program(["/bin/cat"], server: server, timeout: 20)
           waiter = task.async do
-            program.wait(timeout: 4)
+            program.wait(timeout: 20)
           rescue => error
             error
           end
-          assert held.wait_readable(4), "the waiter started no client"
+          assert held.wait_readable(20), "the waiter started no client"
           client = held.accept
           # The stopped waiter is still retiring its client when the close starts.
           waiter.stop

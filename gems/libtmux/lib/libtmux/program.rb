@@ -184,7 +184,7 @@ module LibTmux
       # A cancellation of the caller's own token or task stays what it is.
       raise if error.is_a?(Cancelled) && (cancel&.cancelled? || error.__send__(:caller_task?))
 
-      raise ClosedError.new("program is closing", phase: :retire)
+      raise ClosedError.new("program is closing", phase: :retire, delivery: error.delivery, cleanup_errors: error.cleanup_errors)
     end
 
     # Capture screen and bounded scrollback as UTF-8 text.

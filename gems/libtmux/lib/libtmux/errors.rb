@@ -45,6 +45,7 @@ module LibTmux
   class ProtocolError < Error; end
   class CapacityError < Error; end
   class DeadlineExceeded < Error; end
+
   class Cancelled < Error
     private
 
@@ -57,6 +58,7 @@ module LibTmux
       !!@caller_task
     end
   end
+
   class OutcomeUnknown < Error; end
   class ClosedError < Error; end
 
