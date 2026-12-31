@@ -177,10 +177,14 @@ module LibTmux
         pause = [remaining, 0.02].min
         cancel ? cancel.reader.wait_readable(pause) : sleep(pause)
       end
-    rescue TargetNotFoundError
-      # A close on another thread retires the pane under this waiter.
-      raise ClosedError.new("program is closing", phase: :retire) if @result_lock.synchronize { @closing }
-      raise
+    rescue TargetNotFoundError, Cancelled => error
+      # A close on another thread or task retires the pane under this waiter,
+      # and cancels its client when the program owns the daemon or the scope.
+      raise unless @result_lock.synchronize { @closing }
+      # A cancellation of the caller's own token or task stays what it is.
+      raise if error.is_a?(Cancelled) && (cancel&.cancelled? || error.__send__(:caller_task?))
+
+      raise ClosedError.new("program is closing", phase: :retire)
     end
 
     # Capture screen and bounded scrollback as UTF-8 text.

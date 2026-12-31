@@ -1250,9 +1250,11 @@ whole run and the final capture: an application that runs longer raises
 A `Program#wait` whose deadline passes raises `DeadlineExceeded` and leaves
 the program running, and the block form closes the program when that error
 leaves the block. A waiter that is still running when `close` is called on
-another thread raises `ClosedError`. Async uses the supplied scope or creates
-a scoped adapter for a core binding. It shares the same program owner and
-releases its own adapter at close.
+another thread or task raises `ClosedError`. A waiter that its caller
+cancels, through its token or by stopping its Async task, or whose deadline
+passes, ends as it would without the close. Async uses the supplied scope or
+creates a scoped adapter for a core binding. It shares the same program
+owner and releases its own adapter at close.
 
 The supervisor observes the application's exit code or signal and sends
 it over a one-shot local socket. After the application exits, the supervisor

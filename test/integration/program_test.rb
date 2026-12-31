@@ -669,6 +669,90 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_wait_with_a_client_in_flight_reports_a_close_as_closed
+    return unless require_program_support
+
+    with_held_title_reads do |wrapper, held|
+      LibTmux::Server.start(executable: wrapper) do |server|
+        outcomes = {}
+        lose = lambda do |label, program, concurrently|
+          waiter = concurrently.call do
+            program.wait(timeout: 4)
+          rescue => error
+            error
+          end
+          assert held.wait_readable(4), "#{label}: the waiter started no client"
+          client = held.accept
+          assert_nil program.close, label
+          # Closing a borrowed core server's program leaves the client running.
+          client.close
+          error = waiter.call
+          outcomes[label] = error.is_a?(LibTmux::Error) ? [error.class, error.message, error.phase] : error
+        ensure
+          client&.close
+          program.close
+        end
+        in_thread = ->(&wait) { Thread.new(&wait).method(:value) }
+        lose.call("core, private daemon", LibTmux.start_program(["/bin/cat"], executable: wrapper), in_thread)
+        lose.call("core, borrowed daemon", server.start_program(["/bin/cat"]), in_thread)
+        Async do |task|
+          in_task = ->(&wait) { task.async(&wait).method(:wait) }
+          lose.call("Async, private daemon", LibTmux::Async.start_program(["/bin/cat"], executable: wrapper), in_task)
+          lose.call("Async, borrowed daemon", LibTmux::Async.start_program(["/bin/cat"], server: server), in_task)
+        end.wait
+        assert_equal outcomes.transform_values { [LibTmux::ClosedError, "program is closing", :retire] }, outcomes
+        assert_equal 4, outcomes.length
+      end
+    end
+  end
+
+  def test_wait_keeps_a_cancellation_its_caller_asked_for_while_closing
+    return unless require_program_support
+
+    with_held_title_reads do |wrapper, held|
+      LibTmux::Server.start(executable: wrapper) do |server|
+        # A borrowed core server leaves the waiter's client running after the
+        # close, so the caller's own token or deadline is what ends it.
+        token = LibTmux::Cancellation.new
+        {LibTmux::Cancelled => {timeout: 4, cancel: token}, LibTmux::DeadlineExceeded => {timeout: 1}}.each do |expected, options|
+          program = server.start_program(["/bin/cat"])
+          waiter = Thread.new do
+            program.wait(**options)
+          rescue => error
+            error
+          end
+          assert held.wait_readable(4), "the waiter started no client"
+          client = held.accept
+          assert_nil program.close
+          token.cancel
+          assert_instance_of expected, waiter.value
+        ensure
+          client&.close
+          program&.close
+        end
+        Async do |task|
+          program = LibTmux::Async.start_program(["/bin/cat"], server: server)
+          waiter = task.async do
+            program.wait(timeout: 4)
+          rescue => error
+            error
+          end
+          assert held.wait_readable(4), "the waiter started no client"
+          client = held.accept
+          # The stopped waiter is still retiring its client when the close starts.
+          waiter.stop
+          assert_nil program.close
+          assert_instance_of LibTmux::Cancelled, waiter.wait
+        ensure
+          client&.close
+          program&.close
+        end.wait
+      ensure
+        token&.close
+      end
+    end
+  end
+
   def test_terminal_interrupt_is_reported_as_the_program_signal
     return unless require_program_support
 
@@ -842,6 +926,21 @@ class ProgramTest < Minitest::Test
           exec(TMUX_EXE, *ARGV)
         RUBY
         yield wrapper, notice, completed
+      end
+    end
+  end
+
+  # Yields a tmux stand-in and a listener. Each client that reads a pane title
+  # connects to the listener and starts tmux once that connection closes.
+  def with_held_title_reads
+    Dir.mktmpdir("libtmux-ruby-hold-") do |directory|
+      UNIXServer.open(File.join(directory, "held")) do |held|
+        wrapper = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~RUBY, TMUX_EXE: executable, HELD: held.path)
+          require "socket"
+          UNIXSocket.open(HELD, &:read) if ARGV.any? { |argument| argument.include?("pane_title") }
+          exec(TMUX_EXE, *ARGV)
+        RUBY
+        yield wrapper, held
       end
     end
   end

@@ -20,9 +20,11 @@ in the [main changelog](../../CHANGELOG.md).
   ID with the tmux commands a program sends, and a second entry,
   `program-argv`, for the literal argv the program factories take. (#259)
 - **Breaking:** `Program#wait` raises `ClosedError` when `close` on another
-  thread retires the program first. Depending on timing it raised
-  `TargetNotFoundError` before. Rescue `ClosedError` around a `wait` that can
-  race a `close`. (#259)
+  thread or task ends the program first, whichever factory started the
+  program. Depending on timing and on what the program owned, it raised
+  `TargetNotFoundError` or `Cancelled` before. A cancellation of the waiter's
+  own token or Async task, and its deadline, are reported as before. Rescue
+  `ClosedError` around a `wait` that can race a `close`. (#259)
 - When an application cannot start, the `TransportError` from `Program#wait`
   and `run_program` names the system error, as in `terminal program could not
   start: No such file or directory (Errno::ENOENT)`. The message ended in
