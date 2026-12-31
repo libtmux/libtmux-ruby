@@ -1306,8 +1306,9 @@ The factory returns or yields the handle before the application starts.
 When the supervisor cannot start the executable, `wait` raises
 `TransportError` with `phase: :spawn` and `delivery: :not_sent`, and so does
 `run_program`. The message names the system error, such as `Errno::ENOENT`
-for a missing file or `Errno::EACCES` for a file without execute permission.
-A file with execute permission that the kernel cannot run, such as a script
+for a missing file or a missing interpreter on its `#!` line, or
+`Errno::EACCES` for a file without execute permission. A file with execute
+permission in a format the kernel does not recognize, such as a script
 without a `#!` line, starts all the same: Ruby passes it to `/bin/sh`, and
 `wait` returns the result of that shell.
 

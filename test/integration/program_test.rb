@@ -444,7 +444,9 @@ class ProgramTest < Minitest::Test
     Dir.mktmpdir("libtmux-ruby-program-") do |directory|
       plain = File.join(directory, "plain")
       File.write(plain, "#!/bin/sh\n", perm: 0o600)
-      {File.join(directory, "missing") => Errno::ENOENT, plain => Errno::EACCES}.each do |path, reason|
+      orphan = File.join(directory, "orphan")
+      File.write(orphan, "#!#{directory}/missing\n", perm: 0o700)
+      {File.join(directory, "missing") => Errno::ENOENT, orphan => Errno::ENOENT, plain => Errno::EACCES}.each do |path, reason|
         LibTmux.start_program([path], executable: executable) do |program|
           2.times do
             failure = assert_raises(LibTmux::TransportError) { program.wait }
