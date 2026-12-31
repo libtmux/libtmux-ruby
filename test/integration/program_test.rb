@@ -68,16 +68,18 @@ class ProgramTest < Minitest::Test
         server = LibTmux::Server.open(socket_path: daemon.endpoint.socket_path, executable: recorder)
         next unless require_program_support(server.method(:start_program))
 
-        server.start_program(["/bin/cat"], cwd: directory, environment: {"CHOICE" => "green"}) do |program|
+        # Each client starts through a Ruby stand-in, which is slow under load.
+        allowed = {timeout: 20}
+        server.start_program(["/bin/cat"], cwd: directory, environment: {"CHOICE" => "green"}, **allowed) do |program|
           program.send_text("typed")
           program.send_line("line")
           program.send_keys("Enter")
           program.resize(width: 90, height: 30)
           assert_includes program.screen, "line"
           program.send_keys("C-d")
-          assert_equal 0, program.wait.exit_status
+          assert_equal 0, program.wait(**allowed).exit_status
         end
-        assert_equal 0, LibTmux.run_program(["/bin/true"], executable: recorder).exit_status
+        assert_equal 0, LibTmux.run_program(["/bin/true"], executable: recorder, **allowed).exit_status
 
         names = daemon.run(["list-commands", "-F", "\#{command_list_name}"]).text.lines(chomp: true)
         sent = Hash.new { |commands, name| commands[name] = [] }
