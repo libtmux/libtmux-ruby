@@ -11,6 +11,15 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.5 (unreleased)
 
+- **Breaking:** The capability `owned-terminal-program` is now `program-owned`,
+  the ID the libtmux ports share. `Capabilities#feature` and
+  `Capabilities#supports?` raise `KeyError` for the old ID, and the
+  `UnsupportedFeatureError` that a program factory raises below tmux 3.7 has
+  `program-owned` in `expected`. Replace the old ID wherever a caller passes or
+  compares it. `capabilities.json` and MCP's `tmux_capabilities` report the new
+  ID with the tmux commands a program sends, and a second entry,
+  `program-argv`, for the literal argv the program factories take. (#259)
+
 ## 0.1.5.alpha.3 (2026-12-19)
 
 - Enforce `max_bytes` after charging identity-probe stderr in
