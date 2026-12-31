@@ -44,6 +44,24 @@
       ],
       "commands": [
         {
+          "command": "run-shell",
+          "flags": [
+            "-C"
+          ]
+        },
+        {
+          "command": "show-options",
+          "flags": [
+            "-s"
+          ]
+        },
+        {
+          "command": "list-commands",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
           "command": "new-session",
           "flags": [
             "-d",

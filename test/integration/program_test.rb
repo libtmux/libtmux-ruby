@@ -6,6 +6,7 @@ require_relative "../support/stub_executable"
 require "libtmux/async"
 require "rbconfig"
 require "open3"
+require "shellwords"
 require "socket"
 
 class ProgramTest < Minitest::Test
@@ -53,6 +54,39 @@ class ProgramTest < Minitest::Test
       end
       check.call(LibTmux.method(:run_program))
       Async { check.call(LibTmux::Async.method(:run_program)) }.wait
+    end
+  end
+
+  def test_the_capability_entry_lists_each_command_a_program_sends
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      log = File.join(directory, "clients")
+      recorder = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~RUBY, TMUX_EXE: executable, LOG: log)
+        File.open(LOG, "ab") { |io| io.syswrite(Marshal.dump(ARGV)) }
+        exec(TMUX_EXE, *ARGV)
+      RUBY
+      LibTmux::Server.start(executable: executable) do |daemon|
+        server = LibTmux::Server.open(socket_path: daemon.endpoint.socket_path, executable: recorder)
+        next unless require_program_support(server.method(:start_program))
+
+        server.start_program(["/bin/cat"], cwd: directory, environment: {"CHOICE" => "green"}) do |program|
+          program.send_text("typed")
+          program.send_line("line")
+          program.send_keys("Enter")
+          program.resize(width: 90, height: 30)
+          assert_includes program.screen, "line"
+          program.send_keys("C-d")
+          assert_equal 0, program.wait.exit_status
+        end
+        assert_equal 0, LibTmux.run_program(["/bin/true"], executable: recorder).exit_status
+
+        names = daemon.run(["list-commands", "-F", "\#{command_list_name}"]).text.lines(chomp: true)
+        sent = Hash.new { |commands, name| commands[name] = [] }
+        File.open(log, "rb") { |io| record_commands(client_command(Marshal.load(io)), names, sent) until io.eof? }
+        listed = server.capabilities.feature("program-owned").commands.to_h { |entry| [entry.command, entry.flags.sort] }
+        assert_equal listed.sort, sent.transform_values { |flags| flags.uniq.sort }.sort
+      ensure
+        server&.close
+      end
     end
   end
 
@@ -719,6 +753,30 @@ class ProgramTest < Minitest::Test
     assert_equal [:admission, :not_sent, "program-owned"], [error.phase, error.delivery, error.expected]
     assert_match(/owned terminal programs require tmux 3\.7 or newer/, error.message)
     false
+  end
+
+  # A tmux client's arguments after its own flags, which precede the command.
+  def client_command(arguments)
+    arguments = arguments.drop(%w[-S -f].include?(arguments.first) ? 2 : 1) while arguments.first&.start_with?("-")
+    arguments
+  end
+
+  # Adds each command in +words+ and its flags to +sent+, following the
+  # branches of an if-shell, which are command lines of their own.
+  def record_commands(words, names, sent)
+    words.chunk { |word| (word == ";") ? :_separator : true }.each do |_, command|
+      # The release guard on each client names a command that no tmux has.
+      next if command.first.start_with?("libtmux-version-")
+
+      matches = names.select { |name| name.start_with?(command.first) }
+      name = (matches.one? && !names.include?(command.first)) ? matches.first : command.first
+      head = command.drop(1).take_while { |word| word != "--" }
+      sent[name].concat(head.grep(/\A-[A-Za-z]\z/))
+      next unless name == "if-shell"
+
+      head.delete_at(head.index("-t") + 1) if head.include?("-t")
+      head.grep_v(/\A-[A-Za-z]\z/).drop(1).each { |branch| record_commands(Shellwords.split(branch), names, sent) }
+    end
   end
 
   def hold_preparation_peer
