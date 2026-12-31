@@ -19,6 +19,17 @@ in the [main changelog](../../CHANGELOG.md).
   compares it. `capabilities.json` and MCP's `tmux_capabilities` report the new
   ID with the tmux commands a program sends, and a second entry,
   `program-argv`, for the literal argv the program factories take. (#259)
+- **Breaking:** `Program#wait` raises `ClosedError` when `close` on another
+  thread retires the program first. Depending on timing it raised
+  `TargetNotFoundError` before. Rescue `ClosedError` around a `wait` that can
+  race a `close`. (#259)
+- When an application cannot start, the `TransportError` from `Program#wait`
+  and `run_program` names the system error, as in `terminal program could not
+  start: No such file or directory (Errno::ENOENT)`. The message ended in
+  `(errno 2)` before. (#259)
+- The `program-owned` entry in `capabilities.json` also lists `run-shell`,
+  `show-options` and `list-commands`, which a program sends when it starts.
+  (#259)
 
 ## 0.1.5.alpha.3 (2026-12-19)
 
