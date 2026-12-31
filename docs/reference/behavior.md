@@ -1218,9 +1218,10 @@ completion result after closing its program. Startup, setup and completion
 share the caller's timeout and cancellation token. Cancellation of an
 owning run retires its resources. Each explicit `Program#wait` has a
 separate deadline. Cancelling one waiter leaves the program and its other
-waiters running. Async uses the supplied scope or creates a scoped adapter
-for a core binding. It shares the same program owner and releases its own
-adapter at close.
+waiters running. A waiter that is still running when `close` is called on
+another thread raises `ClosedError`. Async uses the supplied scope or creates
+a scoped adapter for a core binding. It shares the same program owner and
+releases its own adapter at close.
 
 The supervisor observes the application's exit code or signal and sends
 it over a one-shot local socket. After the application exits, the supervisor

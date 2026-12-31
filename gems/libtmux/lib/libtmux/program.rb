@@ -177,6 +177,10 @@ module LibTmux
         pause = [remaining, 0.02].min
         cancel ? cancel.reader.wait_readable(pause) : sleep(pause)
       end
+    rescue TargetNotFoundError
+      # A close on another thread retires the pane under this waiter.
+      raise ClosedError.new("program is closing", phase: :retire) if @result_lock.synchronize { @closing }
+      raise
     end
 
     # Capture screen and bounded scrollback as UTF-8 text.

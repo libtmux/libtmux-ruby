@@ -606,32 +606,40 @@ class ProgramTest < Minitest::Test
   end
 
   def test_wait_racing_close_reports_a_typed_lifecycle_error
-    LibTmux::Server.start(executable: executable) do |server|
-      next unless require_program_support(server.method(:start_program))
+    # Close can win before the waiter asks tmux for the title, or before it
+    # reads the supervisor's status.
+    %i[guarded read_status].each do |held|
+      LibTmux::Server.start(executable: executable) do |server|
+        next unless require_program_support(server.method(:start_program))
 
-      program = server.start_program(["/bin/cat"])
-      read_started = Queue.new
-      resume_wait = Queue.new
-      original = program.method(:read_status)
-      program.define_singleton_method(:read_status) do
-        read_started << true
-        resume_wait.pop(timeout: 2) || raise("the test did not release the status read")
-        original.call
+        program = server.start_program(["/bin/cat"])
+        reached = Queue.new
+        resume_wait = Queue.new
+        original = program.method(held)
+        program.define_singleton_method(held) do |*arguments, **options|
+          if Thread.current[:waiter]
+            reached << true
+            resume_wait.pop(timeout: 2) || raise("the test did not release the waiter")
+          end
+          original.call(*arguments, **options)
+        end
+        waiter = Thread.new do
+          Thread.current[:waiter] = true
+          program.wait(timeout: 2)
+        rescue => error
+          error
+        end
+        assert reached.pop(timeout: 1), "waiter did not reach #{held}"
+        assert_nil program.close
+        resume_wait << true
+        assert waiter.join(2)
+        assert_instance_of LibTmux::ClosedError, waiter.value, held
+        assert_equal ["program is closing", :retire], [waiter.value.message, waiter.value.phase], held
+      ensure
+        resume_wait << true if resume_wait
+        waiter&.join(2)
+        program&.close
       end
-      waiter = Thread.new do
-        program.wait(timeout: 2)
-      rescue => error
-        error
-      end
-      assert read_started.pop(timeout: 1), "waiter did not reach status read"
-      assert_nil program.close
-      resume_wait << true
-      assert waiter.join(2)
-      assert_instance_of LibTmux::ClosedError, waiter.value
-    ensure
-      resume_wait << true if resume_wait
-      waiter&.join(2)
-      program&.close
     end
   end
 
