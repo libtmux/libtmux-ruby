@@ -1281,11 +1281,12 @@ does not promise its end. tmux can close the terminal of a pane whose
 program has exited before it has read the last output, on tmux 3.7 and 3.8
 as well as before them. The library does not read such a pane: the
 supervisor keeps the terminal open, and `wait` captures after tmux has drawn
-the supervisor's title. On tmux 3.7 and on 3.8, each of three applications
-that exit right after writing kept its last line in 300 of 300 runs on one
-Linux machine. That is a measurement and not a guarantee. Output that a
-descendant writes after the application itself has exited is not waited
-for: a background child that prints later is missing from the result.
+the supervisor's title. In repeated runs on one Linux machine, on tmux 3.7
+and on 3.8, three applications that exit right after writing each kept
+their last line every time. That is a measurement and not a guarantee.
+Output that a descendant writes after the application itself has exited is
+not waited for: a background child that prints later is missing from the
+result.
 `send_text`, `send_keys` and `resize` operate on the live generation.
 
 Each capture, input, resize and borrowed-pane retirement checks the
