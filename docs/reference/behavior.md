@@ -1198,7 +1198,9 @@ owns one terminal in a new private session. Existing sessions and their
 options keep their settings. The capabilities `program-owned` and
 `program-argv` require tmux 3.7. The library checks the bound daemon before
 it creates a pane or starts the application. The helper and Ruby installation
-must be accessible to the daemon on the same machine.
+must be accessible to the daemon on the same machine. The helper reaches the
+library through a UNIX-domain socket and ends the application through its
+process group.
 
 `server.program_support` returns the bound daemon's identity, minimum
 release and support decision in a frozen hash. It queries the binding
@@ -1210,6 +1212,16 @@ reach the executable literally. Set `cwd:`, `environment:`, `width:` or
 `height:` when launching. Geometry defaults to 80×24 and accepts 1–256
 columns and 1–100 rows. `history_lines:` accepts 0–100 and defaults to 100.
 
+The application starts with the environment tmux gives a new pane on that
+daemon, which comes from the daemon and not from the calling process. A
+variable set in the caller after a borrowed daemon started is absent, apart
+from those the tmux option `update-environment` names, such as `DISPLAY`,
+which tmux copies from the client that creates the session.
+`environment:` adds variables for this program. The library passes each one
+as a `-e NAME=value` argument of the tmux client it starts, so the value is
+in that client's argument list, which other users on the machine can read
+while it runs. Do not pass a secret there.
+
 The factory retires the temporary pane used to set retention before it
 returns or yields the program handle.
 
@@ -1218,7 +1230,16 @@ completion result after closing its program. Startup, setup and completion
 share the caller's timeout and cancellation token. Cancellation of an
 owning run retires its resources. Each explicit `Program#wait` has a
 separate deadline. Cancelling one waiter leaves the program and its other
-waiters running. A waiter that is still running when `close` is called on
+waiters running.
+
+Every program method takes `timeout:` in seconds, and it defaults to 5. In
+`run_program` that one deadline covers startup, the application's whole run
+and the final capture: an application that runs longer raises
+`DeadlineExceeded` and is retired. Pass a larger finite value, such as
+`timeout: 3600`, for a longer run. `nil` and infinity raise `ArgumentError`.
+A `Program#wait` whose deadline passes raises `DeadlineExceeded` and leaves
+the program running, and the block form closes the program when that error
+leaves the block. A waiter that is still running when `close` is called on
 another thread raises `ClosedError`. Async uses the supplied scope or creates
 a scoped adapter for a core binding. It shares the same program owner and
 releases its own adapter at close.
@@ -1227,7 +1248,9 @@ The supervisor observes the application's exit code or signal and sends
 it over a one-shot local socket. After the application exits, the supervisor
 writes a private terminal title. tmux processes that title after the
 preceding output. Once both observations arrive, `wait` captures the screen
-and returns a frozen result. Successful waiters share that result.
+and returns a frozen result. Successful waiters share that result. A result
+has `exit_status` or `signal` and `nil` for the other. `signal` is the
+signal's number, such as 15 for `SIGTERM`.
 `screen` captures the current terminal on demand. The capture combines
 rendered stdout and stderr, wraps at terminal width and retains up to 64 KiB
 of valid UTF-8 from the visible rows and configured history.
@@ -1236,6 +1259,10 @@ of valid UTF-8 from the visible rows and configured history.
 result exposes the same evidence through `screen_truncated?`. Terminal edits,
 alternate screens and scrollback eviction can remove earlier text.
 Polling screens provides snapshots and has no lossless stream or replay.
+The text is what tmux drew and not the bytes the application wrote. tmux
+shows a byte that is not valid UTF-8 as U+FFFD, a row's trailing spaces are
+dropped, and every row of the screen is returned, so a short output is
+followed by empty lines.
 `send_text`, `send_keys` and `resize` operate on the live generation.
 
 Each capture, input, resize and borrowed-pane retirement checks the
