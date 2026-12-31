@@ -1241,9 +1241,10 @@ owning run retires its resources. Each explicit `Program#wait` has a
 separate deadline. Cancelling one waiter leaves the program and its other
 waiters running.
 
-Every program method takes `timeout:` in seconds, and it defaults to 5. In
-`run_program` that one deadline covers startup, the application's whole run
-and the final capture: an application that runs longer raises
+The factories, `wait`, `screen`, `capture_screen`, `resize` and the three
+send methods take `timeout:` in seconds, and it defaults to 5. `close` takes
+none. In `run_program` that one deadline covers startup, the application's
+whole run and the final capture: an application that runs longer raises
 `DeadlineExceeded` and is retired. Pass a larger finite value, such as
 `timeout: 3600`, for a longer run. `nil` and infinity raise `ArgumentError`.
 A `Program#wait` whose deadline passes raises `DeadlineExceeded` and leaves
