@@ -1202,6 +1202,15 @@ must be accessible to the daemon on the same machine. The helper reaches the
 library through a UNIX-domain socket and ends the application through its
 process group.
 
+tmux 3.7 is the first release that looks for unread output on
+[every pane](https://github.com/tmux/tmux/blob/3.7/window.c#L372-L384)
+before it closes the terminal of one whose program has exited. Through 3.6b
+tmux looks only at
+[a pane with a pipe](https://github.com/tmux/tmux/blob/3.6b/window.c#L370-L384).
+The requirement was set for a method that read such a pane.
+[Issue 258](https://github.com/libtmux/libtmux-ruby/issues/258) tracks
+whether the method that shipped qualifies on an earlier release.
+
 `server.program_support` returns the bound daemon's identity, minimum
 release and support decision in a frozen hash. It queries the binding
 without running display hooks or acquiring a pane listing.
@@ -1263,6 +1272,17 @@ The text is what tmux drew and not the bytes the application wrote. tmux
 shows a byte that is not valid UTF-8 as U+FFFD, a row's trailing spaces are
 dropped, and every row of the screen is returned, so a short output is
 followed by empty lines.
+
+`program-owned` promises a bounded amount of an application's output and
+does not promise its end. tmux can close the terminal of a pane whose
+program has exited before it has read the last output, on tmux 3.7 and 3.8
+as well as before them. The library does not read such a pane: the
+supervisor keeps the terminal open, and `wait` captures after tmux has drawn
+the supervisor's title. On tmux 3.7 and on 3.8, each of three applications
+that exit right after writing kept its last line in 300 of 300 runs on one
+Linux machine. That is a measurement and not a guarantee. Output that a
+descendant writes after the application itself has exited is not waited
+for: a background child that prints later is missing from the result.
 `send_text`, `send_keys` and `resize` operate on the live generation.
 
 Each capture, input, resize and borrowed-pane retirement checks the
