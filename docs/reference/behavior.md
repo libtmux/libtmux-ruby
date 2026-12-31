@@ -860,8 +860,9 @@ tasks own its stdin, stdout and stderr, and a bounded native helper observes and
 reaps each child only after its final signalling handoff. Cancelling the
 calling task retires its client and raises `Cancelled` with `:not_sent` or
 `:possibly_sent` delivery. An already observed exit completes its bounded
-drain. Repeated cancellation does not restart cleanup deadlines or replace an
-earlier operation failure, and deadlines cannot undo tmux effects.
+drain, unless the cancellation comes before the command has started all of
+its I/O tasks. Repeated cancellation does not restart cleanup deadlines or
+replace an earlier operation failure, and deadlines cannot undo tmux effects.
 
 An `exchange` on an Async control connection returns guarded blocks with
 `:boundary_window` attribution and makes no claim of final command completion.
