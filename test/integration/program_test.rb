@@ -438,6 +438,24 @@ class ProgramTest < Minitest::Test
     program&.close
   end
 
+  def test_wait_names_why_a_program_could_not_start
+    return unless require_program_support
+
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      plain = File.join(directory, "plain")
+      File.write(plain, "#!/bin/sh\n", perm: 0o600)
+      {File.join(directory, "missing") => Errno::ENOENT, plain => Errno::EACCES}.each do |path, reason|
+        LibTmux.start_program([path], executable: executable) do |program|
+          2.times do
+            failure = assert_raises(LibTmux::TransportError) { program.wait }
+            assert_equal [:spawn, :not_sent], [failure.phase, failure.delivery]
+            assert_equal "terminal program could not start: #{reason.new.message} (#{reason})", failure.message
+          end
+        end
+      end
+    end
+  end
+
   def test_signal_has_no_numeric_exit
     return unless require_program_support(LibTmux.method(:run_program))
 

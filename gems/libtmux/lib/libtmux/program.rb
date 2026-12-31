@@ -433,7 +433,9 @@ module LibTmux
         raise ProtocolError.new("invalid program supervisor result", phase: :decode) unless match
         value = Integer(match[2], 10)
         if match[1] == "spawn"
-          @spawn_error = TransportError.new("terminal program could not start (errno #{value})", phase: :spawn, delivery: :not_sent)
+          reason = SystemCallError.new(nil, value)
+          @spawn_error = TransportError.new("terminal program could not start: #{reason.message} (#{reason.class})",
+            phase: :spawn, delivery: :not_sent)
           raise @spawn_error
         end
         @exit = (match[1] == "exit") ? [value, nil] : [nil, value]

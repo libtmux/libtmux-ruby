@@ -1251,6 +1251,12 @@ call `close` on the inherited handle in the forked child to release its copies
 of the sockets. A child that
 keeps those descriptors open can delay detection of owner death.
 
+The factory returns or yields the handle before the application starts.
+When the executable cannot be started, `wait` raises `TransportError` with
+`phase: :spawn` and `delivery: :not_sent`, and so does `run_program`. The
+message names the system error, such as `Errno::ENOENT` for a missing file
+or `Errno::EACCES` for a file without execute permission.
+
 An external tmux move or resize can grow a pane beyond the program's
 256-column or 100-row limit. Capture checks the geometry in the daemon
 queue and raises `Program::ScreenGeometryError` before reading the screen.
