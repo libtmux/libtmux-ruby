@@ -272,6 +272,33 @@ class AsyncTest < Minitest::Test
     end
   end
 
+  def test_cancellation_while_io_starts_retires_a_client_that_already_exited
+    with_scope(drain_timeout: 0.05) do |scope, parent|
+      request = parent.async do
+        scope.__send__(:execute, ["/bin/true"])
+      rescue LibTmux::Error => failure
+        failure
+      end
+      # The request is parked where it starts its first I/O task. Hold this
+      # thread, and so every fiber on it, until the observer sees the exit.
+      execution = scope.instance_variable_get(:@requests).fetch(0).execution
+      child = execution.instance_variable_get(:@child)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+      Fiber.new(blocking: true) do
+        sleep 0.001 until child.observed? || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+      end.resume
+      assert child.observed?, "the client did not exit"
+      assert_equal 1, execution.instance_variable_get(:@tasks).length, "the request is past its first I/O task"
+      request.cancel
+      failure = request.wait
+      assert_instance_of LibTmux::Cancelled, failure
+      assert_equal :possibly_sent, failure.delivery
+      assert_empty failure.cleanup_errors
+      assert_equal 0, scope.diagnostics.fetch(:admitted_requests)
+      assert_raises(Errno::ECHILD) { Process.waitpid(failure.pid, Process::WNOHANG) }
+    end
+  end
+
   def test_wrong_thread_closed_binding_and_byte_admission_are_refused
     closed_scope = nil
     with_scope(max_queue_bytes: 64) do |scope, parent|

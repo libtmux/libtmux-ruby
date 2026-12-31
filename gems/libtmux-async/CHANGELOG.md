@@ -11,6 +11,12 @@ in the [main changelog](../../CHANGELOG.md).
 
 ## 0.1.5 (unreleased)
 
+- A command whose task is cancelled while its I/O tasks start, after its
+  tmux client has already exited, raises `Cancelled` at once. It waited the
+  drain timeout, 0.5 seconds by default, and then raised `DeadlineExceeded`
+  with `phase: :drain` before. A `close` of the scope cancels its commands
+  this way, so the `close` was held for that time too. (#259)
+
 ## 0.1.5.alpha.3 (2026-12-19)
 
 - No changes.
