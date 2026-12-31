@@ -544,6 +544,14 @@ class ProgramTest < Minitest::Test
     end.wait
   end
 
+  def test_screen_is_the_text_tmux_drew
+    return unless require_program_support(LibTmux.method(:run_program))
+
+    app = '$stdout.binmode; $stdout.write("a\xFFb\n", "tail  \n")'
+    result = LibTmux.run_program([RbConfig.ruby, "-e", app], executable: executable, height: 6)
+    assert_equal ["a\u{FFFD}b", "tail", "", "", "", ""], result.screen.lines(chomp: true)
+  end
+
   def test_final_screen_is_a_bounded_valid_utf8_tail
     return unless require_program_support(LibTmux.method(:run_program))
 
