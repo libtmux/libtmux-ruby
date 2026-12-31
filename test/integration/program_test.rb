@@ -847,6 +847,51 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_ruby_variables_reach_the_application_and_not_the_supervisor
+    return unless require_program_support
+
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      File.write(File.join(directory, "socket.rb"), "raise LoadError, 'loaded through RUBYLIB'")
+      variables = {"RUBYLIB" => directory, "RUBYOPT" => "-rno_such_library", "RUBY_BOX" => "1", "RUBYSHELL" => "",
+                   "RUBY_GC_HEAP_INIT_SLOTS" => "back\\slash \"$HOME\"\nand café;"}
+      # The application's environment, apart from what names its own pane.
+      read = lambda do |path|
+        wait_until("#{File.basename(path)} did not start") { File.exist?(path) }
+        File.binread(path).lines.grep_v(/\ATMUX(?:_PANE)?=/).sort
+      end
+      number, outcomes = 0, {}
+      check = lambda do |label, run, server, factory = {server: server}, **environment|
+        program, plain = ["program-#{number += 1}", "pane-#{number}"].map { |name| File.join(directory, name) }
+        app = ->(path) { ["/bin/sh", "-c", 'env > "$1.part"; mv "$1.part" "$1"; echo done; exit 5', "sh", path] }
+        server.new_session(command: app.call(plain), **environment)
+        result = run.call(app.call(program), timeout: 20, **factory, **environment)
+        lost = variables.reject { |name, value| File.binread(program).include?("#{name}=#{value}\n".b) }
+        expected, actual = read.call(plain), read.call(program)
+        outcomes[label] = [result.exit_status, result.screen.lines(chomp: true).reject(&:empty?), lost.keys, (expected - actual) | (actual - expected)]
+      rescue LibTmux::Error => error
+        outcomes[label] = "#{error.class}: #{error.message}"
+      end
+      check_each_place = lambda do |adapter, run|
+        with_environment(variables) { LibTmux::Server.start(executable: executable, timeout: 20) }.tap do |server|
+          with_environment(variables) { check.call("#{adapter}, caller", run, server, {executable: executable}) }
+          check.call("#{adapter}, daemon", run, server)
+        ensure
+          server.close
+        end
+        LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+          server.new_session(command: ["/bin/cat"])
+          check.call("#{adapter}, environment:", run, server, environment: variables)
+          server.run(["set-option", "-g", "update-environment", variables.keys.join(" ")])
+          with_environment(variables) { check.call("#{adapter}, update-environment", run, server) }
+        end
+      end
+      check_each_place.call("core", LibTmux.method(:run_program))
+      Async { check_each_place.call("Async", LibTmux::Async.method(:run_program)) }.wait
+      labels = %w[core Async].product(%w[caller daemon environment: update-environment]).map { |pair| pair.join(", ") }
+      assert_equal labels.to_h { |label| [label, [5, ["done"], [], []]] }, outcomes
+    end
+  end
+
   def test_owning_run_retires_when_the_wait_times_out
     return unless require_program_support(LibTmux.method(:run_program))
 
@@ -951,6 +996,22 @@ class ProgramTest < Minitest::Test
     trace.enable { yield -> { peer } }
   ensure
     peer&.close
+  end
+
+  def with_environment(variables)
+    saved = ENV.to_h.slice(*variables.keys)
+    ENV.update(variables)
+    yield
+  ensure
+    variables.each_key { |name| ENV[name] = saved[name] }
+  end
+
+  def wait_until(message)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 20
+    until yield
+      flunk message if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+      sleep 0.01
+    end
   end
 
   def with_delayed_binding(marker)

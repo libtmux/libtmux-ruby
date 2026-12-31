@@ -10,6 +10,10 @@ module LibTmux
     # options, capture, program, and extension gems without expanding Server's
     # public API.
     module ServerOps
+      # One line of show-environment -s. A quoted value can span lines.
+      ENVIRONMENT_RECORD = /\G(?:unset ([^\n]*);|([^=]*)="((?:[^"\\]|\\.)*)"; export \2;)\n/mn
+      private_constant :ENVIRONMENT_RECORD
+
       class OperationBudget
         def initialize(timeout, cancel, clock)
           raise ArgumentError, "timeout must be finite" unless timeout.is_a?(Numeric) && timeout.finite?
@@ -193,6 +197,18 @@ module LibTmux
         end
 
         Metadata.unquote(result.stdout.byteslice(prefix.bytesize, result.stdout.bytesize - prefix.bytesize - suffix.bytesize)).freeze
+      end
+
+      # Maps each listed name to its value, or to nil where a pane loses it. Text
+      # that a user's hook prints follows the records.
+      def list_environment(server, flags, **options)
+        output = execute_typed(server, ["show-environment", "-s", *flags], **options).stdout.b
+        variables, offset = {}, 0
+        while (record = ENVIRONMENT_RECORD.match(output, offset))
+          variables[record[1] || record[2]] = record[3] && Metadata.unquote(record[3])
+          offset = record.end(0)
+        end
+        variables
       end
 
       # Delegates only the private binding/release checks owned by Server.

@@ -29,9 +29,14 @@ in the [main changelog](../../CHANGELOG.md).
   and `run_program` names the system error, as in `terminal program could not
   start: No such file or directory (Errno::ENOENT)`. The message ended in
   `(errno 2)` before. (#259)
+- `RUBYLIB`, `RUBY_BOX` and every other variable whose name begins with
+  `RUBY` no longer affect the start of a terminal program. The application
+  receives them unchanged. A `socket.rb` in a `RUBYLIB` directory made the
+  start time out, and `RUBY_BOX=1` added two lines to the program's screen
+  before. (#259)
 - The `program-owned` entry in `capabilities.json` also lists `run-shell`,
-  `show-options` and `list-commands`, which a program sends when it starts.
-  (#259)
+  `show-options`, `list-commands` and `show-environment`, which a program sends
+  when it starts. (#259)
 
 ## 0.1.5.alpha.3 (2026-12-19)
 

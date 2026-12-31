@@ -1232,6 +1232,13 @@ as a `-e NAME=value` argument of the tmux client it starts, so the value is
 in that client's argument list, which other users on the machine can read
 while it runs. Do not pass a secret there.
 
+The application runs under a supervisor, which is a Ruby process that the
+library starts in the pane. Ruby reads variables of its own when it starts,
+such as `RUBYLIB`, `RUBYOPT` and `RUBY_BOX`. The library starts the
+supervisor through `/usr/bin/env` without any variable whose name begins with
+`RUBY`, and the application receives each of them unchanged, whether it comes
+from the daemon, from `update-environment` or from `environment:`.
+
 The factory retires the temporary pane used to set retention before it
 returns or yields the program handle.
 

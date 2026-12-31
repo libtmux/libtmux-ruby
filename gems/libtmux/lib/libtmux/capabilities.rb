@@ -179,6 +179,7 @@ module LibTmux
           commands: [Command.new(command: "run-shell", flags: ["-C"]),
             Command.new(command: "show-options", flags: ["-s"]),
             Command.new(command: "list-commands", flags: ["-F"]),
+            Command.new(command: "show-environment", flags: ["-g", "-s", "-t"]),
             Command.new(command: "new-session", flags: ["-d", "-P", "-F", "-s", "-x", "-y"]),
             Command.new(command: "new-window", flags: ["-P", "-F", "-t", "-n", "-c", "-e"]),
             Command.new(command: "set-option", flags: ["-p", "-s", "-t"]),

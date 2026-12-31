@@ -69,7 +69,8 @@ module LibTmux
     # A tmux grid cell holds up to 32 UTF-8 bytes, including combining marks.
     SCREEN_TAIL = {retain: SCREEN_BYTES + 1, read: (MAX_HEIGHT + HISTORY_LINES) * (MAX_WIDTH * 32 + 1)}.freeze
     CHILD = File.expand_path("../../libexec/program_child.rb", __dir__)
-    private_constant :HISTORY_LINES, :SCREEN_TAIL, :CHILD
+    RUBY_VARIABLE = /\ARUBY/
+    private_constant :HISTORY_LINES, :SCREEN_TAIL, :CHILD, :RUBY_VARIABLE
 
     def self.run_with(factory, argv, timeout: 5.0, cancel: nil, **options)
       budget = Internal::ServerOps.operation_budget(timeout, cancel)
@@ -338,21 +339,25 @@ module LibTmux
       @final_title = "LIBTMUX-FINISHED-#{@nonce}"
       temporary_root = (Dir.tmpdir.bytesize <= 40) ? Dir.tmpdir : "/tmp"
       @directory = Dir.mktmpdir("libtmux-ruby-program-", temporary_root)
-      File.open(File.join(@directory, "argv"), "wb", 0o600) { |io| io.write(argv.map(&:b).join("\0".b)) }
+      write_launch_file("argv", argv)
       @names = Internal::ServerOps.builtin_spellings(@server, "if-shell", "display-message", "set-option", "kill-pane",
         "capture-pane", "send-keys", "resize-window", budget: budget)
-      helper = [RbConfig.ruby, "--disable=rubyopt,gems", CHILD, @directory]
       session_name = "program-#{@nonce}"
+      inherited = ruby_environment(["-g"], budget)
       # A grid created with zero history stays disabled even if the session's
       # history-limit increases. Set the limit before creating the real pane.
       setup, @prepare_peer, @prepare_pid = open_candidate("prepare", "=#{session_name}:", budget) do
-        @server.new_session(name: session_name, command: [*helper, "prepare", @nonce],
+        # update-environment can copy this process's variables to the session.
+        @server.new_session(name: session_name, command: [*helper(inherited.keys | ENV.keys.grep(RUBY_VARIABLE)), "prepare", @nonce],
           width: width, height: height, receipt: true, **budget.options)
       end
       @prepare_pane = setup.pane.id
       setup.entity.options.set("history-limit", @history_lines, **budget.options)
+      inherited = inherited.merge(ruby_environment(["-t", setup.entity.id], budget)).compact
+        .merge(environment.select { |name, _| name.match?(RUBY_VARIABLE) })
+      write_launch_file("environment", inherited.flatten)
       receipt, @peer, @pid = open_candidate("owner", "=#{session_name}:=program", budget) do
-        setup.entity.new_window(name: "program", command: [*helper, @final_title],
+        setup.entity.new_window(name: "program", command: [*helper(inherited.keys), @final_title],
           cwd: cwd, environment: environment, focus: true, receipt: true, **budget.options)
       end
       @pane, @window = receipt.pane, receipt.window
@@ -368,6 +373,20 @@ module LibTmux
       end
     rescue EOFError, Errno::ECONNRESET, Errno::EPIPE
       raise OutcomeUnknown.new("program supervisor disconnected during launch", phase: :spawn, delivery: :possibly_sent)
+    end
+
+    def write_launch_file(name, values)
+      File.open(File.join(@directory, name), "wb", 0o600) { |io| io.write(values.map(&:b).join("\0".b)) }
+    end
+
+    # Ruby reads its variables before the supervisor's first line, so env drops
+    # them here. The supervisor gives them to the application.
+    def helper(names)
+      ["/usr/bin/env", *names.flat_map { |name| ["-u", name] }, RbConfig.ruby, "--disable=rubyopt,gems", CHILD, @directory]
+    end
+
+    def ruby_environment(flags, budget)
+      Internal::ServerOps.list_environment(@server, flags, **budget.options).select { |name, _| name.match?(RUBY_VARIABLE) }
     end
 
     def open_candidate(name, target, budget)

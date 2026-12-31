@@ -62,6 +62,14 @@
           ]
         },
         {
+          "command": "show-environment",
+          "flags": [
+            "-g",
+            "-s",
+            "-t"
+          ]
+        },
+        {
           "command": "new-session",
           "flags": [
             "-d",

@@ -29,13 +29,14 @@ owner.close_on_exec = true
 begin
   owner.puts(Process.pid)
   exit unless owner.read(1) == "G"
-  command_file = File.join(directory, "argv")
-  argv = File.binread(command_file).split("\0".b, -1)
-  File.unlink(command_file)
+  argv, environment = %w[argv environment].map do |name|
+    path = File.join(directory, name)
+    File.binread(path).split("\0".b, -1).tap { File.unlink(path) }
+  end
   Dir.rmdir(directory)
   owner.write("A")
   begin
-    child = Process.spawn([argv.first, argv.first], *argv.drop(1), close_others: true)
+    child = Process.spawn(environment.each_slice(2).to_h, [argv.first, argv.first], *argv.drop(1), close_others: true)
   rescue SystemCallError => error
     owner.puts("spawn #{error.errno}")
   else
