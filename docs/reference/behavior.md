@@ -1200,8 +1200,8 @@ options keep their settings. The capabilities `program-owned` and
 `program-argv` require tmux 3.7. The library checks the bound daemon before
 it creates a pane or starts the application. The helper and Ruby installation
 must be accessible to the daemon on the same machine. The helper reaches the
-library through a UNIX-domain socket and ends the application through its
-process group.
+library through a UNIX-domain socket, and it ends the application together
+with its own process group.
 
 tmux 3.7 is the first release that looks for unread output on
 [every pane](https://github.com/tmux/tmux/blob/3.7/window.c#L372-L384)
@@ -1326,14 +1326,18 @@ queue and raises `Program::ScreenGeometryError` before reading the screen.
 Input and retirement remain available. Restore the pane size in tmux to
 retry a capture or retrieve the observed completion with `wait`.
 
-Closing the program releases its private socket. If the owner process dies,
-the supervisor observes EOF and kills its foreground process group, including
-children that ignore hangup. A process that creates a new group or session can
-outlive this cleanup. The application runs with the daemon user's filesystem,
-network and process privileges. The helper consumes and removes its private
-launch files before running argv. Once setup completes a dedicated daemon
-exits when its last session closes. A forced owner exit can leave its private
-directory and socket pathname on disk after the daemon exits.
+Closing the program releases its private socket, and so does the death of the
+owner process. The supervisor then observes EOF and kills the application,
+also when the application moved to a process group or session of its own. It
+kills its own process group too, including children that ignore hangup. A
+child of the application that moved to another group or session is out of
+reach and can outlive this cleanup, and so can an application that changed to
+a user the daemon's user cannot signal. The application runs with the daemon
+user's filesystem, network and process privileges. The helper consumes and
+removes its private launch files before running argv. Once setup completes a
+dedicated daemon exits when its last session closes. A forced owner exit can
+leave its private directory and socket pathname on disk after the daemon
+exits.
 
 For recovery records, start the server explicitly and pass it to
 `start_program`. Record `server.endpoint.socket_path` and the result of

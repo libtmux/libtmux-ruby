@@ -34,6 +34,9 @@ in the [main changelog](../../CHANGELOG.md).
   receives them unchanged. A `socket.rb` in a `RUBYLIB` directory made the
   start time out, and `RUBY_BOX=1` added two lines to the program's screen
   before. (#259)
+- Closing a terminal program also ends an application that moved to a process
+  group or session of its own. It kept running, and `close` returned `nil`,
+  before. (#259)
 - The `program-owned` entry in `capabilities.json` also lists `run-shell`,
   `show-options`, `list-commands` and `show-environment`, which a program sends
   when it starts. (#259)

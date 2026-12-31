@@ -42,6 +42,7 @@ begin
   else
     loop do
       if (observed = Process.waitpid2(child, Process::WNOHANG))
+        child = nil
         status = observed.last
         # CAN ends any unfinished escape. tmux parses the uppercase title after
         # preceding output, and the title survives PTY uppercase conversion.
@@ -57,5 +58,11 @@ rescue Errno::EPIPE, Errno::ECONNRESET, Errno::EIO
   # The owner or terminal disappeared.
 ensure
   owner.close
+  begin
+    # The unreaped child pins its PID, also after it leaves this process group.
+    Process.kill("KILL", child) if child
+  rescue Errno::EPERM
+    # It changed to a user this process cannot signal.
+  end
   Process.kill("KILL", 0) # Our live process still pins this process group.
 end

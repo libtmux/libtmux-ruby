@@ -400,6 +400,42 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_closing_ends_a_program_that_left_its_process_group
+    return unless require_program_support
+
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      hide = 'exec <&- >&- 2>&-; echo $$ > "$1.part"; mv "$1.part" "$1"; exec sleep 60'
+      ended = {}
+      close = lambda do |label, start, call|
+        ready = File.join(directory, "#{label}, #{call}")
+        leave = "Signal.trap('HUP', 'IGNORE'); #{call}; exec('/bin/sh', '-c', *ARGV)"
+        program = start.call([RbConfig.ruby, "-e", leave, hide, "sh", ready], timeout: 20)
+        wait_until("#{label}: the program did not start") { File.exist?(ready) }
+        pid = Integer(File.read(ready))
+        refute_equal Process.getpgid(program.instance_variable_get(:@pid)), Process.getpgid(pid)
+        assert_nil program.close
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+        sleep 0.01 while running?(pid) && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline
+        ended[File.basename(ready)] = !running?(pid)
+      ensure
+        program&.close
+        Process.kill("KILL", pid) if pid && running?(pid)
+      end
+      LibTmux::Server.start(executable: executable) do |server|
+        %w[Process.setsid Process.setpgid(0,0)].each do |call|
+          close.call("core, private daemon", ->(argv, **o) { LibTmux.start_program(argv, executable: executable, **o) }, call)
+          close.call("core, borrowed daemon", server.method(:start_program), call)
+          Async do
+            close.call("Async, private daemon", ->(argv, **o) { LibTmux::Async.start_program(argv, executable: executable, **o) }, call)
+            close.call("Async, borrowed daemon", ->(argv, **o) { LibTmux::Async.start_program(argv, server: server, **o) }, call)
+          end.wait
+        end
+      end
+      assert_equal 8, ended.length
+      assert_empty ended.reject { |_, done| done }.keys, "these programs outlived close"
+    end
+  end
+
   def test_outer_exception_does_not_hide_cleanup_failure
     return unless require_program_support
 
@@ -1004,6 +1040,13 @@ class ProgramTest < Minitest::Test
     yield
   ensure
     variables.each_key { |name| ENV[name] = saved[name] }
+  end
+
+  def running?(pid)
+    Process.kill(0, pid)
+    true
+  rescue Errno::ESRCH
+    false
   end
 
   def wait_until(message)
