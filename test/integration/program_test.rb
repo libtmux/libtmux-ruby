@@ -908,6 +908,36 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_a_failed_start_leaves_a_users_copy_of_its_command
+    return unless require_program_support
+
+    tmux = Shellwords.escape(executable)
+    left = {}
+    check = lambda do |adapter, run|
+      LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        server.new_session(name: "neighbor", command: ["/bin/cat"])
+        server.run(["set-option", "-g", "remain-on-exit", "on"])
+        copy = "#{tmux} -S #{Shellwords.escape(server.endpoint.socket_path)} split-window -d -t =neighbor: -- \#{pane_start_command}"
+        # The program's own helper connects first where the start goes on.
+        cases = {"preparation" => ["#{copy}; exit 1", nil], "program" => ["sleep 1; #{copy}", "#{copy}; exit 1"]}
+        cases.each do |label, bodies|
+          %w[after-new-session after-new-window].zip(bodies).each do |hook, body|
+            server.run(["set-hook", "-g", hook, "run-shell #{LibTmux::Internal::ServerOps.tmux_command([body])}"]) if body
+          end
+          error = assert_raises(LibTmux::CommandError) { run.call(["/bin/true"], server: server, timeout: 20) }
+          %w[after-new-session after-new-window].each { |hook| server.run(["set-hook", "-gu", hook]) }
+          rows = server.run(["list-panes", "-a", "-F", "\#{session_name} \#{pane_start_command}"]).text.lines(chomp: true)
+          left["#{adapter}, #{label}"] = [error.cleanup_errors, rows.grep(/program_child/).map { |row| row[/\A\w+/] }]
+          server.run(["kill-pane", "-a", "-t", "=neighbor:0.0"])
+        end
+      end
+    end
+    check.call("core", LibTmux.method(:run_program))
+    Async { check.call("Async", LibTmux::Async.method(:run_program)) }.wait
+    expected = {"preparation" => [[], ["neighbor"]], "program" => [[], %w[neighbor neighbor]]}
+    assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, left
+  end
+
   def test_a_pane_that_a_users_hook_names_after_the_program_survives
     return unless require_program_support
 

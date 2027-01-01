@@ -327,7 +327,7 @@ module LibTmux
 
     def retire_pane
       if @pending_listener
-        retire_pending_panes
+        retire_pending_pane
       elsif @pid
         retire_guarded_pane(@pane.id, @peer, generation_guard)
       end
@@ -342,11 +342,13 @@ module LibTmux
     end
 
     # Ends a start that failed. Its command may have given no pane ID, and a hook
-    # can have made another pane active, so this finds the panes by their key.
-    def retire_pending_panes
+    # can have made another pane active, so this finds the pane by its command.
+    def retire_pending_pane
       @pending_listener.close
       budget = Internal::ServerOps.server_budget(@server, 3.0, nil)
-      created_panes(budget).each { |pane| retire_guarded_pane(pane, @pending_peer, **budget.options) }
+      # A hook can repeat the command, but only once this pane has its lower ID.
+      pane = created_panes(budget).min_by { |id| Integer(id.delete_prefix("%"), 10) }
+      retire_guarded_pane(pane, @pending_peer, **budget.options) if pane
     end
 
     def created_panes(budget)
@@ -354,7 +356,7 @@ module LibTmux
       found = []
       3.times do
         rows = Internal::ServerOps.execute_query(@server, [@names.fetch("list-panes"), "-a", "-F",
-          "#{marker}=#{created_here} \#{pane_id}"], **budget.options).stdout.lines(chomp: true)
+          "#{marker}=#{created_here(@pending_title)} \#{pane_id}"], **budget.options).stdout.lines(chomp: true)
         # Other rows are a hook's text or were cut short.
         complete = rows.filter_map { |row| /\A#{marker}=([01]) (%\d+)\z/.match(row)&.captures }
         found |= complete.filter_map { |ours, pane| pane if ours == "1" }
@@ -449,7 +451,7 @@ module LibTmux
       # history-limit increases. Set the limit before creating the real pane.
       # tmux drops a tenth of a full history at once, and a taller pane takes
       # rows back from it. This limit leaves more than history_lines after both.
-      setup, @prepare_peer = open_candidate("prepare", budget) do
+      setup, @prepare_peer = open_candidate("prepare", "prepare", budget) do
         # update-environment can copy this process's variables to the session.
         names = inherited.keys | ENV.keys.map(&:b).grep(RUBY_VARIABLE)
         @server.new_session(name: session_name, command: helper(names, "prepare"),
@@ -461,7 +463,7 @@ module LibTmux
       # Only the program gets the caller's values. In the pane's environment they
       # would act on the supervisor too, and tmux would replace PATH.
       write_launch_file("environment", inherited.merge(environment).flatten)
-      receipt, @peer, @pid = open_candidate("owner", budget) do
+      receipt, @peer, @pid = open_candidate("owner", @final_title, budget) do
         setup.entity.new_window(name: "program", command: helper(inherited.keys, @final_title),
           cwd: cwd, focus: true, receipt: true, **budget.options)
       end
@@ -494,8 +496,9 @@ module LibTmux
       Internal::ServerOps.list_environment(@server, flags, **budget.options).select { |name, _| name.match?(RUBY_VARIABLE) }
     end
 
-    def open_candidate(name, budget)
+    def open_candidate(name, title, budget)
       path = File.join(@directory, "#{name}.sock")
+      @pending_title = title
       @pending_listener = UNIXServer.new(path)
       @pending_peer = @pending_pid = nil
       @handshake = +"".b
@@ -579,9 +582,9 @@ module LibTmux
       guarded_command(yes, pane: pane, pid: pid, window: window, **options)
     end
 
-    # The whole command of a helper begins with env and ends with the key. In a
-    # command that only quotes it, other text comes first.
-    def created_here = "\#{m:/usr/bin/env *#{@key},\#{pane_start_command}}"
+    # The whole command of a helper begins with env and ends with its title and
+    # the key. In a command that only quotes it, other text comes first.
+    def created_here(title = "") = "\#{m:/usr/bin/env *#{title} #{@key},\#{pane_start_command}}"
 
     def pane_guard(pid, window = nil)
       guard = created_here
