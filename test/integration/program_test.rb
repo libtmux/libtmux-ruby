@@ -206,6 +206,62 @@ class ProgramTest < Minitest::Test
     assert_equal %w[core Async].product(expected.keys).to_h { |adapter, count| ["#{adapter}, #{count}", expected[count]] }, captured
   end
 
+  # tmux gives each expansion 100 ms and leaves the rest of it empty.
+  def test_a_reply_that_tmux_cut_short_is_read_again
+    return unless require_program_support
+
+    sizes = '#{history_size} #{pane_width} #{pane_height}'
+    cuts = {
+      "sizes" => [sizes, ""], "last size" => [sizes, sizes.delete_suffix('#{pane_height}')],
+      "start row" => [/(?<=-S'\\'' '\\'')-10/, "0"], "geometry" => ['#{&&:#{e|<=:#{pane_width},256},#{e|<=:#{pane_height},100}}', ""],
+      "guard" => [/\A\#\{&&:\#\{==:\#\{pane_pid\}.*/m, ""], "target" => [/ \#\{m:.*/m, ""]
+    }
+    outcomes = {}
+    with_cut_replies do |tmux, cut|
+      check = lambda do |adapter, start|
+        LibTmux::Server.start(executable: executable, timeout: 20) do |daemon|
+          server = LibTmux::Server.open(socket_path: daemon.endpoint.socket_path, executable: tmux)
+          daemon.new_session(command: ["/bin/cat"])
+          app = ["/bin/sh", "-c", "i=1; while [ $i -le 500 ]; do echo row$i; i=$((i+1)); done; cat"]
+          start.call(app, server: server, history_lines: 10, timeout: 20) do |program|
+            wait_until("the program did not print") { program.screen(timeout: 20).include?("row500") }
+            expected = program.capture_screen(timeout: 20)
+            cuts.each do |label, (part, rest)|
+              # A target is only read after a guard that refused.
+              cut.call([*([cuts.fetch("guard")] if label == "target"), [part, rest]])
+              seen = program.capture_screen(timeout: 20)
+              outcomes["#{adapter}, #{label}"] = [cut.call(nil), seen.text == expected.text, seen.truncated?]
+            end
+          end
+        ensure
+          server&.close
+        end
+      end
+      check.call("core", ->(argv, **options, &block) { LibTmux.start_program(argv, **options, &block) })
+      Async { check.call("Async", ->(argv, **options, &block) { LibTmux::Async.start_program(argv, **options, &block) }) }.wait
+    end
+    assert_equal %w[core Async].product(cuts.keys).to_h { |pair| [pair.join(", "), [0, true, true]] }, outcomes
+  end
+
+  def test_a_hooks_text_does_not_hide_the_byte_limit
+    return unless require_program_support
+
+    # 190 rows of 400 bytes fit the screen and its history, but not 64 KiB.
+    argv = [RbConfig.ruby, "-e", 'puts ["é" * 200] * 190; exit 7']
+    seen = {}
+    check = lambda do |adapter, mod|
+      LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        server.new_session(command: ["/bin/cat"])
+        server.run(["set-hook", "-g", "after-display-message", "run-shell \"printf '%06000d\\n' 0\""])
+        result = mod.run_program(argv, server: server, width: 210, height: 100, timeout: 20)
+        seen[adapter] = [result.exit_status, result.screen.bytesize <= 65_536, result.screen_truncated?]
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    assert_equal({"core" => [7, true, true], "Async" => [7, true, true]}, seen)
+  end
+
   def test_cancellation_after_creation_removes_a_pane_that_would_be_retained
     LibTmux::Server.start(executable: executable) do |server|
       next unless require_program_support(server.method(:start_program))
@@ -1253,8 +1309,8 @@ class ProgramTest < Minitest::Test
   # branches of an if-shell, which are command lines of their own.
   def record_commands(words, names, sent)
     words.chunk { |word| (word == ";") ? :_separator : true }.each do |_, command|
-      # The release guard on each client names a command that no tmux has.
-      next if command.first.start_with?("libtmux-version-")
+      # Guards name a command that no tmux has, for its error.
+      next if command.first.start_with?("libtmux-version-", "libtmux-replaced-")
 
       matches = names.select { |name| name.start_with?(command.first) }
       name = (matches.one? && !names.include?(command.first)) ? matches.first : command.first
@@ -1292,6 +1348,30 @@ class ProgramTest < Minitest::Test
   # A screen's rows without the empty ones below its text.
   def rows(screen)
     screen.lines(chomp: true).reverse.drop_while(&:empty?).reverse
+  end
+
+  # Yields a tmux stand-in, and a callable that arms cuts and returns how many
+  # of the last ones are still unused. Each cut changes one argument, once.
+  def with_cut_replies
+    Dir.mktmpdir("libtmux-ruby-cut-") do |directory|
+      cuts = File.join(directory, "cuts")
+      tmux = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~'RUBY', TMUX_EXE: executable, CUTS: cuts)
+        arguments = ARGV.dup
+        if File.exist?(CUTS)
+          left = Marshal.load(File.binread(CUTS))
+          if (part, rest = left.first) && (index = arguments.index { |argument| argument[part] })
+            arguments[index] = arguments[index].sub(part) { rest }
+            File.binwrite(CUTS, Marshal.dump(left.drop(1)))
+          end
+        end
+        exec(TMUX_EXE, *arguments)
+      RUBY
+      yield tmux, lambda { |list|
+        unused = File.exist?(cuts) ? Marshal.load(File.binread(cuts)).length : 0
+        list ? File.binwrite(cuts, Marshal.dump(list)) : FileUtils.rm_f(cuts)
+        unused
+      }
+    end
   end
 
   def running?(pid)

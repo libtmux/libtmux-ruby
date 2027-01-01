@@ -216,10 +216,10 @@ module LibTmux
     # Capture the current screen and whether rows or bytes were dropped.
     def capture_screen(timeout: 5.0, cancel: nil)
       ensure_open
-      text, rows_dropped = capture_within_geometry(timeout: timeout, cancel: cancel)
+      text, dropped = capture_within_geometry(timeout: timeout, cancel: cancel)
       offset = [text.bytesize - SCREEN_BYTES, 0].max
       tail = text.byteslice(offset..).force_encoding(Encoding::UTF_8).scrub("")
-      Screen.__send__(:new, tail, rows_dropped || offset.positive?)
+      Screen.__send__(:new, tail, dropped || offset.positive?)
     end
 
     def send_text(text, enter: false, timeout: 5.0, cancel: nil)
@@ -287,24 +287,33 @@ module LibTmux
 
     private
 
+    # Returns the captured text and whether tmux or the byte limit dropped a part.
+    # tmux stops expanding a format after 100 ms and leaves the rest empty, so
+    # each part of the reply is checked, and an incomplete one is asked for again.
     def capture_within_geometry(timeout:, cancel:)
+      budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
       marker = "libtmux-screen-geometry-#{SecureRandom.hex(12)}"
       fits = "\#{&&:\#{e|<=:\#{pane_width},#{MAX_WIDTH}},\#{e|<=:\#{pane_height},#{MAX_HEIGHT}}}"
       capture = Internal::ServerOps.tmux_command([@names.fetch("capture-pane"), "-p", "-S", (-@history_lines).to_s, "-t", @pane.id])
-      dropped = "\#{e|>:\#{history_size},#{@history_lines}}"
-      count = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "-t", @pane.id, "--", "#{marker}=#{dropped}"])
-      refuse = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "--", marker])
-      output = guarded("if-shell", ["-F", "-t", @pane.id, fits, "#{capture} ; #{count}", refuse],
-        timeout: timeout, cancel: cancel, stdout_tail: SCREEN_TAIL).stdout
-      unless output.start_with?("#{marker}\n")
-        text, found, rest = output.rpartition("#{marker}=")
-        return [text, rest.start_with?("1")] unless found.empty?
+      report = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "-t", @pane.id, "--",
+        "#{marker}=\#{history_size} \#{pane_width} \#{pane_height}"])
+      loop do
+        output = guarded("if-shell", ["-F", "-t", @pane.id, fits, "#{capture} ; #{report}", report],
+          **budget.options, stdout_tail: SCREEN_TAIL).stdout
+        text, _, rest = output.rpartition("#{marker}=")
+        next unless (sizes = /\A(\d+) (\d+) (\d+)\n/.match(rest))
 
-        raise ProtocolError.new("tmux did not finish the screen capture", phase: :decode, delivery: :observed)
+        history, width, height = sizes.captures.map { |size| Integer(size, 10) }
+        if width > MAX_WIDTH || height > MAX_HEIGHT
+          raise ScreenGeometryError.new("Terminal program screen requires at most #{MAX_WIDTH} columns and #{MAX_HEIGHT} rows. " \
+            "Restore the pane geometry in tmux and retry.", phase: :admission)
+        end
+        full = output.bytesize >= SCREEN_TAIL.fetch(:retain)
+        # Without its -S value, tmux captures the visible rows only.
+        next unless full || text.count("\n") >= height + [history, @history_lines, 1].min
+
+        return [text, full || history > @history_lines]
       end
-
-      raise ScreenGeometryError.new("Terminal program screen requires at most #{MAX_WIDTH} columns and #{MAX_HEIGHT} rows. " \
-        "Restore the pane geometry in tmux and retry.", phase: :admission)
     end
 
     def retire_pane
@@ -506,25 +515,47 @@ module LibTmux
       guarded_command(yes, pane: pane, pid: pid, window: window, **options)
     end
 
-    def guarded_command(yes, pane: @pane.id, pid: @pid, window: nil, **options)
-      # New sessions run a supervisor whose startup command includes a fresh
-      # directory. That directory accepts one peer and one launch only.
-      nonce = "\#{m:*#{@nonce}*,\#{pane_start_command}}"
-      guard = "\#{&&:\#{==:\#{pane_pid},#{pid}},#{nonce}}"
-      guard = "\#{&&:#{guard},\#{==:\#{window_id},#{window}}}" if window
-      marker = "libtmux-replaced-#{SecureRandom.hex(12)}"
-      no = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "--", marker])
-      result = Internal::ServerOps.execute_typed(@server, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, no], **options)
-      # A user's after-display-message hook can print after the marker.
-      return result unless result.stdout.start_with?("#{marker}\n")
+    # New sessions run a supervisor whose startup command includes a fresh
+    # directory. That directory accepts one peer and one launch only.
+    def created_here = "\#{m:*#{@nonce}*,\#{pane_start_command}}"
 
-      raise TargetNotFoundError.new("terminal program target changed", phase: :command, delivery: :observed)
+    def guarded_command(yes, pane: @pane.id, pid: @pid, window: nil, timeout: 5.0, cancel: nil, **options)
+      budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
+      guard = created_here
+      guard = "\#{&&:\#{==:\#{pane_pid},#{pid}},#{guard}}" if pid
+      guard = "\#{&&:#{guard},\#{==:\#{window_id},#{window}}}" if window
+      # No tmux has this command, so its error cannot be a hook's text.
+      refusal = "libtmux-replaced-#{SecureRandom.hex(12)}"
+      loop do
+        begin
+          return Internal::ServerOps.execute_typed(@server, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, refusal],
+            **budget.options, **options)
+        rescue CommandError => error
+          raise unless error.result.stderr.include?(refusal)
+        end
+        # A guard that tmux cut short reads as false too. Nothing was sent then.
+        unless target_kept?(pane, pid, window, budget)
+          raise TargetNotFoundError.new("terminal program pane changed or lost its supervisor", phase: :command, delivery: :observed)
+        end
+      end
     rescue CommandError => error
       if (delivery = Internal::TmuxVersion.daemon_loss_delivery(error.result))
         raise TargetNotFoundError.new("the terminal program's tmux daemon stopped", phase: :command, delivery: delivery)
       end
       raise unless error.result.stderr.match?(/\A(?:can't find pane|no current target)/)
       raise TargetNotFoundError.new("terminal program pane is gone", phase: :command, delivery: :observed)
+    end
+
+    # A pane that is gone has empty values. A reply cut short has no final period.
+    def target_kept?(pane, pid, window, budget)
+      marker = "libtmux-target-#{SecureRandom.hex(12)}"
+      loop do
+        reply = Internal::ServerOps.execute_query(@server, [@names.fetch("display-message"), "-p", "-t", pane, "--",
+          "#{marker}=\#{pane_pid} #{created_here} \#{window_id}."], **budget.options).stdout
+        next unless (seen = /^#{marker}=(\d*) ([01]?) (@\d+)?\.$/.match(reply))
+
+        return (pid.nil? || seen[1] == pid.to_s) && seen[2] == "1" && (window.nil? || seen[3] == window)
+      end
     end
 
     def ensure_open

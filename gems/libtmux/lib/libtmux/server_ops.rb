@@ -91,6 +91,15 @@ module LibTmux
         check_command_result(arguments.first, result)
       end
 
+      # Runs a command that only prints. When it fails without a message, only a
+      # user's hook failed, and tmux had printed the reply.
+      def execute_query(server, arguments, **options)
+        execute_typed(server, arguments, **options)
+      rescue CommandError => error
+        raise unless error.result.status.exited? && error.result.stderr.empty?
+        error.result
+      end
+
       def tmux_command(arguments)
         validate_argv(arguments)
         arguments.map { |argument| "'#{argument.gsub("'") { "'\\''" }}'" }.join(" ")
@@ -202,14 +211,7 @@ module LibTmux
       # Maps each listed name to its value, or to nil where a pane loses it. Text
       # that a user's hook prints follows the records.
       def list_environment(server, flags, **options)
-        result = begin
-          execute_typed(server, ["show-environment", "-s", *flags], **options)
-        rescue CommandError => error
-          # Without a message only a hook failed, and tmux had printed the records.
-          raise unless error.result.status.exited? && error.result.stderr.empty?
-          error.result
-        end
-        output = result.stdout.b
+        output = execute_query(server, ["show-environment", "-s", *flags], **options).stdout.b
         variables, offset = {}, 0
         while (record = ENVIRONMENT_RECORD.match(output, offset))
           variables[record[1] || record[2]] = record[3] && Metadata.unquote(record[3])
