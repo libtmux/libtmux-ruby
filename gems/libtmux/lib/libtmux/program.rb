@@ -44,6 +44,7 @@ module LibTmux
     end
 
     # A completed process and the retained terminal screen, including history.
+    # The screen also counts as truncated when its last output can be missing.
     class Result
       attr_reader :exit_status, :signal, :screen
 
@@ -189,8 +190,11 @@ module LibTmux
         if (status = read_status)
           patience ||= [@reported_at + TITLE_GRACE, Internal::ServerOps.monotonic + budget.options.fetch(:timeout) / 2].min
         end
-        if status && (title == @final_title || Internal::ServerOps.monotonic >= patience)
-          result = Result.__send__(:new, *status, capture_screen(**budget.options))
+        parsed = title == @final_title
+        if status && (parsed || Internal::ServerOps.monotonic >= patience)
+          capture = capture_screen(**budget.options)
+          capture = Screen.__send__(:new, capture.text, true) unless parsed
+          result = Result.__send__(:new, *status, capture)
           budget.options
           return @result_lock.synchronize { @result ||= result }
         end

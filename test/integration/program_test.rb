@@ -504,7 +504,8 @@ class ProgramTest < Minitest::Test
           pane = server.list_panes.find { |candidate| candidate.id != neighbor.id }
           interfere.call(server, pane)
           result = program.wait(timeout: 10)
-          outcomes["#{adapter}, #{label}"] = [result.screen.lines(chomp: true).first, [result.exit_status, result.signal], final.call(pane)]
+          outcomes["#{adapter}, #{label}"] = [result.screen.lines(chomp: true).first, [result.exit_status, result.signal],
+            result.screen_truncated?, final.call(pane)]
           assert_same result, program.wait
           # The supervisor also notices an owner that is gone.
           program.instance_variable_get(:@peer).close
@@ -518,8 +519,29 @@ class ProgramTest < Minitest::Test
     end
     check.call("core", ->(argv, **options) { LibTmux.start_program(argv, **options) })
     Async { check.call("Async", ->(argv, **options) { LibTmux::Async.start_program(argv, **options) }) }.wait
-    expected = %w[core Async].product(cases.to_a).to_h { |adapter, (label, (*, exit, shown))| ["#{adapter}, #{label}", ["done", exit, shown]] }
+    expected = %w[core Async].product(cases.to_a).to_h { |adapter, (label, (*, exit, shown))| ["#{adapter}, #{label}", ["done", exit, !shown, shown]] }
     assert_equal expected, outcomes
+  end
+
+  def test_an_exit_is_returned_beside_a_child_that_writes_without_a_pause
+    return unless require_program_support
+
+    # The terminal always has unread output, so tmux does not see its end.
+    script = "yes bg & child=$!; (sleep 8; kill -KILL $child) & sleep 0.3; exit 7"
+    outcomes = {"core" => [], "Async" => []}
+    check = lambda do |adapter, mod|
+      2.times do
+        mod.start_program(["/bin/sh", "-c", script], executable: executable, timeout: 20) do |program|
+          result = program.wait(timeout: 5)
+          outcomes[adapter] << [result.exit_status, result.screen.start_with?("bg\nbg\n"), result.screen_truncated?]
+        rescue LibTmux::Error => error
+          outcomes[adapter] << error.class
+        end
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    assert_equal({"core" => [[7, true, true]] * 2, "Async" => [[7, true, true]] * 2}, outcomes)
   end
 
   def test_a_program_can_signal_its_own_process_group
