@@ -54,6 +54,8 @@ in the [main changelog](../../CHANGELOG.md).
   receives them unchanged. A `socket.rb` in a `RUBYLIB` directory made the
   start time out, and `RUBY_BOX=1` added two lines to the program's screen
   before. (#259)
+- A terminal program that stops itself, as `kill -STOP $$` in a shell script
+  does, goes on as it would in a plain pane. It never ended before. (#259)
 - Starting or closing a terminal program on a borrowed daemon no longer runs a
   user's `after-kill-pane` hook, and no longer waits for it. Through tmux 3.7c,
   a start that was cancelled while such a hook was still to print ended the

@@ -638,6 +638,32 @@ class ProgramTest < Minitest::Test
     assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
   end
 
+  def test_a_program_that_stops_itself_goes_on_as_in_a_plain_pane
+    return unless require_program_support
+
+    own_group = "Process.setpgid(0, 0); Signal.trap('TTIN', 'SYSTEM_DEFAULT'); exec('/bin/sh', '-c', ARGV[0])"
+    cases = {
+      "STOP" => ["/bin/sh", "-c", "kill -STOP $$; exit 7"],
+      "STOP, with a child" => ["/bin/sh", "-c", "sleep 0.2 & kill -STOP 0; wait; exit 7"],
+      "STOP, own group" => [RbConfig.ruby, "-e", own_group, "kill -STOP $$; exit 7"],
+      "STOP, own group with a child" => [RbConfig.ruby, "-e", own_group, "sleep 1 & sleep 0.5; kill -STOP 0; wait; exit 7"],
+      "TTIN, own group" => [RbConfig.ruby, "-e", own_group, "sleep 0.5; kill -TTIN $$; exit 7"]
+    }
+    outcomes = {}
+    check = lambda do |adapter, mod|
+      cases.each do |label, argv|
+        mod.start_program(argv, executable: executable, timeout: 20) do |program|
+          outcomes["#{adapter}, #{label}"] = program.wait(timeout: 10).exit_status
+        rescue LibTmux::DeadlineExceeded => error
+          outcomes["#{adapter}, #{label}"] = error.class
+        end
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    assert_equal %w[core Async].product(cases.keys).to_h { |pair| [pair.join(", "), 7] }, outcomes
+  end
+
   def test_a_program_starts_with_the_signals_of_a_plain_pane
     return unless require_program_support
 

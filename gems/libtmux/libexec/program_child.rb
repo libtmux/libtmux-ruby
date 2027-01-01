@@ -17,6 +17,13 @@ if title == "prepare"
   exit
 end
 exit 1 unless Process.getpgrp == Process.pid
+# The process of a plain pane does not stay stopped: tmux continues its group, or
+# the kernel discards the stop. The application is this process's child.
+def resume(child)
+  Process.kill("CONT", -Process.getpgid(child))
+rescue Errno::EPERM
+  # It changed to a user this process cannot signal.
+end
 begin
   owner = UNIXSocket.new(File.join(directory, "owner.sock"))
 rescue Errno::ENOENT, Errno::ECONNREFUSED
@@ -47,9 +54,11 @@ begin
     owner.puts("spawn #{error.errno}")
   else
     loop do
-      if (observed = Process.waitpid2(child, Process::WNOHANG))
+      _, status = Process.waitpid2(child, Process::WNOHANG | Process::WUNTRACED)
+      if status&.stopped?
+        resume(child)
+      elsif status
         child = nil
-        status = observed.last
         owner.puts(status.signaled? ? "signal #{status.termsig}" : "exit #{status.exitstatus}")
         # This write blocks while the terminal's output is suspended.
         Thread.new do

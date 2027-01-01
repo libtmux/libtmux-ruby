@@ -1355,6 +1355,9 @@ application's own exit. `SIGKILL` ends the supervisor, and so do `SIGSEGV`,
 `SIGBUS`, `SIGILL` and `SIGFPE`, which Ruby keeps for itself. `wait` raises
 `OutcomeUnknown` when the supervisor has ended without a report.
 
+When the application stops itself, the supervisor continues it, as tmux does for
+the process of a plain pane.
+
 `send_text`, `send_keys` and `resize` operate on the live generation.
 
 Each capture, input, resize and borrowed-pane retirement checks the
