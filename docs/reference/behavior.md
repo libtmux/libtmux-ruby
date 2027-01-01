@@ -1385,10 +1385,15 @@ When the supervisor cannot start the executable, `wait` raises
 `TransportError` with `phase: :spawn` and `delivery: :not_sent`, and so does
 `run_program`. The message names the system error, such as `Errno::ENOENT`
 for a missing file or a missing interpreter on its `#!` line, or
-`Errno::EACCES` for a file without execute permission. A file with execute
-permission in a format the kernel does not recognize, such as a script
-without a `#!` line, starts all the same: Ruby passes it to `/bin/sh`, and
-`wait` returns the result of that shell.
+`Errno::EACCES` for a path to a file without execute permission. The search of
+a bare name in `PATH` skips such a file, so a name found only there reports
+`Errno::ENOENT`. A file with execute permission in a format the kernel does not
+recognize, such as a script without a `#!` line, starts all the same: Ruby
+passes it to `/bin/sh`, and `wait` returns the result of that shell.
+
+From tmux 3.7, tmux spends at most 100 milliseconds on one format. On a very busy
+machine this can cut a reply, and the call then raises `ProtocolError`. A start
+removes what it created first.
 
 An external tmux move or resize can grow a pane beyond the program's
 256-column or 100-row limit. Capture checks the geometry in the daemon

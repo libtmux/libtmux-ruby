@@ -1199,8 +1199,8 @@ class ProgramTest < Minitest::Test
       File.write(plain, "#!/bin/sh\n", perm: 0o600)
       orphan = File.join(directory, "orphan")
       File.write(orphan, "#!#{directory}/missing\n", perm: 0o700)
-      {File.join(directory, "missing") => Errno::ENOENT, orphan => Errno::ENOENT, plain => Errno::EACCES}.each do |path, reason|
-        LibTmux.start_program([path], executable: executable) do |program|
+      {File.join(directory, "missing") => Errno::ENOENT, orphan => Errno::ENOENT, plain => Errno::EACCES, "plain" => Errno::ENOENT}.each do |path, reason|
+        LibTmux.start_program([path], executable: executable, environment: {"PATH" => directory}) do |program|
           2.times do
             failure = assert_raises(LibTmux::TransportError) { program.wait }
             assert_equal [:spawn, :not_sent], [failure.phase, failure.delivery]
