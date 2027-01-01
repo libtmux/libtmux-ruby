@@ -1315,7 +1315,8 @@ result.
 Each capture, input, resize and borrowed-pane retirement checks the
 supervisor PID and launch token in the daemon command queue. Resize also
 requires that the pane still belongs to its original window. A pane respawn
-or daemon replacement invalidates the live handle. So does
+or daemon replacement invalidates the live handle, and a `wait` that is
+running then raises `TargetNotFoundError`. So does
 `respawn-pane -k -E` of tmux 3.8 and later, which leaves the pane without a
 process: the handle neither reads nor removes that pane. Once the supervisor
 has ended, tmux 3.8 removes the pane by itself. tmux 3.8b keeps it, and with

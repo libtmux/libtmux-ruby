@@ -25,6 +25,9 @@ in the [main changelog](../../CHANGELOG.md).
   `TargetNotFoundError` or `Cancelled` before. A cancellation of the waiter's
   own token or Async task, and its deadline, are reported as before. Rescue
   `ClosedError` around a `wait` that can race a `close`. (#259)
+- A `Program#wait` that is running when its pane is removed or respawned
+  raises `TargetNotFoundError`. Depending on timing, it raised
+  `OutcomeUnknown` before. (#259)
 - When an application cannot start, the `TransportError` from `Program#wait`
   and `run_program` names the system error, as in `terminal program could not
   start: No such file or directory (Errno::ENOENT)`. The message ended in

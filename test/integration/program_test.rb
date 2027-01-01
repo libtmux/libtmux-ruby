@@ -444,6 +444,42 @@ class ProgramTest < Minitest::Test
     assert_equal labels.to_h { |label| [label, "LibTmux::TargetNotFoundError"] }, outcomes
   end
 
+  def test_a_wait_in_flight_reports_a_lost_pane
+    outcomes = {}
+    check = lambda do |adapter, start, event, (command, *arguments)|
+      LibTmux::Server.start(executable: executable) do |server|
+        server.new_session(command: ["/bin/cat"])
+        program = start.call(["/bin/cat"], server: server, timeout: 20)
+        pane = server.list_panes.map(&:id).last
+        server.run(["set-option", "-p", "-t", pane, "remain-on-exit", "on"])
+        # This hook holds tmux's command queue while the replacement ends.
+        server.run(["set-hook", "-g", "window-renamed", "run-shell 'sleep 0.5'"])
+        # The pane goes after the wait has checked it and before it reads the exit.
+        program.define_singleton_method(:read_status) do
+          server.run(["rename-window", "-t", pane, "theirs"])
+          server.run([command, "-t", pane, *arguments])
+          @peer.wait_readable(5)
+          super()
+        end
+        failure = assert_raises(LibTmux::Error) { program.wait(timeout: 10) }
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+        panes = -> { server.run(["list-panes", "-a", "-F", "\#{pane_id} \#{pane_dead_status}"]).text.lines(chomp: true).grep(/\A#{pane} /) }
+        sleep 0.02 until command == "kill-pane" || panes.call == ["#{pane} 42"] || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        program.close
+        outcomes["#{adapter}, #{event}"] = [failure.class, panes.call.size]
+      ensure
+        program&.close
+      end
+    end
+    return unless require_program_support
+
+    events = {"replaced" => ["respawn-pane", "-k", "echo theirs; exit 42"], "removed" => ["kill-pane"]}
+    events.each { |event, argv| check.call("core", LibTmux.method(:start_program), event, argv) }
+    Async { events.each { |event, argv| check.call("Async", LibTmux::Async.method(:start_program), event, argv) } }.wait
+    expected = {"replaced" => [LibTmux::TargetNotFoundError, 1], "removed" => [LibTmux::TargetNotFoundError, 0]}
+    assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (event, outcome)| ["#{adapter}, #{event}", outcome] }, outcomes
+  end
+
   def test_a_users_hook_that_prints_or_fails_leaves_nothing_behind
     failing = {"after-new-session" => "new-session", "after-new-window" => "new-window", "after-show-environment" => nil}
     printing = [*failing.keys, "after-set-option", "after-display-message", "after-kill-pane"]

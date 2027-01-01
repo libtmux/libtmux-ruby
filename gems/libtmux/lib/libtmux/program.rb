@@ -171,8 +171,14 @@ module LibTmux
 
         # Also check identity while the worker is running, so a respawn has
         # a definite outcome even if its predecessor never reported an exit.
-        title = guarded("display-message", ["-p", "-t", @pane.id, "\#{pane_title}"], **options).text[/\A.*/]
-        status = read_status
+        title = pane_title(**options)
+        begin
+          status = read_status
+        rescue OutcomeUnknown
+          # The pane can have been replaced or removed since that check.
+          pane_title(**budget.options)
+          raise
+        end
         if title == @final_title && status
           result = Result.__send__(:new, *status, capture_screen(**budget.options))
           budget.options
@@ -476,6 +482,10 @@ module LibTmux
         end
         @exit = (match[1] == "exit") ? [value, nil] : [nil, value]
       end
+    end
+
+    def pane_title(**options)
+      guarded("display-message", ["-p", "-t", @pane.id, "\#{pane_title}"], **options).text[/\A.*/]
     end
 
     def guarded(command, arguments, pane: @pane.id, pid: @pid, window: nil, **options)
