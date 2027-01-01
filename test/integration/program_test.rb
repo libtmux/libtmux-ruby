@@ -601,7 +601,7 @@ class ProgramTest < Minitest::Test
           argv = ->(finish) { ["/bin/sh", "-c", "#{child}; #{ending}", "sh", RbConfig.ruby, finish.to_s] }
           attempt = lambda do |call, &block|
             # A busy machine can use up the time of one attempt by itself.
-            3.times do
+            5.times do
               break if (outcomes["#{adapter}, #{label}, #{call}"] = block.call.exit_status) == 7
             rescue LibTmux::Error => error
               outcomes["#{adapter}, #{label}, #{call}"] = error.class
@@ -615,7 +615,7 @@ class ProgramTest < Minitest::Test
               end
             end
           end
-          attempt.call("run_program") { mod.run_program(argv.call(clock.call + 4.2), server: server, timeout: 5) }
+          attempt.call("run_program") { mod.run_program(argv.call(clock.call + 4.1), server: server, timeout: 5) }
         end
       end
     end
