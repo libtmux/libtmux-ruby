@@ -208,6 +208,30 @@ class ProgramTest < Minitest::Test
     assert_equal %w[core Async].product(expected.keys).to_h { |adapter, count| ["#{adapter}, #{count}", expected[count]] }, captured
   end
 
+  def test_a_pane_that_grows_still_fills_its_history
+    return unless require_program_support
+
+    # One row is visible at first. Then 100 rows come back from the history.
+    kept = {}
+    check = lambda do |adapter, mod|
+      [[100, 400], [0, 250], [100, 203]].each do |history, count|
+        script = "i=1; while [ $i -le #{count} ]; do echo row$i; i=$((i+1)); done; read line; exit 7"
+        mod.start_program(["/bin/sh", "-c", script], executable: executable, height: 1, history_lines: history, timeout: 20) do |program|
+          wait_until("the program did not print") { program.screen.include?("row#{count}\n") || program.screen.start_with?("\n") }
+          program.resize(width: 80, height: 100)
+          program.send_line("")
+          result = program.wait(timeout: 20)
+          kept["#{adapter}, history #{history}, #{count} rows"] = [rows(result.screen).grep(/\Arow/).length, result.screen_truncated?]
+        end
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    # The cursor's row and the line that was typed take two of the rows.
+    expected = {"history 100, 400 rows" => [198, true], "history 0, 250 rows" => [98, true], "history 100, 203 rows" => [198, true]}
+    assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, kept
+  end
+
   # tmux gives each expansion 100 ms and leaves the rest of it empty.
   def test_a_reply_that_tmux_cut_short_is_read_again
     return unless require_program_support
@@ -1262,6 +1286,24 @@ class ProgramTest < Minitest::Test
       expected = {"replaced" => ["#{directory} /bin/other none"], "loader" => true}
       assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
     end
+  end
+
+  def test_a_ruby_variable_that_the_session_unsets_stays_unset
+    return unless require_program_support
+
+    seen = {}
+    with_environment("RUBYSHELL" => "/daemon") { LibTmux::Server.start(executable: executable, timeout: 20) }.tap do |server|
+      server.new_session(command: ["/bin/cat"])
+      server.run(["set-option", "-g", "update-environment", "RUBYSHELL"])
+      with_environment("RUBYSHELL" => nil) do
+        argv = ["/bin/sh", "-c", 'echo "${RUBYSHELL-unset}"']
+        seen["core"] = rows(LibTmux.run_program(argv, server: server, timeout: 20).screen)
+        Async { seen["Async"] = rows(LibTmux::Async.run_program(argv, server: server, timeout: 20).screen) }.wait
+      end
+    ensure
+      server.close
+    end
+    assert_equal({"core" => ["unset"], "Async" => ["unset"]}, seen)
   end
 
   def test_ruby_variables_reach_the_application_and_not_the_supervisor
