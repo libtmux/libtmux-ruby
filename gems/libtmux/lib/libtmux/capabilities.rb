@@ -176,7 +176,7 @@ module LibTmux
           handling: :refuse, error: ERROR,
           summary: "Run literal argv in an owned terminal and retain its final screen on the bound daemon.",
           apis: PROGRAM_APIS,
-          commands: [Command.new(command: "run-shell", flags: ["-C"]),
+          commands: [Command.new(command: "run-shell", flags: ["-C", "-b"]),
             Command.new(command: "show-options", flags: ["-s"]),
             Command.new(command: "list-commands", flags: ["-F"]),
             Command.new(command: "show-environment", flags: ["-g", "-s", "-t"]),

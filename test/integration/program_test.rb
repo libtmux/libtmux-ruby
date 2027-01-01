@@ -80,6 +80,7 @@ class ProgramTest < Minitest::Test
           assert_equal 0, program.wait(**allowed).exit_status
         end
         assert_equal 0, LibTmux.run_program(["/bin/true"], executable: recorder, **allowed).exit_status
+        daemon.run(["set-option", "-g", "remain-on-exit", "on"])
         daemon.run(["set-hook", "-g", "after-new-window", "run-shell 'exit 1'"])
         assert_raises(LibTmux::CommandError) { server.start_program(["/bin/true"], **allowed) }
 
@@ -126,8 +127,10 @@ class ProgramTest < Minitest::Test
       next unless require_program_support(server.method(:start_program))
 
       neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"]).list_panes.first
+      server.hooks.set("after-kill-pane", command: "set-option -g @killed yes")
       hold_preparation_peer do |held|
         server.start_program(["/bin/cat"]) do |program|
+          assert_empty server.run(["show-options", "-gqv", "@killed"]).text
           assert_equal 2, server.list_panes.length, "public handoff left the preparation pane"
           prepare_peer = held.call
           assert prepare_peer.wait_readable(1), "preparation helper still owns the peer"
@@ -242,7 +245,7 @@ class ProgramTest < Minitest::Test
     cuts = {
       "sizes" => [sizes, ""], "last size" => [sizes, sizes.delete_suffix('#{pane_height}')],
       "start row" => [/(?<=-S'\\'' '\\'')-10/, "0"], "geometry" => ['#{&&:#{e|<=:#{pane_width},256},#{e|<=:#{pane_height},100}}', ""],
-      "guard" => [/\A\#\{&&:\#\{==:\#\{pane_pid\}.*/m, ""], "target" => [/ \#\{m:.*/m, ""]
+      "guard" => [/\A\#\{&&:\#\{==:\#\{pane_pid\}.*/m, ""], "target" => [/\A\#\{\?\#\{&&:.*/m, ""]
     }
     outcomes = {}
     with_cut_replies do |tmux, cut|
@@ -368,39 +371,59 @@ class ProgramTest < Minitest::Test
     end
   end
 
-  def test_daemon_disconnect_leaves_in_flight_input_and_retirement_uncertain
-    return if LibTmuxTest.omit_flaky?(name, 257)
+  def test_daemon_disconnect_leaves_in_flight_input_uncertain
+    LibTmux::Server.start(executable: executable) do |source|
+      next unless require_program_support(source.method(:start_program))
 
-    [
-      ["after-send-keys", ->(program) { program.send_text("input before daemon exit") }],
-      ["after-kill-pane", ->(program) { program.close }]
-    ].each do |hook, dispatch|
-      LibTmux::Server.start(executable: executable) do |source|
-        next unless require_program_support(source.method(:start_program))
-
-        source.new_session(name: "witness", command: ["/bin/cat"])
-        daemon_pid = source.program_support.fetch(:pid)
-        source.start_program(["/bin/cat"]) do |program|
-          source.hooks.set(hook, command: "wait-for -S program-dispatched ; wait-for program-client-held")
-          request = Thread.new do
-            dispatch.call(program)
-          rescue LibTmux::Error => error
-            error
-          end
-          source.wait_for("program-dispatched")
-          assert request.alive?, "native client completed while the #{hook} hook was held"
-          Process.kill("KILL", daemon_pid)
-          assert request.join(2), "client did not observe daemon disconnect"
-          failure = request.value
-          assert_instance_of LibTmux::TargetNotFoundError, failure
-          assert_equal :possibly_sent, failure.delivery
-          assert_equal :command, failure.phase
-          assert_nil program.close
-        ensure
-          request&.join
+      source.new_session(name: "witness", command: ["/bin/cat"])
+      daemon_pid = source.program_support.fetch(:pid)
+      source.start_program(["/bin/cat"]) do |program|
+        source.hooks.set("after-send-keys", command: "wait-for -S program-dispatched ; wait-for program-client-held")
+        request = Thread.new do
+          program.send_text("input before daemon exit")
+        rescue LibTmux::Error => error
+          error
         end
+        source.wait_for("program-dispatched")
+        assert request.alive?, "native client completed while the hook was held"
+        Process.kill("KILL", daemon_pid)
+        assert request.join(2), "client did not observe daemon disconnect"
+        failure = request.value
+        assert_instance_of LibTmux::TargetNotFoundError, failure
+        assert_equal :possibly_sent, failure.delivery
+        assert_equal :command, failure.phase
+        assert_nil program.close
+      ensure
+        request&.join
       end
     end
+  end
+
+  def test_a_close_that_loses_the_daemon_has_nothing_left_to_remove
+    return unless require_program_support
+
+    closed = {}
+    check = lambda do |adapter, mod|
+      LibTmux::Server.start(executable: executable, timeout: 20) do |source|
+        source.new_session(name: "witness", command: ["/bin/cat"])
+        daemon_pid = source.program_support.fetch(:pid)
+        program = mod.start_program(["/bin/cat"], server: source, timeout: 20)
+        # The daemon accepts no client, so the close cannot finish before it ends.
+        Process.kill("STOP", daemon_pid)
+        ending = Thread.new do
+          sleep 0.3
+          Process.kill("KILL", daemon_pid)
+        end
+        closed[adapter] = program.close.inspect
+      rescue LibTmux::Error => error
+        closed[adapter] = "#{error.class}, #{error.delivery}"
+      ensure
+        ending&.join
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    assert_equal({"core" => "nil", "Async" => "nil"}, closed)
   end
 
   def test_same_start_command_respawn_cannot_reuse_a_completed_generation
@@ -794,6 +817,95 @@ class ProgramTest < Minitest::Test
       ["#{adapter}, #{command}, #{effect}", [[], 0, effect.start_with?("split-window") ? 1 : 0]]
     end
     assert_equal expected, left
+  end
+
+  def test_a_users_kill_pane_hook_does_not_run_for_a_program
+    return unless require_program_support
+
+    seen = {}
+    check = lambda do |adapter, start|
+      LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
+        server.hooks.set("after-kill-pane", command: "set-option -ag @killed x")
+        observe = ->(label) { seen["#{adapter}, #{label}"] = [server.run(["show-options", "-gqv", "@killed"]).text, server.list_sessions.map(&:id) == [neighbor.id]] }
+        token = LibTmux::Cancellation.new
+        server.hooks.set("after-new-session", command: "wait-for -S created ; wait-for held")
+        canceller = Thread.new do
+          server.wait_for("created", timeout: 20)
+          sleep 1 # The helper starts.
+          token.cancel
+        end
+        assert_raises(LibTmux::Cancelled) { start.call(["/bin/cat"], server: server, timeout: 20, cancel: token) }
+        observe.call("cancelled")
+        server.run(["set-hook", "-gu", "after-new-session"])
+        # The program's panes are not retained, whatever the daemon's default is.
+        server.run(["set-option", "-g", "remain-on-exit", "on"])
+        start.call(["/bin/cat"], server: server, timeout: 20).close
+        observe.call("closed")
+      ensure
+        canceller&.join
+        token&.close
+      end
+    end
+    check.call("core", LibTmux.method(:start_program))
+    Async { check.call("Async", LibTmux::Async.method(:start_program)) }.wait
+    assert_equal %w[core Async].product(%w[cancelled closed]).to_h { |pair| [pair.join(", "), ["", true]] }, seen
+  end
+
+  def test_a_slow_kill_pane_hook_does_not_end_the_daemon
+    return unless require_program_support
+
+    outcomes = {}
+    check = lambda do |adapter, start|
+      Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+        LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+          %w[one two].each { |name| server.new_session(name: name, command: ["/bin/cat"]) }
+          server.run(["set-option", "-g", "remain-on-exit", "on"])
+          finished = File.join(directory, "finished")
+          # Through tmux 3.7c, this ends a daemon whose kill-pane client is gone.
+          hook = "sleep 2; echo saved; echo done >> #{Shellwords.escape(finished)}; exit 1"
+          server.run(["set-hook", "-g", "after-kill-pane", "run-shell #{LibTmux::Internal::ServerOps.tmux_command([hook])}"])
+          observe = lambda do |label, runs|
+            wait_until("#{label}: the hook did not finish") { File.exist?(finished) && File.readlines(finished).length >= runs }
+            sleep 0.3
+            names = server.list_sessions.map { |session| session.display("\#{session_name}").text.chomp }
+            outcomes["#{adapter}, #{label}"] = names
+          rescue LibTmux::Error => error
+            outcomes["#{adapter}, #{label}"] = error.class
+          end
+          program = start.call(["/bin/cat"], server: server, timeout: 20)
+          server.run(["set-option", "-p", "-t", program.instance_variable_get(:@pane).id, "remain-on-exit", "on"])
+          program.close
+          observe.call("retained by the user", 1)
+          server.run(["set-hook", "-g", "after-new-window", "run-shell 'exit 1'"])
+          assert_raises(LibTmux::CommandError) { start.call(["/bin/cat"], server: server, timeout: 20) }
+          observe.call("failed start", 2)
+        end
+      end
+    end
+    check.call("core", LibTmux.method(:start_program))
+    Async { check.call("Async", LibTmux::Async.method(:start_program)) }.wait
+    labels = ["retained by the user", "failed start"]
+    assert_equal %w[core Async].product(labels).to_h { |pair| [pair.join(", "), %w[one two]] }, outcomes
+  end
+
+  def test_a_close_leaves_a_pane_that_is_replaced_at_the_last_moment
+    LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"], timeout: 20).list_panes.first
+      program = server.start_program(["/bin/cat"], timeout: 20)
+      pane = server.list_panes.find { |candidate| candidate.id != neighbor.id }
+      pane.options.set("remain-on-exit", true)
+      program.define_singleton_method(:kill_in_background) do |*arguments, **options|
+        pane.respawn(command: ["/bin/cat"], kill: true, timeout: 20)
+        super(*arguments, **options)
+      end
+      assert_nil program.close
+      assert_equal "0", pane.display("\#{pane_dead}", timeout: 20).text.chomp
+    ensure
+      program&.close
+    end
   end
 
   def test_a_pane_that_a_users_hook_names_after_the_program_survives
@@ -1522,8 +1634,12 @@ class ProgramTest < Minitest::Test
   def record_commands(words, names, sent)
     words.chunk { |word| (word == ";") ? :_separator : true }.each do |_, command|
       # Guards name a command that no tmux has, for its error.
-      next if command.first.start_with?("libtmux-version-", "libtmux-replaced-")
+      next if command.first.start_with?("libtmux-version-", "libtmux-replaced-", "libtmux-holds-")
 
+      if (block = command.index("{"))
+        record_commands(command[(block + 1)...-1], names, sent)
+        command = command.first(block)
+      end
       matches = names.select { |name| name.start_with?(command.first) }
       name = (matches.one? && !names.include?(command.first)) ? matches.first : command.first
       head = command.drop(1).take_while { |word| word != "--" }

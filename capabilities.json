@@ -46,7 +46,8 @@
         {
           "command": "run-shell",
           "flags": [
-            "-C"
+            "-C",
+            "-b"
           ]
         },
         {

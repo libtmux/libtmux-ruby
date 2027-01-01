@@ -54,6 +54,13 @@ in the [main changelog](../../CHANGELOG.md).
   receives them unchanged. A `socket.rb` in a `RUBYLIB` directory made the
   start time out, and `RUBY_BOX=1` added two lines to the program's screen
   before. (#259)
+- Starting or closing a terminal program on a borrowed daemon no longer runs a
+  user's `after-kill-pane` hook, and no longer waits for it. Through tmux 3.7c,
+  a start that was cancelled while such a hook was still to print ended the
+  tmux server with every session. The hook can still run, in the background,
+  when tmux keeps the pane of a process that has ended. (#259)
+- `Program#close` returns `nil` when the daemon ends while it runs. It could
+  raise `TargetNotFoundError` before. (#257, #259)
 - Closing a terminal program also ends an application that moved to a process
   group or session of its own. It kept running, and `close` returned `nil`,
   before. (#259)

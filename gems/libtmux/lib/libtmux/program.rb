@@ -76,8 +76,10 @@ module LibTmux
     CHILD = File.expand_path("../../libexec/program_child.rb", __dir__)
     # Seconds that tmux gets to parse the supervisor's title after the exit.
     TITLE_GRACE = 1.0
+    # Seconds that a helper and tmux get to end a pane by themselves.
+    EXIT_GRACE = 0.5
     RUBY_VARIABLE = /\ARUBY/
-    private_constant :HISTORY_LINES, :TRAILER_BYTES, :SCREEN_TAIL, :CHILD, :TITLE_GRACE, :RUBY_VARIABLE
+    private_constant :HISTORY_LINES, :TRAILER_BYTES, :SCREEN_TAIL, :CHILD, :TITLE_GRACE, :EXIT_GRACE, :RUBY_VARIABLE
 
     def self.run_with(factory, argv, timeout: 5.0, cancel: nil, **options)
       budget = Internal::ServerOps.operation_budget(timeout, cancel)
@@ -327,22 +329,24 @@ module LibTmux
       if @pending_listener
         retire_pending_panes
       elsif @pid
-        retire_guarded_pane(@pane.id)
+        retire_guarded_pane(@pane.id, @peer, generation_guard)
       end
+    end
+
+    # The guard of this supervisor's pane, also after the supervisor has ended by
+    # KILL. tmux 3.8b then has no PID for the pane. A respawn can run the same
+    # command again, and that process ends with a status.
+    def generation_guard
+      ended = "\#{==:\#{pane_pid}/\#{pane_dead_signal},/#{Signal.list.fetch("KILL")}}"
+      "\#{&&:\#{||:\#{==:\#{pane_pid},#{@pid}},#{ended}},#{created_here}}"
     end
 
     # Ends a start that failed. Its command may have given no pane ID, and a hook
     # can have made another pane active, so this finds the panes by their key.
     def retire_pending_panes
-      begin
-        # A command that was cancelled can still create its pane.
-        claim_pending(Internal::ServerOps.server_budget(@server, 0.5, nil))
-      rescue => unclaimed
-        # Without a helper, a pane that outlived it can still be there.
-      end
-      budget = Internal::ServerOps.server_budget(@server, 1.0, nil)
-      panes = created_panes(budget).each { |pane| retire_guarded_pane(pane, pid: nil, **budget.options) }
-      raise unclaimed if unclaimed && panes.empty?
+      @pending_listener.close
+      budget = Internal::ServerOps.server_budget(@server, 3.0, nil)
+      created_panes(budget).each { |pane| retire_guarded_pane(pane, @pending_peer, **budget.options) }
     end
 
     def created_panes(budget)
@@ -362,20 +366,45 @@ module LibTmux
     def retire_preparation(**options)
       return unless @prepare_pane
 
-      retire_guarded_pane(@prepare_pane, pid: @prepare_pid, **options)
+      retire_guarded_pane(@prepare_pane, @prepare_peer, **options)
       @prepare_pane = nil
     end
 
-    def retire_guarded_pane(pane, **options)
-      guarded("kill-pane", ["-t", pane], pane: pane, **options)
-    rescue TargetNotFoundError => error
-      raise if error.delivery == :possibly_sent
+    # tmux removes the pane when its helper ends. A kill-pane client would wait for
+    # a user's after-kill-pane hook, and through tmux 3.7c the server dies when such
+    # a client goes away and the hook then prints. So no client sends kill-pane.
+    def retire_guarded_pane(pane, peer, guard = created_here, timeout: 5.0, cancel: nil)
+      release(peer)
+      budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
+      patience = Internal::ServerOps.monotonic + EXIT_GRACE
+      while guard_holds?(pane, guard, **budget.options)
+        # It stays with remain-on-exit, or beside a child that goes on writing.
+        kill_in_background(pane, guard, **budget.options) if Internal::ServerOps.monotonic >= patience
+        sleep([budget.options.fetch(:timeout), 0.01].min)
+      end
+    rescue TargetNotFoundError
+      # The pane is gone, or its daemon is.
+    end
+
+    # Ends the connection also for a copy of it that a forked process holds.
+    def release(peer)
+      peer&.shutdown
+    rescue IOError, Errno::ENOTCONN
+      # One side has closed it.
+    end
+
+    def kill_in_background(pane, guard, **options)
+      background = Internal::ServerOps.tmux_command([@names.fetch("run-shell"), "-b", "-C"])
+      kill = Internal::ServerOps.tmux_command([@names.fetch("kill-pane"), "-t", pane])
+      guarded = Internal::ServerOps.tmux_command([@names.fetch("if-shell"), "-F", "-t", pane, guard, kill])
+      # Braces keep run-shell from expanding the guard before its command runs.
+      execute_on_pane("if-shell", ["-F", "1", "#{background} { #{guarded} }"], **options)
     end
 
     def retire_borrowed_panes
       failure = nil
       begin
-        retire_preparation(timeout: 0.5)
+        retire_preparation(timeout: 2.0)
       rescue Exception => error
         failure = error
       ensure
@@ -413,14 +442,14 @@ module LibTmux
       @directory = Dir.mktmpdir("libtmux-ruby-program-", temporary_root)
       write_launch_file("argv", argv)
       @names = Internal::ServerOps.builtin_spellings(@server, "if-shell", "display-message", "set-option", "kill-pane",
-        "capture-pane", "send-keys", "resize-window", "list-panes", budget: budget)
+        "capture-pane", "send-keys", "resize-window", "list-panes", "run-shell", budget: budget)
       session_name = "program-#{nonce}"
       inherited = ruby_environment(["-g"], budget)
       # A grid created with zero history stays disabled even if the session's
       # history-limit increases. Set the limit before creating the real pane.
       # tmux drops a tenth of a full history at once, and a taller pane takes
       # rows back from it. This limit leaves more than history_lines after both.
-      setup, @prepare_peer, @prepare_pid = open_candidate("prepare", budget) do
+      setup, @prepare_peer = open_candidate("prepare", budget) do
         # update-environment can copy this process's variables to the session.
         names = inherited.keys | ENV.keys.map(&:b).grep(RUBY_VARIABLE)
         @server.new_session(name: session_name, command: helper(names, "prepare"),
@@ -554,43 +583,51 @@ module LibTmux
     # command that only quotes it, other text comes first.
     def created_here = "\#{m:/usr/bin/env *#{@key},\#{pane_start_command}}"
 
-    def guarded_command(yes, pane: @pane.id, pid: @pid, window: nil, timeout: 5.0, cancel: nil, **options)
-      budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
+    def pane_guard(pid, window = nil)
       guard = created_here
       guard = "\#{&&:\#{==:\#{pane_pid},#{pid}},#{guard}}" if pid
       guard = "\#{&&:#{guard},\#{==:\#{window_id},#{window}}}" if window
+      guard
+    end
+
+    def guarded_command(yes, pane: @pane.id, pid: @pid, window: nil, timeout: 5.0, cancel: nil, **options)
+      budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
+      guard = pane_guard(pid, window)
       # No tmux has this command, so its error cannot be a hook's text.
       refusal = "libtmux-replaced-#{SecureRandom.hex(12)}"
       loop do
         begin
-          return Internal::ServerOps.execute_typed(@server, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, refusal],
-            **budget.options, **options)
+          return execute_on_pane("if-shell", ["-F", "-t", pane, guard, yes, refusal], **budget.options, **options)
         rescue CommandError => error
           raise unless error.result.stderr.include?(refusal)
         end
         # A guard that tmux cut short reads as false too. Nothing was sent then.
-        unless target_kept?(pane, pid, window, budget)
+        unless guard_holds?(pane, guard, **budget.options)
           raise TargetNotFoundError.new("terminal program pane changed or lost its supervisor", phase: :command, delivery: :observed)
         end
       end
+    end
+
+    # Neither if-shell nor run-shell has a hook of its own, so no user's hook can
+    # delay this client.
+    def guard_holds?(pane, guard, **options)
+      holds = "libtmux-holds-#{SecureRandom.hex(12)}"
+      # tmux leaves a format that it cut short empty, so "1" is a whole answer.
+      execute_on_pane("if-shell", ["-F", "-t", pane, "\#{?#{guard},0,1}", "", holds], **options)
+      false
+    rescue CommandError => error
+      raise unless error.result.stderr.include?(holds)
+      true
+    end
+
+    def execute_on_pane(command, arguments, **options)
+      Internal::ServerOps.execute_typed(@server, [@names.fetch(command), *arguments], **options)
     rescue CommandError => error
       if (delivery = Internal::TmuxVersion.daemon_loss_delivery(error.result))
         raise TargetNotFoundError.new("the terminal program's tmux daemon stopped", phase: :command, delivery: delivery)
       end
       raise unless error.result.stderr.match?(/\A(?:can't find pane|no current target)/)
       raise TargetNotFoundError.new("terminal program pane is gone", phase: :command, delivery: :observed)
-    end
-
-    # A pane that is gone has empty values. A reply cut short has no final period.
-    def target_kept?(pane, pid, window, budget)
-      marker = "libtmux-target-#{SecureRandom.hex(12)}"
-      loop do
-        reply = Internal::ServerOps.execute_query(@server, [@names.fetch("display-message"), "-p", "-t", pane, "--",
-          "#{marker}=\#{pane_pid} #{created_here} \#{window_id}."], **budget.options).stdout
-        next unless (seen = /^#{marker}=(\d*) ([01]?) (@\d+)?\.$/.match(reply))
-
-        return (pid.nil? || seen[1] == pid.to_s) && seen[2] == "1" && (window.nil? || seen[3] == window)
-      end
     end
 
     def ensure_open

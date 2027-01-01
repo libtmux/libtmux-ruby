@@ -1258,14 +1258,23 @@ report the command as failed, so the start raises `CommandError` and removes
 what it created, also when the hook has made another pane active or the daemon
 keeps the panes of ended processes. Only a failed `after-show-environment` hook
 does not stop it.
-A later call raises the same error although tmux did what it asked: the text
-was sent, or the pane is gone. A hook that opens a pane or a window in the
+A later call raises the same error although tmux did what it asked, such as
+sending the text. A hook that opens a pane or a window in the
 program's session keeps that session alive after the program closes. The
 library leaves it there, because it did not create what the session then
-holds. Through tmux 3.7c, the tmux server itself ends when a client goes away
-while a hook's `run-shell` runs a command that prints. A start that is
-cancelled or reaches its deadline during such a hook has this effect, and every
-session on that daemon is lost. tmux 3.8 keeps running.
+holds.
+
+Through tmux 3.7c, the tmux server itself ends when a client goes away while a
+hook's `run-shell` runs a command that prints or fails. A start or another call
+that is cancelled or reaches its deadline during such a hook has this effect,
+and every session on that daemon is lost. tmux 3.8 keeps running.
+
+A user's `after-kill-pane` hook does not have this effect. To remove a pane, the
+library ends the supervisor, and tmux then removes the pane without that hook.
+tmux keeps the pane when another client has turned `remain-on-exit` on for it,
+when the daemon has that option on and the start failed early, or while a child
+still writes to the terminal. The library then has tmux kill the pane in the
+background, and no client of the library waits for the hook.
 
 Use the block form for automatic cleanup. `run_program` returns the
 completion result after closing its program. Startup, setup and completion
