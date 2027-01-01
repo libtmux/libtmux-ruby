@@ -173,17 +173,20 @@ module LibTmux
 
         # Also check identity while the worker is running, so a respawn has
         # a definite outcome even if its predecessor never reported an exit.
-        title = pane_title(**options)
         begin
-          status = read_status
-        rescue OutcomeUnknown
-          # The pane can have been replaced or removed since that check.
-          pane_title(**budget.options)
+          title = pane_title(**options)
+        rescue TargetNotFoundError
+          begin
+            # Only a supervisor that was killed ends without a report.
+            read_status
+          rescue ClosedError
+            # Reported below, with what this request says about its delivery.
+          end
           raise
         end
         # The exit is final. The title only says that tmux parsed the output
         # before it, and another title or a suspended terminal can hide it.
-        if status
+        if (status = read_status)
           patience ||= [@reported_at + TITLE_GRACE, Internal::ServerOps.monotonic + budget.options.fetch(:timeout) / 2].min
         end
         if status && (title == @final_title || Internal::ServerOps.monotonic >= patience)
@@ -474,7 +477,7 @@ module LibTmux
         return @exit if @exit
         part = @peer.read_nonblock(48, exception: false)
         return if part == :wait_readable
-        raise OutcomeUnknown.new("program supervisor closed before reporting exit", phase: :command, delivery: :possibly_sent) unless part
+        raise OutcomeUnknown.new("program supervisor ended before it reported the exit", phase: :command, delivery: :possibly_sent) unless part
         @status_bytes << part
         raise ProtocolError.new("program supervisor sent an oversized result", phase: :decode) if @status_bytes.bytesize > 48
         return unless @status_bytes.end_with?("\n")

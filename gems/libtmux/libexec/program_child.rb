@@ -23,9 +23,15 @@ rescue Errno::ENOENT, Errno::ECONNREFUSED
   exit 1
 end
 owner.close_on_exec = true
-# Terminal-generated signals also reach the supervisor. Caught dispositions
-# revert to their defaults when the worker execs.
-%w[HUP INT QUIT TSTP].each { |signal| Signal.trap(signal) {} }
+# The terminal and the worker can signal the whole process group. The worker's
+# exec restores the default of each signal caught here. Some are ignored already:
+# tmux does so with TTOU, which lets a background process write. CHLD does no harm.
+((1..64).to_a - [Signal.list.fetch("CHLD")]).each do |signal|
+  inherited = Signal.trap(signal) {}
+  Signal.trap(signal, "IGNORE") if inherited == "IGNORE"
+rescue ArgumentError, SystemCallError
+  # KILL, STOP, and what Ruby or the system reserves.
+end
 begin
   owner.puts(Process.pid)
   exit unless owner.read(1) == "G"

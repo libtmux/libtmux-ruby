@@ -435,6 +435,63 @@ class ProgramTest < Minitest::Test
     assert_equal expected, outcomes
   end
 
+  def test_a_program_can_signal_its_own_process_group
+    return unless require_program_support
+
+    # Every signal that a program can ignore and Ruby can catch.
+    names = Signal.list.keys & %w[ABRT ALRM CONT HUP INT IO PIPE PROF QUIT SYS TERM TRAP TSTP TTIN TTOU URG USR1 USR2 VTALRM WINCH XCPU XFSZ]
+    script = "for name in #{names.join(" ")}; do trap '' $name; kill -$name 0; done; echo done; exit 7"
+    outcomes = {}
+    check = lambda do |adapter, mod|
+      result = mod.run_program(["/bin/sh", "-c", script], executable: executable, timeout: 20)
+      outcomes["#{adapter}, ignored"] = [result.exit_status, result.screen.lines(chomp: true).first]
+      result = mod.run_program(["/bin/sh", "-c", "kill -TERM 0; sleep 5"], executable: executable, timeout: 20)
+      outcomes["#{adapter}, TERM"] = result.signal
+      # Nothing survives this one, and a borrowed daemon outlives the pane.
+      LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        server.new_session(command: ["/bin/cat"])
+        [{executable: executable}, {server: server}].each do |place|
+          error = assert_raises(LibTmux::OutcomeUnknown) { mod.run_program(["/bin/sh", "-c", "kill -KILL 0"], timeout: 20, **place) }
+          outcomes["#{adapter}, KILL, #{place.keys.first}"] = error.message
+        end
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    killed = "program supervisor ended before it reported the exit"
+    expected = {"ignored" => [7, "done"], "TERM" => 15, "KILL, executable" => killed, "KILL, server" => killed}
+    assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
+  end
+
+  def test_a_program_starts_with_the_signals_of_a_plain_pane
+    return unless require_program_support
+
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      # tmux leaves ALRM and USR2 as its own parent set them, or resets them.
+      deaf = LibTmuxTest::StubExecutable.write(File.join(directory, "tmux"), <<~RUBY, TMUX_EXE: executable)
+        %w[ALRM USR2].each { |name| Signal.trap(name, "IGNORE") }
+        exec(TMUX_EXE, *ARGV)
+      RUBY
+      # Ruby tells an ignored signal from one with its default action.
+      app = <<~'RUBY'
+        names = Signal.list.keys - %w[EXIT KILL STOP SEGV BUS ILL FPE VTALRM]
+        ignored = names.select { |name| Signal.trap(name, "SYSTEM_DEFAULT") == "IGNORE" rescue false }
+        File.write("#{ARGV[0]}.part", "ignored: #{ignored.sort.join(" ")}")
+        File.rename("#{ARGV[0]}.part", ARGV[0])
+      RUBY
+      argv = ->(path) { [RbConfig.ruby, "--disable=gems,rubyopt", "-e", app, path] }
+      LibTmux::Server.start(executable: deaf, timeout: 20) do |server|
+        plain, program = %w[plain program].map { |name| File.join(directory, name) }
+        server.new_session(command: argv.call(plain))
+        wait_until("the plain pane did not start") { File.exist?(plain) }
+        server.new_session(command: ["/bin/cat"])
+        LibTmux.run_program(argv.call(program), server: server, timeout: 20)
+        assert_includes File.read(plain), "ALRM"
+        assert_equal File.read(plain), File.read(program)
+      end
+    end
+  end
+
   def test_closing_retires_a_descendant_that_ignores_hangup
     return unless require_program_support
 
