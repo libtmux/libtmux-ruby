@@ -963,20 +963,27 @@ class ProgramTest < Minitest::Test
       File.write(File.join(directory, "socket.rb"), "raise LoadError, 'loaded through RUBYLIB'")
       variables = {"RUBYLIB" => directory, "RUBYOPT" => "-rno_such_library", "RUBY_BOX" => "1", "RUBYSHELL" => "",
                    "RUBY_GC_HEAP_INIT_SLOTS" => "back\\slash \"$HOME\"\nand café;"}
-      # The application's environment, apart from what names its own pane.
+      # An environment can hold secrets. Store these variables, and of the rest
+      # a checksum without what names the pane.
+      script = <<~'SH'
+        printf '%s\0' "$RUBYLIB" "$RUBYOPT" "$RUBY_BOX" "$RUBYSHELL" "$RUBY_GC_HEAP_INIT_SLOTS" > "$1.part"
+        (unset TMUX TMUX_PANE; env) | LC_ALL=C sort | cksum >> "$1.part"
+        mv "$1.part" "$1"; echo done; exit 5
+      SH
       read = lambda do |path|
         wait_until("#{File.basename(path)} did not start") { File.exist?(path) }
-        File.binread(path).lines.grep_v(/\ATMUX(?:_PANE)?=/).sort
+        File.binread(path).split("\0", -1)
       end
       number, outcomes = 0, {}
       check = lambda do |label, run, server, factory = {server: server}, **environment|
         program, plain = ["program-#{number += 1}", "pane-#{number}"].map { |name| File.join(directory, name) }
-        app = ->(path) { ["/bin/sh", "-c", 'env > "$1.part"; mv "$1.part" "$1"; echo done; exit 5', "sh", path] }
+        app = ->(path) { ["/bin/sh", "-c", script, "sh", path] }
         server.new_session(command: app.call(plain), **environment)
         result = run.call(app.call(program), timeout: 20, **factory, **environment)
-        lost = variables.reject { |name, value| File.binread(program).include?("#{name}=#{value}\n".b) }
         expected, actual = read.call(plain), read.call(program)
-        outcomes[label] = [result.exit_status, result.screen.lines(chomp: true).reject(&:empty?), lost.keys, (expected - actual) | (actual - expected)]
+        changed = variables.keys.reject.with_index { |name, index| actual[index] == variables[name].b }
+        same = expected.last == actual.last
+        outcomes[label] = [result.exit_status, result.screen.lines(chomp: true).reject(&:empty?), changed, same]
       rescue LibTmux::Error => error
         outcomes[label] = "#{error.class}: #{error.message}"
       end
@@ -997,7 +1004,7 @@ class ProgramTest < Minitest::Test
       check_each_place.call("core", LibTmux.method(:run_program))
       Async { check_each_place.call("Async", LibTmux::Async.method(:run_program)) }.wait
       labels = %w[core Async].product(%w[caller daemon environment: update-environment]).map { |pair| pair.join(", ") }
-      assert_equal labels.to_h { |label| [label, [5, ["done"], [], []]] }, outcomes
+      assert_equal labels.to_h { |label| [label, [5, ["done"], [], true]] }, outcomes
     end
   end
 
