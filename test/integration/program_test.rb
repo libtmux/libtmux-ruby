@@ -889,6 +889,68 @@ class ProgramTest < Minitest::Test
     assert_equal %w[core Async].product(labels).to_h { |pair| [pair.join(", "), %w[one two]] }, outcomes
   end
 
+  def test_closing_a_finished_program_completes_a_users_pipe
+    return unless require_program_support
+
+    # More than the socket to the pipe's command holds while that only sleeps.
+    # It reads nothing until three seconds after the program's last output.
+    lengths = {}
+    check = lambda do |adapter, mod|
+      Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+        LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+          neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"]).list_panes.first
+          measure = lambda do |label, &block|
+            log = File.join(directory, label)
+            file = Shellwords.escape(log)
+            pipe = "for i in $(seq 300); do [ -e #{file}.end ] && break; sleep 0.1; done; sleep 3; cat > #{file}.part; mv #{file}.part #{file}"
+            status = block.call(pipe, "seq 1 60000; : > #{file}.end; exit 7").exit_status
+            wait_until("#{label}: the pipe did not end") { File.exist?(log) }
+            lengths["#{adapter}, #{label}"] = [status, File.readlines(log, chomp: true).grep(/\A\d+\z/).last, server.list_panes.map(&:id) == [neighbor.id]]
+          end
+          measure.call("close") do |pipe, script|
+            program = mod.start_program(["/bin/sh", "-c", "read line; #{script}"], server: server, timeout: 20)
+            server.run(["pipe-pane", "-t", program.instance_variable_get(:@pane).id, pipe])
+            program.send_line("")
+            program.wait(timeout: 20).tap { program.close }
+          end
+          measure.call("run") do |pipe, script|
+            server.hooks.set("after-new-window", command: LibTmux::Internal::ServerOps.tmux_command(["pipe-pane", pipe]))
+            mod.run_program(["/bin/sh", "-c", "sleep 0.5; #{script}"], server: server, timeout: 30)
+          end
+        end
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    assert_equal %w[core Async].product(%w[close run]).to_h { |pair| [pair.join(", "), [7, "60000", true]] }, lengths
+  end
+
+  def test_closing_does_not_always_wait_for_a_users_pipe
+    LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+      next unless require_program_support(server.method(:start_program))
+
+      neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"], timeout: 20).list_panes.first
+      server.hooks.set("after-new-window", command: "pipe-pane 'sleep 30'", timeout: 20)
+      seconds = lambda do |&block|
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        block.call
+        Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      end
+      # The run reaches its deadline with a known result.
+      result = nil
+      run = seconds.call { result = LibTmux.run_program(["/bin/sh", "-c", "sleep 0.5; seq 1 60000; exit 7"], server: server, timeout: 12) }
+      assert_equal 7, result.exit_status
+      assert_includes 11..25, run
+      # This program has no result yet.
+      program = server.start_program(["/bin/sh", "-c", "seq 1 60000; exec cat"], timeout: 20)
+      wait_until("the program did not print") { program.screen(timeout: 20).include?("60000") }
+      assert_operator seconds.call { program.close }, :<, 12
+      assert_equal [neighbor.id], server.list_panes.map(&:id)
+    ensure
+      program&.close
+    end
+  end
+
   def test_a_close_leaves_a_pane_that_is_replaced_at_the_last_moment
     LibTmux::Server.start(executable: executable, timeout: 20) do |server|
       next unless require_program_support(server.method(:start_program))

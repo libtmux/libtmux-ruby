@@ -59,6 +59,10 @@ in the [main changelog](../../CHANGELOG.md).
   a start that was cancelled while such a hook was still to print ended the
   tmux server with every session. The hook can still run, in the background,
   when tmux keeps the pane of a process that has ended. (#259)
+- Closing a program whose result `wait` has returned leaves its pane open until
+  the command of a user's `pipe-pane` has read all output, for at most 30
+  seconds and not past the deadline of `run_program`. The command lost what it
+  had not read before. (#259)
 - `Program#close` returns `nil` when the daemon ends while it runs. It could
   raise `TargetNotFoundError` before. (#257, #259)
 - Closing a terminal program also ends an application that moved to a process

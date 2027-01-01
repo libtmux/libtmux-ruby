@@ -78,12 +78,17 @@ module LibTmux
     TITLE_GRACE = 1.0
     # Seconds that a helper and tmux get to end a pane by themselves.
     EXIT_GRACE = 0.5
+    # Seconds that a user's pipe-pane command gets to read a program's output.
+    PIPE_GRACE = 30.0
     RUBY_VARIABLE = /\ARUBY/
-    private_constant :HISTORY_LINES, :TRAILER_BYTES, :SCREEN_TAIL, :CHILD, :TITLE_GRACE, :EXIT_GRACE, :RUBY_VARIABLE
+    private_constant :HISTORY_LINES, :TRAILER_BYTES, :SCREEN_TAIL, :CHILD, :TITLE_GRACE, :EXIT_GRACE, :PIPE_GRACE, :RUBY_VARIABLE
 
     def self.run_with(factory, argv, timeout: 5.0, cancel: nil, **options)
       budget = Internal::ServerOps.operation_budget(timeout, cancel)
-      factory.start_program(argv, **options, **budget.options) { |program| program.wait(**budget.options) }
+      factory.start_program(argv, **options, **budget.options) do |program|
+        program.__send__(:run_budget=, budget)
+        program.wait(**budget.options)
+      end
     end
     private_class_method :run_with
 
@@ -296,6 +301,8 @@ module LibTmux
 
     private
 
+    attr_writer :run_budget
+
     # Returns the captured text and whether tmux or the byte limit dropped a part.
     # tmux stops expanding a format after 100 ms and leaves the rest empty, so
     # each part of the reply is checked, and an incomplete one is asked for again.
@@ -329,7 +336,12 @@ module LibTmux
       if @pending_listener
         retire_pending_pane
       elsif @pid
-        retire_guarded_pane(@pane.id, @peer, generation_guard)
+        begin
+          release(@peer)
+          await_pipe if @exit
+        ensure
+          retire_guarded_pane(@pane.id, @peer, generation_guard)
+        end
       end
     end
 
@@ -339,6 +351,24 @@ module LibTmux
     def generation_guard
       ended = "\#{==:\#{pane_pid}/\#{pane_dead_signal},/#{Signal.list.fetch("KILL")}}"
       "\#{&&:\#{||:\#{==:\#{pane_pid},#{@pid}},#{ended}},#{created_here}}"
+    end
+
+    # tmux keeps the pane of a program that ended until the command of a user's
+    # pipe-pane has read all output. kill-pane would cut off the rest.
+    def await_pipe
+      run = @run_budget&.options || {}
+      budget = Internal::ServerOps.server_budget(@server, [PIPE_GRACE, *run[:timeout]].min, run[:cancel])
+      piped = "\#{&&:#{generation_guard},\#{?pane_dead,0,\#{pane_pipe}}}"
+      loop do
+        options = budget.options
+        # A daemon that does not answer gets no longer than for another request.
+        options[:timeout] = [options.fetch(:timeout), 5.0].min
+        break unless guard_holds?(@pane.id, piped, **options)
+
+        sleep(0.05)
+      end
+    rescue TargetNotFoundError, DeadlineExceeded
+      # The exit is known, so a slow reader does not fail the run.
     end
 
     # Ends a start that failed. Its command may have given no pane ID, and a hook

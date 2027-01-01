@@ -1404,6 +1404,13 @@ dedicated daemon exits when its last session closes. A forced owner exit can
 leave its private directory and socket pathname on disk after the daemon
 exits.
 
+On a borrowed daemon, another client or a hook can copy a program's output to a
+command with `pipe-pane`. After `wait` has returned the result, `close` leaves
+the pane open until that command has read all output, for at most 30 seconds.
+`run_program` also stops waiting for it at its own deadline, and then returns
+the result. The rest of the output is lost to the command after that, and so is
+what it has not read when a program is closed before its result is known.
+
 For recovery records, start the server explicitly and pass it to
 `start_program`. Record `server.endpoint.socket_path` and the result of
 `server.display('#{pid} #{start_time}').text` while the program runs.
