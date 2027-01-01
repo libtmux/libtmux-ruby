@@ -187,6 +187,25 @@ class ProgramTest < Minitest::Test
     assert_includes result.screen, "last marker"
   end
 
+  def test_a_result_reports_rows_that_left_the_history
+    return unless require_program_support(LibTmux.method(:run_program))
+
+    app = [RbConfig.ruby, "-e", "puts (1..Integer(ARGV[0])).to_a"]
+    captured = {}
+    check = lambda do |adapter, run|
+      [33, 34, 500].each do |count|
+        result = run.call([*app, count.to_s], executable: executable, history_lines: 10, timeout: 20)
+        rows = result.screen.lines(chomp: true).reject(&:empty?)
+        captured["#{adapter}, #{count}"] = [rows.first, rows.last, rows.length, result.screen_truncated?]
+      end
+    end
+    check.call("core", LibTmux.method(:run_program))
+    Async { check.call("Async", LibTmux::Async.method(:run_program)) }.wait
+    # 24 visible rows, of which the cursor holds the last, and 10 above them.
+    expected = {33 => ["1", "33", 33, false], 34 => ["2", "34", 33, true], 500 => ["468", "500", 33, true]}
+    assert_equal %w[core Async].product(expected.keys).to_h { |adapter, count| ["#{adapter}, #{count}", expected[count]] }, captured
+  end
+
   def test_cancellation_after_creation_removes_a_pane_that_would_be_retained
     LibTmux::Server.start(executable: executable) do |server|
       next unless require_program_support(server.method(:start_program))

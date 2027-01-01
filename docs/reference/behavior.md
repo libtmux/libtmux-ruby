@@ -1275,9 +1275,12 @@ signal's number, such as 15 for `SIGTERM`.
 rendered stdout and stderr, wraps at terminal width and retains up to 64 KiB
 of valid UTF-8 from the visible rows and configured history.
 `program.capture_screen` returns a frozen capture with `text` and
-`truncated?`. The flag records bytes omitted by the 64 KiB cap. A completed
-result exposes the same evidence through `screen_truncated?`. Terminal edits,
-alternate screens and scrollback eviction can remove earlier text.
+`truncated?`. The flag is true when rows scrolled out of the configured
+history or when the 64 KiB cap omitted bytes. A completed result exposes the
+same evidence through `screen_truncated?`. A false flag does not prove that
+the text is complete: terminal edits and alternate screens can remove earlier
+text, and so can clearing the history. Rows that were lost before the history
+was cleared, or before a resize joined wrapped rows, can go unreported.
 Polling screens provides snapshots and has no lossless stream or replay.
 The text is what tmux drew and not the bytes the application wrote. tmux
 shows a byte that is not valid UTF-8 as U+FFFD, a row's trailing spaces are

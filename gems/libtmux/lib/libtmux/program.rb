@@ -23,7 +23,8 @@ module LibTmux
     # The pane's current geometry exceeds the owned screen limits.
     class ScreenGeometryError < CapacityError; end
 
-    # A UTF-8 capture of the retained rows. Truncation records the byte cap.
+    # A UTF-8 capture of the retained rows. Truncation records dropped rows and
+    # bytes over the byte cap.
     class Screen
       attr_reader :text
 
@@ -66,11 +67,14 @@ module LibTmux
     SCREEN_BYTES = 65_536
     MAX_WIDTH = 256
     MAX_HEIGHT = 100
+    # Room for the line after a capture and for what a user's hook prints there.
+    TRAILER_BYTES = 4096
     # A tmux grid cell holds up to 32 UTF-8 bytes, including combining marks.
-    SCREEN_TAIL = {retain: SCREEN_BYTES + 1, read: (MAX_HEIGHT + HISTORY_LINES) * (MAX_WIDTH * 32 + 1)}.freeze
+    SCREEN_TAIL = {retain: SCREEN_BYTES + 1 + TRAILER_BYTES,
+                   read: (MAX_HEIGHT + HISTORY_LINES) * (MAX_WIDTH * 32 + 1) + TRAILER_BYTES}.freeze
     CHILD = File.expand_path("../../libexec/program_child.rb", __dir__)
     RUBY_VARIABLE = /\ARUBY/
-    private_constant :HISTORY_LINES, :SCREEN_TAIL, :CHILD, :RUBY_VARIABLE
+    private_constant :HISTORY_LINES, :TRAILER_BYTES, :SCREEN_TAIL, :CHILD, :RUBY_VARIABLE
 
     def self.run_with(factory, argv, timeout: 5.0, cancel: nil, **options)
       budget = Internal::ServerOps.operation_budget(timeout, cancel)
@@ -193,13 +197,13 @@ module LibTmux
       capture_screen(timeout: timeout, cancel: cancel).text
     end
 
-    # Capture the current screen and whether the 64 KiB limit dropped bytes.
+    # Capture the current screen and whether rows or bytes were dropped.
     def capture_screen(timeout: 5.0, cancel: nil)
       ensure_open
-      text = capture_within_geometry(timeout: timeout, cancel: cancel)
+      text, rows_dropped = capture_within_geometry(timeout: timeout, cancel: cancel)
       offset = [text.bytesize - SCREEN_BYTES, 0].max
       tail = text.byteslice(offset..).force_encoding(Encoding::UTF_8).scrub("")
-      Screen.__send__(:new, tail, offset.positive?)
+      Screen.__send__(:new, tail, rows_dropped || offset.positive?)
     end
 
     def send_text(text, enter: false, timeout: 5.0, cancel: nil)
@@ -271,10 +275,17 @@ module LibTmux
       marker = "libtmux-screen-geometry-#{SecureRandom.hex(12)}"
       fits = "\#{&&:\#{e|<=:\#{pane_width},#{MAX_WIDTH}},\#{e|<=:\#{pane_height},#{MAX_HEIGHT}}}"
       capture = Internal::ServerOps.tmux_command([@names.fetch("capture-pane"), "-p", "-S", (-@history_lines).to_s, "-t", @pane.id])
+      dropped = "\#{e|>:\#{history_size},#{@history_lines}}"
+      count = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "-t", @pane.id, "--", "#{marker}=#{dropped}"])
       refuse = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "--", marker])
-      result = guarded("if-shell", ["-F", "-t", @pane.id, fits, capture, refuse],
-        timeout: timeout, cancel: cancel, stdout_tail: SCREEN_TAIL)
-      return result.stdout unless result.stdout == "#{marker}\n"
+      output = guarded("if-shell", ["-F", "-t", @pane.id, fits, "#{capture} ; #{count}", refuse],
+        timeout: timeout, cancel: cancel, stdout_tail: SCREEN_TAIL).stdout
+      unless output.start_with?("#{marker}\n")
+        text, found, rest = output.rpartition("#{marker}=")
+        return [text, rest.start_with?("1")] unless found.empty?
+
+        raise ProtocolError.new("tmux did not finish the screen capture", phase: :decode, delivery: :observed)
+      end
 
       raise ScreenGeometryError.new("Terminal program screen requires at most #{MAX_WIDTH} columns and #{MAX_HEIGHT} rows. " \
         "Restore the pane geometry in tmux and retry.", phase: :admission)
@@ -346,13 +357,15 @@ module LibTmux
       inherited = ruby_environment(["-g"], budget)
       # A grid created with zero history stays disabled even if the session's
       # history-limit increases. Set the limit before creating the real pane.
+      # tmux drops a tenth of a full history at once, and a taller pane takes
+      # rows back from it. This limit leaves more than history_lines after both.
       setup, @prepare_peer, @prepare_pid = open_candidate("prepare", "=#{session_name}:", budget) do
         # update-environment can copy this process's variables to the session.
         @server.new_session(name: session_name, command: [*helper(inherited.keys | ENV.keys.grep(RUBY_VARIABLE)), "prepare", @nonce],
           width: width, height: height, receipt: true, **budget.options)
       end
       @prepare_pane = setup.pane.id
-      setup.entity.options.set("history-limit", @history_lines, **budget.options)
+      setup.entity.options.set("history-limit", (@history_lines + MAX_HEIGHT) * 10 / 9 + 1, **budget.options)
       inherited = inherited.merge(ruby_environment(["-t", setup.entity.id], budget)).compact
         .merge(environment.select { |name, _| name.match?(RUBY_VARIABLE) })
       write_launch_file("environment", inherited.flatten)

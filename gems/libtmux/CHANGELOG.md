@@ -37,6 +37,10 @@ in the [main changelog](../../CHANGELOG.md).
 - Closing a terminal program also ends an application that moved to a process
   group or session of its own. It kept running, and `close` returned `nil`,
   before. (#259)
+- `Program::Result#screen_truncated?` and `Program::Screen#truncated?` are also
+  true when rows scrolled out of the configured history. They covered only the
+  64 KiB cap before. A screen now holds the full `history_lines` above the
+  visible rows, where tmux dropped a tenth of them at a time before. (#259)
 - The `program-owned` entry in `capabilities.json` also lists `run-shell`,
   `show-options`, `list-commands` and `show-environment`, which a program sends
   when it starts. (#259)
