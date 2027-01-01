@@ -44,18 +44,24 @@ begin
       if (observed = Process.waitpid2(child, Process::WNOHANG))
         child = nil
         status = observed.last
-        # CAN ends any unfinished escape. tmux parses the uppercase title after
-        # preceding output, and the title survives PTY uppercase conversion.
-        $stdout.syswrite("\x18\e]2;#{title}\a")
         owner.puts(status.signaled? ? "signal #{status.termsig}" : "exit #{status.exitstatus}")
+        # This write blocks while the terminal's output is suspended.
+        Thread.new do
+          # CAN ends an unfinished escape, except a DCS, which needs ST. tmux
+          # parses the uppercase title after preceding output, and the title
+          # survives PTY uppercase conversion.
+          $stdout.syswrite("\x18\e\\\e]2;#{title}\a")
+        rescue SystemCallError
+          Process.kill("KILL", 0) # The terminal is gone.
+        end
         break
       end
       exit if IO.select([owner], nil, nil, 0.01)
     end
   end
   owner.read(1) # Keep the process generation live until close or owner death.
-rescue Errno::EPIPE, Errno::ECONNRESET, Errno::EIO
-  # The owner or terminal disappeared.
+rescue Errno::EPIPE, Errno::ECONNRESET
+  # The owner disappeared.
 ensure
   owner.close
   begin

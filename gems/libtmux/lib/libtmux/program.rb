@@ -73,8 +73,10 @@ module LibTmux
     SCREEN_TAIL = {retain: SCREEN_BYTES + 1 + TRAILER_BYTES,
                    read: (MAX_HEIGHT + HISTORY_LINES) * (MAX_WIDTH * 32 + 1) + TRAILER_BYTES}.freeze
     CHILD = File.expand_path("../../libexec/program_child.rb", __dir__)
+    # Seconds that tmux gets to parse the supervisor's title after the exit.
+    TITLE_GRACE = 1.0
     RUBY_VARIABLE = /\ARUBY/
-    private_constant :HISTORY_LINES, :TRAILER_BYTES, :SCREEN_TAIL, :CHILD, :RUBY_VARIABLE
+    private_constant :HISTORY_LINES, :TRAILER_BYTES, :SCREEN_TAIL, :CHILD, :TITLE_GRACE, :RUBY_VARIABLE
 
     def self.run_with(factory, argv, timeout: 5.0, cancel: nil, **options)
       budget = Internal::ServerOps.operation_budget(timeout, cancel)
@@ -179,7 +181,12 @@ module LibTmux
           pane_title(**budget.options)
           raise
         end
-        if title == @final_title && status
+        # The exit is final. The title only says that tmux parsed the output
+        # before it, and another title or a suspended terminal can hide it.
+        if status
+          patience ||= [@reported_at + TITLE_GRACE, Internal::ServerOps.monotonic + budget.options.fetch(:timeout) / 2].min
+        end
+        if status && (title == @final_title || Internal::ServerOps.monotonic >= patience)
           result = Result.__send__(:new, *status, capture_screen(**budget.options))
           budget.options
           return @result_lock.synchronize { @result ||= result }
@@ -480,6 +487,7 @@ module LibTmux
             phase: :spawn, delivery: :not_sent)
           raise @spawn_error
         end
+        @reported_at = Internal::ServerOps.monotonic
         @exit = (match[1] == "exit") ? [value, nil] : [nil, value]
       end
     end

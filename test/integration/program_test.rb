@@ -391,6 +391,50 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_an_exit_is_returned_when_the_final_title_is_not_shown
+    return unless require_program_support
+
+    final = ->(pane) { pane.display("\#{pane_title}").text.start_with?("LIBTMUX-FINISHED") }
+    # A script, what another client does, the exit, and whether the title shows.
+    cases = {
+      "unfinished DCS" => ["printf 'done\\033Pq#0'; exit 7", ->(*) {}, [7, nil], true],
+      "background supervisor" => ["stty tostop; set -m; (sleep 0.3; kill -KILL $$) & echo done; sleep 5", ->(*) {}, [nil, 9], true],
+      "other title" => ["echo done; exit 7", lambda do |server, pane|
+        wait_until("the program did not end") { final.call(pane) }
+        server.run(["select-pane", "-t", pane.id, "-T", "other"])
+      end, [7, nil], false],
+      "suspended output" => ["echo done; read line; exit 7", lambda do |server, pane|
+        wait_until("the program did not start") { pane.capture.text.include?("done") }
+        server.run(["send-keys", "-t", pane.id, "C-s", "Enter"])
+      end, [7, nil], false]
+    }
+    outcomes = {}
+    check = lambda do |adapter, start|
+      LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        neighbor = server.new_session(command: ["/bin/cat"]).list_panes.first
+        cases.each do |label, (script, interfere)|
+          program = start.call(["/bin/sh", "-c", script], server: server, timeout: 20)
+          pane = server.list_panes.find { |candidate| candidate.id != neighbor.id }
+          interfere.call(server, pane)
+          result = program.wait(timeout: 10)
+          outcomes["#{adapter}, #{label}"] = [result.screen.lines(chomp: true).first, [result.exit_status, result.signal], final.call(pane)]
+          assert_same result, program.wait
+          # The supervisor also notices an owner that is gone.
+          program.instance_variable_get(:@peer).close
+          wait_until("#{label}: the pane outlived its owner") { server.list_panes.map(&:id) == [neighbor.id] }
+        rescue LibTmux::Error => error
+          outcomes["#{adapter}, #{label}"] = "#{error.class}: #{error.message}"
+        ensure
+          program&.close
+        end
+      end
+    end
+    check.call("core", ->(argv, **options) { LibTmux.start_program(argv, **options) })
+    Async { check.call("Async", ->(argv, **options) { LibTmux::Async.start_program(argv, **options) }) }.wait
+    expected = %w[core Async].product(cases.to_a).to_h { |adapter, (label, (*, exit, shown))| ["#{adapter}, #{label}", ["done", exit, shown]] }
+    assert_equal expected, outcomes
+  end
+
   def test_closing_retires_a_descendant_that_ignores_hangup
     return unless require_program_support
 
