@@ -1356,7 +1356,9 @@ application's own exit. `SIGKILL` ends the supervisor, and so do `SIGSEGV`,
 `OutcomeUnknown` when the supervisor has ended without a report.
 
 When the application stops itself, the supervisor continues it, as tmux does for
-the process of a plain pane.
+the process of a plain pane. When it moves to a process group of its own, as
+`timeout` does, the supervisor gives that group the terminal's foreground, so
+the application can still read what is typed.
 
 `send_text`, `send_keys` and `resize` operate on the live generation.
 

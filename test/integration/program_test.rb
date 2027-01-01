@@ -664,6 +664,43 @@ class ProgramTest < Minitest::Test
     assert_equal %w[core Async].product(cases.keys).to_h { |pair| [pair.join(", "), 7] }, outcomes
   end
 
+  def test_a_program_that_leaves_its_process_group_can_read_the_terminal
+    return unless require_program_support
+
+    # Like timeout(1), this leads its child out of the foreground. The read has
+    # stopped the child before the program itself is in that group.
+    wrapper = <<~'RUBY'
+      %w[TTIN TTOU].each { |name| Signal.trap(name, "SYSTEM_DEFAULT") }
+      child = Process.spawn("/bin/sh", "-c", "read answer; echo \"got $answer\"; exit 3", pgroup: true)
+      _, status = Process.wait2(child, Process::WUNTRACED)
+      puts(status.stopped? ? "ready" : "the child did not stop")
+      $stdout.flush
+      Process.setpgid(0, child)
+      _, status = Process.wait2(child)
+      exit status.exitstatus
+    RUBY
+    # A shell with job control gives the foreground to each of its jobs.
+    job = %q(/bin/sh -c 'echo rea""dy; read answer; echo "got $answer"'; exit 3)
+    cases = {"wrapper" => [[RbConfig.ruby, "-e", wrapper], nil], "job control" => [["/bin/sh", "-i"], job]}
+    outcomes = {}
+    check = lambda do |adapter, mod|
+      cases.each do |label, (argv, command)|
+        mod.start_program(argv, executable: executable, timeout: 20, width: 200) do |program|
+          program.send_line(command, timeout: 20) if command
+          wait_until("#{label}: the program did not start") { rows(program.screen(timeout: 20)).any? { |row| row.end_with?("ready") } }
+          program.send_line("yes", timeout: 20)
+          result = program.wait(timeout: 20)
+          outcomes["#{adapter}, #{label}"] = [result.exit_status, rows(result.screen).include?("got yes")]
+        rescue LibTmux::Error => error
+          outcomes["#{adapter}, #{label}"] = error.class
+        end
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    assert_equal %w[core Async].product(cases.keys).to_h { |pair| [pair.join(", "), [3, true]] }, outcomes
+  end
+
   def test_a_program_starts_with_the_signals_of_a_plain_pane
     return unless require_program_support
 

@@ -24,6 +24,24 @@ def resume(child)
 rescue Errno::EPERM
   # It changed to a user this process cannot signal.
 end
+# In a plain pane the application leads the terminal's foreground group and cannot
+# leave it. Here it can, as timeout(1) does, and could then not read. Ruby has no
+# tcgetpgrp and tcsetpgrp, which are these two requests.
+GET_FOREGROUND, SET_FOREGROUND = RUBY_PLATFORM.include?("linux") ? [0x540f, 0x5410] : [0x40047477, 0x80047476]
+def follow(child)
+  group = Process.getpgid(child)
+  return if group == Process.pid
+
+  foreground = [0].pack("i")
+  $stdin.ioctl(GET_FOREGROUND, foreground)
+  # A shell with job control has moved the foreground itself.
+  return unless foreground.unpack1("i") == Process.pid
+
+  $stdin.ioctl(SET_FOREGROUND, [group].pack("i"))
+  Process.kill("CONT", -group) # A read in the background can have stopped it.
+rescue SystemCallError
+  # It has a session of its own, or the terminal is gone.
+end
 begin
   owner = UNIXSocket.new(File.join(directory, "owner.sock"))
 rescue Errno::ENOENT, Errno::ECONNREFUSED
@@ -71,6 +89,7 @@ begin
         end
         break
       end
+      follow(child)
       exit if IO.select([owner], nil, nil, 0.01)
     end
   end
