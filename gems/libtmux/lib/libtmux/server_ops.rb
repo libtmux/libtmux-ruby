@@ -202,7 +202,14 @@ module LibTmux
       # Maps each listed name to its value, or to nil where a pane loses it. Text
       # that a user's hook prints follows the records.
       def list_environment(server, flags, **options)
-        output = execute_typed(server, ["show-environment", "-s", *flags], **options).stdout.b
+        result = begin
+          execute_typed(server, ["show-environment", "-s", *flags], **options)
+        rescue CommandError => error
+          # Without a message only a hook failed, and tmux had printed the records.
+          raise unless error.result.status.exited? && error.result.stderr.empty?
+          error.result
+        end
+        output = result.stdout.b
         variables, offset = {}, 0
         while (record = ENVIRONMENT_RECORD.match(output, offset))
           variables[record[1] || record[2]] = record[3] && Metadata.unquote(record[3])

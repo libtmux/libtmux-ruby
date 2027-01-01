@@ -445,7 +445,7 @@ class ProgramTest < Minitest::Test
   end
 
   def test_a_users_hook_that_prints_or_fails_leaves_nothing_behind
-    failing = {"after-new-session" => "new-session", "after-new-window" => "new-window", "after-show-environment" => "show-environment"}
+    failing = {"after-new-session" => "new-session", "after-new-window" => "new-window", "after-show-environment" => nil}
     printing = [*failing.keys, "after-set-option", "after-display-message", "after-kill-pane"]
     outcomes = {}
     check = lambda do |adapter, run|
@@ -473,8 +473,8 @@ class ProgramTest < Minitest::Test
 
     check.call("core", LibTmux.method(:run_program))
     Async { check.call("Async", LibTmux::Async.method(:run_program)) }.wait
-    expected = {"print" => [5, ["hello"]]}
-    failing.each { |hook, command| expected[hook] = "LibTmux::CommandError: tmux #{command} failed and gave no reason, which a failing hook can cause" }
+    expected = {"print" => [5, ["hello"]], "after-show-environment" => [5, ["hello"]]}
+    failing.compact.each { |hook, command| expected[hook] = "LibTmux::CommandError: tmux #{command} failed and gave no reason, which a failing hook can cause" }
     assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
   end
 
