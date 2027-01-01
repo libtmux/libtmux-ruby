@@ -699,7 +699,7 @@ class ProgramTest < Minitest::Test
         neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
         attempt = lambda do |label|
           result = run.call(["/bin/sh", "-c", "echo hello; exit 5"], server: server, timeout: 20)
-          outcomes["#{adapter}, #{label}"] = [result.exit_status, result.screen.lines(chomp: true).reject(&:empty?)]
+          outcomes["#{adapter}, #{label}"] = [result.exit_status, result.screen.lines(chomp: true).reject(&:empty?), result.screen_truncated?]
         rescue LibTmux::Error => error
           outcomes["#{adapter}, #{label}"] = "#{error.class}: #{error.message}"
         ensure
@@ -719,7 +719,7 @@ class ProgramTest < Minitest::Test
 
     check.call("core", LibTmux.method(:run_program))
     Async { check.call("Async", LibTmux::Async.method(:run_program)) }.wait
-    expected = {"print" => [5, ["hello"]], "after-show-environment" => [5, ["hello"]]}
+    expected = {"print" => [5, ["hello"], false], "after-show-environment" => [5, ["hello"], false]}
     failing.compact.each { |hook, command| expected[hook] = "LibTmux::CommandError: tmux #{command} failed and gave no reason, which a failing hook can cause" }
     assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
   end
