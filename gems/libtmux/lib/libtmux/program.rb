@@ -202,12 +202,14 @@ module LibTmux
         pause = [remaining, 0.02].min
         cancel ? cancel.reader.wait_readable(pause) : sleep(pause)
       end
-    rescue TargetNotFoundError, Cancelled => error
+    rescue TargetNotFoundError, Cancelled, DeadlineExceeded => error
       # A close on another thread or task retires the pane under this waiter,
       # and cancels its client when the program owns the daemon or the scope.
+      # On a busy machine, that client can miss the time it has to end.
       raise unless @result_lock.synchronize { @closing }
-      # A cancellation of the caller's own token or task stays what it is.
+      # An end that the caller's own token, task or deadline caused stays as it is.
       raise if error.is_a?(Cancelled) && (cancel&.cancelled? || error.__send__(:caller_task?))
+      raise if error.is_a?(DeadlineExceeded) && (cancel&.cancelled? || budget.expired?)
 
       raise ClosedError.new("program is closing", phase: :retire, delivery: error.delivery, cleanup_errors: error.cleanup_errors)
     end

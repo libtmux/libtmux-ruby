@@ -1184,6 +1184,21 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_wait_reports_a_close_when_the_cancelled_client_ends_late
+    return unless require_program_support
+
+    late = lambda do |program|
+      program.define_singleton_method(:guarded) do |*, **|
+        close
+        raise LibTmux::DeadlineExceeded.new("command deadline exceeded", phase: :drain, delivery: :possibly_sent)
+      end
+      failure = assert_raises(LibTmux::ClosedError) { program.wait(timeout: 20) }
+      assert_equal ["program is closing", :possibly_sent], [failure.message, failure.delivery]
+    end
+    LibTmux.start_program(["/bin/cat"], executable: executable, &late)
+    Async { LibTmux::Async.start_program(["/bin/cat"], executable: executable, &late) }.wait
+  end
+
   def test_wait_keeps_a_cancellation_its_caller_asked_for_while_closing
     return unless require_program_support
 

@@ -36,6 +36,8 @@ module LibTmux
           @dispatched = true
           {timeout: remaining, cancel: @cancel}
         end
+
+        def expired? = @clock.call >= @deadline
       end
 
       module_function
