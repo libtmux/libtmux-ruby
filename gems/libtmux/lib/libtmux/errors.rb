@@ -45,7 +45,20 @@ module LibTmux
   class ProtocolError < Error; end
   class CapacityError < Error; end
   class DeadlineExceeded < Error; end
-  class Cancelled < Error; end
+
+  class Cancelled < Error
+    private
+
+    # Async records that the caller's own task was cancelled.
+    def attach_caller_task
+      @caller_task = true
+    end
+
+    def caller_task?
+      !!@caller_task
+    end
+  end
+
   class OutcomeUnknown < Error; end
   class ClosedError < Error; end
 

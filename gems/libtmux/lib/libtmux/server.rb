@@ -660,7 +660,8 @@ module LibTmux
       else
         [kind]
       end
-      rows = Internal::Metadata.decode(result.stdout, fields: kinds.length, max_rows: 1)
+      # Text that a user's hook prints follows the row with the IDs.
+      rows = Internal::Metadata.decode(result.stdout.b[/\A.*\n?/], fields: kinds.length, max_rows: 1)
       raise ProtocolError.new("tmux did not return the created #{kind} ID", delivery: :observed, phase: :decode) unless rows.length == 1
 
       entities = kinds.zip(rows.first).to_h { |child, id| [child, build_entity(child, id)] }

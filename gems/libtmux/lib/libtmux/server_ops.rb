@@ -10,6 +10,10 @@ module LibTmux
     # options, capture, program, and extension gems without expanding Server's
     # public API.
     module ServerOps
+      # One line of show-environment -s. A quoted value can span lines.
+      ENVIRONMENT_RECORD = /\G(?:unset ([^\n]*);|([^=]*)="((?:[^"\\]|\\.)*)"; export \2;)\n/mn
+      private_constant :ENVIRONMENT_RECORD
+
       class OperationBudget
         def initialize(timeout, cancel, clock)
           raise ArgumentError, "timeout must be finite" unless timeout.is_a?(Numeric) && timeout.finite?
@@ -32,6 +36,8 @@ module LibTmux
           @dispatched = true
           {timeout: remaining, cancel: @cancel}
         end
+
+        def expired? = @clock.call >= @deadline
       end
 
       module_function
@@ -70,7 +76,7 @@ module LibTmux
           message = "tmux #{command} failed"
           line = result.stderr.byteslice(0, 240).partition(/[\r\n]/).first
           reason = line.force_encoding(Encoding::UTF_8).scrub("?").gsub(/[[:cntrl:]\p{Cf}\p{Zl}\p{Zp}]/, "?")
-          message += ": #{reason}" unless reason.empty?
+          message += reason.empty? ? " and gave no reason, which a failing hook can cause" : ": #{reason}"
           raise CommandError.new(message, result: result, phase: :command)
         end
 
@@ -85,6 +91,15 @@ module LibTmux
           server.run(arguments, **options)
         end
         check_command_result(arguments.first, result)
+      end
+
+      # Runs a command that only prints. When it fails without a message, only a
+      # user's hook failed, and tmux had printed the reply.
+      def execute_query(server, arguments, **options)
+        execute_typed(server, arguments, **options)
+      rescue CommandError => error
+        raise unless error.result.status.exited? && error.result.stderr.empty?
+        error.result
       end
 
       def tmux_command(arguments)
@@ -193,6 +208,18 @@ module LibTmux
         end
 
         Metadata.unquote(result.stdout.byteslice(prefix.bytesize, result.stdout.bytesize - prefix.bytesize - suffix.bytesize)).freeze
+      end
+
+      # Maps each listed name to its value, or to nil where a pane loses it. Text
+      # that a user's hook prints follows the records.
+      def list_environment(server, flags, **options)
+        output = execute_query(server, ["show-environment", "-s", *flags], **options).stdout.b
+        variables, offset = {}, 0
+        while (record = ENVIRONMENT_RECORD.match(output, offset))
+          variables[record[1] || record[2]] = record[3] && Metadata.unquote(record[3])
+          offset = record.end(0)
+        end
+        variables
       end
 
       # Delegates only the private binding/release checks owned by Server.

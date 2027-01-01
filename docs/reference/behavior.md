@@ -860,8 +860,9 @@ tasks own its stdin, stdout and stderr, and a bounded native helper observes and
 reaps each child only after its final signalling handoff. Cancelling the
 calling task retires its client and raises `Cancelled` with `:not_sent` or
 `:possibly_sent` delivery. An already observed exit completes its bounded
-drain. Repeated cancellation does not restart cleanup deadlines or replace an
-earlier operation failure, and deadlines cannot undo tmux effects.
+drain, unless the cancellation comes before the command has started all of
+its I/O tasks. Repeated cancellation does not restart cleanup deadlines or
+replace an earlier operation failure, and deadlines cannot undo tmux effects.
 
 An `exchange` on an Async control connection returns guarded blocks with
 `:boundary_window` attribution and makes no claim of final command completion.
@@ -1195,51 +1196,181 @@ separate evidence.
 `LibTmux.start_program(argv)` creates a private daemon. Pass `server:` or
 call `server.start_program(argv)` to borrow an existing binding. Each program
 owns one terminal in a new private session. Existing sessions and their
-options keep their settings. The capability `owned-terminal-program` requires
-tmux 3.7. The library checks the bound daemon before it creates a pane or
-starts the application. The helper and Ruby installation must be accessible
-to the daemon on the same machine.
+options keep their settings. The capabilities `program-owned` and
+`program-argv` require tmux 3.7. The library checks the bound daemon before
+it creates a pane or starts the application. The helper and Ruby installation
+must be accessible to the daemon on the same machine. The helper reaches the
+library through a UNIX-domain socket, and it ends the application together
+with its own process group.
+
+tmux 3.7 is the first release that looks for unread output on
+[every pane](https://github.com/tmux/tmux/blob/3.7/window.c#L372-L384)
+before it closes the terminal of one whose program has exited. Through 3.6b
+tmux looks only at
+[a pane with a pipe](https://github.com/tmux/tmux/blob/3.6b/window.c#L370-L384).
+The requirement was set for a method that read such a pane.
+[Issue 258](https://github.com/libtmux/libtmux-ruby/issues/258) tracks
+whether the method that shipped qualifies on an earlier release.
 
 `server.program_support` returns the bound daemon's identity, minimum
 release and support decision in a frozen hash. It queries the binding
 without running display hooks or acquiring a pane listing.
 
-Pass an argv array of up to 256 KiB. Empty arguments and shell metacharacters
+Pass an argv array of up to 256 KiB. No shell reads it (`program-argv`):
+empty arguments, shell metacharacters, a final `;` and an argv of one element
 reach the executable literally. Set `cwd:`, `environment:`, `width:` or
 `height:` when launching. Geometry defaults to 80×24 and accepts 1–256
 columns and 1–100 rows. `history_lines:` accepts 0–100 and defaults to 100.
 
+The application starts with the environment tmux gives a new pane on that
+daemon. Most of it comes from the daemon and not from the calling process. Two
+parts come from the caller. tmux sets
+[`PATH`](https://github.com/tmux/tmux/blob/3.8/spawn.c#L413-L424) from the
+client that creates the pane, and the variables that the tmux option
+`update-environment` names, such as `DISPLAY`, from the client that creates
+the session. Any other variable that the caller sets after a borrowed daemon
+started is absent.
+
+`environment:` sets variables for this program, in place of the values that
+tmux would give it. With a `PATH` there, the library also finds the executable
+in that `PATH`. The values travel in a file that only the daemon's user can
+read, and the supervisor deletes it before it starts the application. They do
+not appear in the arguments or the environment of the library's own processes.
+
+The application runs under a supervisor, which is a Ruby process that the
+library starts in the pane. Ruby reads variables of its own when it starts,
+such as `RUBYLIB`, `RUBYOPT` and `RUBY_BOX`. The library starts the
+supervisor through `/usr/bin/env` without any variable whose name begins with
+`RUBY`, and the application receives each of them unchanged, whether it comes
+from the daemon, from `update-environment` or from `environment:`. Variables of
+the system's loader, such as `LD_LIBRARY_PATH` and `LD_PRELOAD`, act on the
+supervisor when they come from the daemon, because Ruby can need them to start.
+From `environment:` they act on the application only.
+
 The factory retires the temporary pane used to set retention before it
 returns or yields the program handle.
+
+Hooks set on a borrowed daemon run for the commands a program sends. Text
+that a hook prints does not disturb a program, with two exceptions:
+`after-show-options` makes the start raise `UnsupportedFeatureError`, and text
+from `after-capture-pane` is part of the screen. A hook that fails makes tmux
+report the command as failed, so the start raises `CommandError` and removes
+what it created, also when the hook has made another pane active or the daemon
+keeps the panes of ended processes. Only a failed `after-show-environment` hook
+does not stop it.
+A later call raises the same error although tmux did what it asked, such as
+sending the text. A hook that opens a pane or a window in the
+program's session keeps that session alive after the program closes. The
+library leaves it there, because it did not create what the session then
+holds.
+
+Through tmux 3.7c, the tmux server itself ends when a client goes away while a
+hook's `run-shell` runs a command that prints or fails. A start or another call
+that is cancelled or reaches its deadline during such a hook has this effect,
+and every session on that daemon is lost. tmux 3.8 keeps running.
+
+A user's `after-kill-pane` hook does not have this effect. To remove a pane, the
+library ends the supervisor, and tmux then removes the pane without that hook.
+tmux keeps the pane when another client has turned `remain-on-exit` on for it,
+when the daemon has that option on and the start failed early, or while a child
+still writes to the terminal. The library then has tmux kill the pane in the
+background, and no client of the library waits for the hook.
 
 Use the block form for automatic cleanup. `run_program` returns the
 completion result after closing its program. Startup, setup and completion
 share the caller's timeout and cancellation token. Cancellation of an
 owning run retires its resources. Each explicit `Program#wait` has a
 separate deadline. Cancelling one waiter leaves the program and its other
-waiters running. Async uses the supplied scope or creates a scoped adapter
-for a core binding. It shares the same program owner and releases its own
-adapter at close.
+waiters running.
+
+The factories, `wait`, `screen`, `capture_screen`, `resize` and the three
+send methods take `timeout:` in seconds, and it defaults to 5. `close` takes
+none. In `run_program` that one deadline covers startup, the application's
+whole run and the final capture: an application that runs longer raises
+`DeadlineExceeded` and is retired. Pass a larger finite value, such as
+`timeout: 3600`, for a longer run. `nil` and infinity raise `ArgumentError`.
+A `Program#wait` whose deadline passes raises `DeadlineExceeded` and leaves
+the program running, and the block form closes the program when that error
+leaves the block. A waiter that is still running when `close` is called on
+another thread or task raises `ClosedError`, unless its final capture
+completes first and it returns the result. When the waiter's own token, Async
+task or deadline ends it first, it raises what it would without the close.
+Async uses the supplied scope or creates a scoped adapter for a core binding.
+It shares the same program owner and releases its own adapter at close.
+
+Each waiter uses one of the daemon binding's 32 request slots most of the time.
+With more waiters than that, a surplus waiter can raise `CapacityError`, and so
+can `close`. The handle stays open then, and `close` can be repeated.
 
 The supervisor observes the application's exit code or signal and sends
-it over a one-shot local socket. After the application exits, the supervisor
-writes a private terminal title. tmux processes that title after the
-preceding output. Once both observations arrive, `wait` captures the screen
-and returns a frozen result. Successful waiters share that result.
+it over a one-shot local socket. It then writes a private terminal title,
+which tmux processes after the preceding output. Once `wait` has the exit and
+sees that title, it captures the screen and returns a frozen result.
+Successful waiters share that result. A result has `exit_status` or `signal`
+and `nil` for the other. `signal` is the signal's number, such as 15 for
+`SIGTERM`.
+
+The title can come late, beside a child that writes without a pause, or stay
+out of sight: a child that is still running or another client sets a title of
+its own, or the terminal's output is suspended. `wait` then returns the exit
+with the screen as it is. It does so one second after it first read the exit,
+or sooner when its deadline is near. The application's last output can be
+missing from that screen, so `screen_truncated?` is true.
+
 `screen` captures the current terminal on demand. The capture combines
 rendered stdout and stderr, wraps at terminal width and retains up to 64 KiB
 of valid UTF-8 from the visible rows and configured history.
 `program.capture_screen` returns a frozen capture with `text` and
-`truncated?`. The flag records bytes omitted by the 64 KiB cap. A completed
-result exposes the same evidence through `screen_truncated?`. Terminal edits,
-alternate screens and scrollback eviction can remove earlier text.
+`truncated?`. The flag is true when rows scrolled out of the configured
+history or when the 64 KiB cap omitted bytes. A completed result exposes the
+same evidence through `screen_truncated?`, which is also true when `wait` did
+not see the title that follows the last output. A false flag does not prove that
+the text is complete: terminal edits and alternate screens can remove earlier
+text, and so can clearing the history. Rows that were lost before the history
+was cleared, or before a resize joined wrapped rows, can go unreported. So do
+rows below the cursor when the window gets lower, by `resize`, another client's
+resize or a split: tmux removes those first and does not keep them.
 Polling screens provides snapshots and has no lossless stream or replay.
+The text is what tmux drew and not the bytes the application wrote. tmux
+shows a byte that is not valid UTF-8 as U+FFFD, a row's trailing spaces are
+dropped, and every row of the screen is returned, so a short output is
+followed by empty lines.
+
+`program-owned` promises a bounded amount of an application's output and
+does not promise its end. tmux can close the terminal of a pane whose
+program has exited before it has read the last output, on tmux 3.7 and 3.8
+as well as before them. The library does not read such a pane: the
+supervisor keeps the terminal open, and `wait` captures after tmux has read
+the supervisor's title, or marks the result when it has not. In repeated runs on one Linux machine, on tmux 3.7
+and on 3.8, three applications that exit right after writing each kept
+their last line every time. That is a measurement and not a guarantee.
+Output that a descendant writes after the application itself has exited is
+not waited for: a background child that prints later is missing from the
+result.
+
+The application shares its process group with the supervisor, so a signal that
+it sends to the whole group, as `kill 0` in a shell does, reaches both. The
+supervisor ignores every signal that Ruby can catch and still reports the
+application's own exit. `SIGKILL` ends the supervisor, and so do `SIGSEGV`,
+`SIGBUS`, `SIGILL` and `SIGFPE`, which Ruby keeps for itself. `wait` raises
+`OutcomeUnknown` when the supervisor has ended without a report.
+
+When the application stops itself, the supervisor continues it, as tmux does for
+the process of a plain pane. When it moves to a process group of its own, as
+`timeout` does, the supervisor gives that group the terminal's foreground, so
+the application can still read what is typed.
+
 `send_text`, `send_keys` and `resize` operate on the live generation.
 
 Each capture, input, resize and borrowed-pane retirement checks the
 supervisor PID and launch token in the daemon command queue. Resize also
 requires that the pane still belongs to its original window. A pane respawn
-or daemon replacement invalidates the live handle. If the daemon is gone
+or daemon replacement invalidates the live handle, and a `wait` that is
+running then raises `TargetNotFoundError`. So does
+`respawn-pane -k -E` of tmux 3.8 and later, which leaves the pane without a
+process: the handle neither reads nor removes that pane. Once the supervisor
+has ended, tmux 3.8 removes the pane by itself. tmux 3.8b keeps it, and with
+it the program's session on a borrowed daemon. If the daemon is gone
 before the native client connects, the operation raises a
 `TargetNotFoundError` with `delivery: :not_sent`. If a connected native
 client loses the daemon before a reply, the error has `delivery: :possibly_sent`.
@@ -1249,20 +1380,46 @@ call `close` on the inherited handle in the forked child to release its copies
 of the sockets. A child that
 keeps those descriptors open can delay detection of owner death.
 
+The factory returns or yields the handle before the application starts.
+When the supervisor cannot start the executable, `wait` raises
+`TransportError` with `phase: :spawn` and `delivery: :not_sent`, and so does
+`run_program`. The message names the system error, such as `Errno::ENOENT`
+for a missing file or a missing interpreter on its `#!` line, or
+`Errno::EACCES` for a path to a file without execute permission. The search of
+a bare name in `PATH` skips such a file, so a name found only there reports
+`Errno::ENOENT`. A file with execute permission in a format the kernel does not
+recognize, such as a script without a `#!` line, starts all the same: Ruby
+passes it to `/bin/sh`, and `wait` returns the result of that shell.
+
+From tmux 3.7, tmux spends at most 100 milliseconds on one format. On a very busy
+machine this can cut a reply, and the call then raises `ProtocolError`. A start
+removes what it created first.
+
 An external tmux move or resize can grow a pane beyond the program's
 256-column or 100-row limit. Capture checks the geometry in the daemon
 queue and raises `Program::ScreenGeometryError` before reading the screen.
 Input and retirement remain available. Restore the pane size in tmux to
 retry a capture or retrieve the observed completion with `wait`.
 
-Closing the program releases its private socket. If the owner process dies,
-the supervisor observes EOF and kills its foreground process group, including
-children that ignore hangup. A process that creates a new group or session can
-outlive this cleanup. The application runs with the daemon user's filesystem,
-network and process privileges. The helper consumes and removes its private
-launch files before running argv. Once setup completes a dedicated daemon
-exits when its last session closes. A forced owner exit can leave its private
-directory and socket pathname on disk after the daemon exits.
+Closing the program releases its private socket, and so does the death of the
+owner process. The supervisor then observes EOF and kills the application,
+also when the application moved to a process group or session of its own. It
+kills its own process group too, including children that ignore hangup. A
+child of the application that moved to another group or session is out of
+reach and can outlive this cleanup, and so can an application that changed to
+a user the daemon's user cannot signal. The application runs with the daemon
+user's filesystem, network and process privileges. The helper consumes and
+removes its private launch files before running argv. Once setup completes a
+dedicated daemon exits when its last session closes. A forced owner exit can
+leave its private directory and socket pathname on disk after the daemon
+exits.
+
+On a borrowed daemon, another client or a hook can copy a program's output to a
+command with `pipe-pane`. After `wait` has returned the result, `close` leaves
+the pane open until that command has read all output, for at most 30 seconds.
+`run_program` also stops waiting for it at its own deadline, and then returns
+the result. The rest of the output is lost to the command after that, and so is
+what it has not read when a program is closed before its result is known.
 
 For recovery records, start the server explicitly and pass it to
 `start_program`. Record `server.endpoint.socket_path` and the result of

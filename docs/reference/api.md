@@ -99,7 +99,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#options](../../gems/libtmux/lib/libtmux/operations.rb#L27) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
 | [#owned?](../../gems/libtmux/lib/libtmux/owned.rb#L17) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#pane](../../gems/libtmux/lib/libtmux/server.rb#L354) | `::LibTmux::Pane` | [Live handles](behavior.md#live-handles) |
-| [#program_support](../../gems/libtmux/lib/libtmux/program.rb#L472) | `{ binding_key: ::String, pid: ::Integer, start_time: ::Integer, version: ::String, since: ::String, supported: bool }` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#program_support](../../gems/libtmux/lib/libtmux/program.rb#L674) | `{ binding_key: ::String, pid: ::Integer, start_time: ::Integer, version: ::String, since: ::String, supported: bool }` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 | [#read_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L88) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
 | [#run](../../gems/libtmux-async/lib/libtmux/async/server.rb#L15) | `::LibTmux::CommandResult` | [Raw commands](behavior.md#raw-commands) |
 | [#run_group](../../gems/libtmux/lib/libtmux/group.rb#L32) | `::LibTmux::GroupResult` | [Command groups](behavior.md#command-groups) |
@@ -108,7 +108,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#set_environment](../../gems/libtmux/lib/libtmux/operations.rb#L115) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
 | [#snapshot](../../gems/libtmux/lib/libtmux/server.rb#L403) | `::LibTmux::Snapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
 | [#source_file](../../gems/libtmux/lib/libtmux/operations.rb#L64) | `::LibTmux::CommandResult` | [Source files](behavior.md#source-files) |
-| [#start_program](../../gems/libtmux/lib/libtmux/program.rb#L478) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#start_program](../../gems/libtmux/lib/libtmux/program.rb#L680) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 | [#supports_control?](../../gems/libtmux/lib/libtmux/server.rb#L236) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L40) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
 | [#tmux_version](../../gems/libtmux/lib/libtmux/server.rb#L231) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |
@@ -318,9 +318,9 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
-| [#result](../../gems/libtmux/lib/libtmux/errors.rb#L67) | `::LibTmux::CommandResult?` | [Errors](behavior.md#errors) |
+| [#result](../../gems/libtmux/lib/libtmux/errors.rb#L80) | `::LibTmux::CommandResult?` | [Errors](behavior.md#errors) |
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
-| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L69) | `::LibTmux::CommandError` | [Errors](behavior.md#errors) |
+| [.new](../../gems/libtmux/lib/libtmux/errors.rb#L82) | `::LibTmux::CommandError` | [Errors](behavior.md#errors) |
 
 ## LibTmux::CommandResult
 
@@ -767,7 +767,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#path](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String?` | [Errors](behavior.md#errors) |
 | [#phase](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Symbol?` | [Errors](behavior.md#errors) |
 | [#pid](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::Integer?` | [Errors](behavior.md#errors) |
-| [#reason](../../gems/libtmux/lib/libtmux/errors.rb#L54) | `:pane_exited \| :pane_gone \| :server_gone` | [Pane text waits](behavior.md#pane-text-waits) |
+| [#reason](../../gems/libtmux/lib/libtmux/errors.rb#L67) | `:pane_exited \| :pane_gone \| :server_gone` | [Pane text waits](behavior.md#pane-text-waits) |
 | [#text](../../gems/libtmux/lib/libtmux/errors.rb#L5) | `::String` | [Errors](behavior.md#errors) |
 
 ## LibTmux::PaneSnapshot
@@ -810,33 +810,33 @@ type checking. See [signature proof](behavior.md#signature-proof).
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#capture_screen](../../gems/libtmux/lib/libtmux/program.rb#L188) | `::LibTmux::Program::Screen` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#close](../../gems/libtmux/lib/libtmux/program.rb#L227) | `nil` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L255) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#resize](../../gems/libtmux/lib/libtmux/program.rb#L220) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#screen](../../gems/libtmux/lib/libtmux/program.rb#L183) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#send_keys](../../gems/libtmux/lib/libtmux/program.rb#L214) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#send_line](../../gems/libtmux/lib/libtmux/program.rb#L210) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#send_text](../../gems/libtmux/lib/libtmux/program.rb#L196) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#wait](../../gems/libtmux/lib/libtmux/program.rb#L159) | `::LibTmux::Program::Result` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#capture_screen](../../gems/libtmux/lib/libtmux/program.rb#L231) | `::LibTmux::Program::Screen` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#close](../../gems/libtmux/lib/libtmux/program.rb#L270) | `nil` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L298) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#resize](../../gems/libtmux/lib/libtmux/program.rb#L263) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#screen](../../gems/libtmux/lib/libtmux/program.rb#L226) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#send_keys](../../gems/libtmux/lib/libtmux/program.rb#L257) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#send_line](../../gems/libtmux/lib/libtmux/program.rb#L253) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#send_text](../../gems/libtmux/lib/libtmux/program.rb#L239) | `::LibTmux::CommandResult` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#wait](../../gems/libtmux/lib/libtmux/program.rb#L174) | `::LibTmux::Program::Result` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 
 ## LibTmux::Program::Result
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#exit_status](../../gems/libtmux/lib/libtmux/program.rb#L47) | `::Integer?` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L60) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#screen](../../gems/libtmux/lib/libtmux/program.rb#L47) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#screen_truncated?](../../gems/libtmux/lib/libtmux/program.rb#L56) | `bool` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#signal](../../gems/libtmux/lib/libtmux/program.rb#L47) | `::Integer?` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#exit_status](../../gems/libtmux/lib/libtmux/program.rb#L49) | `::Integer?` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L62) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#screen](../../gems/libtmux/lib/libtmux/program.rb#L49) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#screen_truncated?](../../gems/libtmux/lib/libtmux/program.rb#L58) | `bool` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#signal](../../gems/libtmux/lib/libtmux/program.rb#L49) | `::Integer?` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 
 ## LibTmux::Program::Screen
 
 | Method | Declared return | Contract |
 | --- | --- | --- |
-| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L40) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#text](../../gems/libtmux/lib/libtmux/program.rb#L28) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
-| [#truncated?](../../gems/libtmux/lib/libtmux/program.rb#L36) | `bool` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#inspect](../../gems/libtmux/lib/libtmux/program.rb#L41) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#text](../../gems/libtmux/lib/libtmux/program.rb#L29) | `::String` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#truncated?](../../gems/libtmux/lib/libtmux/program.rb#L37) | `bool` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 
 ## LibTmux::Program::ScreenGeometryError
 
@@ -912,7 +912,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#options](../../gems/libtmux/lib/libtmux/operations.rb#L27) | `::LibTmux::Options` | [Options and hooks](behavior.md#options-and-hooks) |
 | [#owned?](../../gems/libtmux/lib/libtmux/owned.rb#L17) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#pane](../../gems/libtmux/lib/libtmux/server.rb#L354) | `::LibTmux::Pane` | [Live handles](behavior.md#live-handles) |
-| [#program_support](../../gems/libtmux/lib/libtmux/program.rb#L472) | `{ binding_key: ::String, pid: ::Integer, start_time: ::Integer, version: ::String, since: ::String, supported: bool }` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#program_support](../../gems/libtmux/lib/libtmux/program.rb#L674) | `{ binding_key: ::String, pid: ::Integer, start_time: ::Integer, version: ::String, since: ::String, supported: bool }` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 | [#read_buffer](../../gems/libtmux/lib/libtmux/operations.rb#L88) | `::LibTmux::CommandResult` | [Buffers](behavior.md#buffers) |
 | [#run](../../gems/libtmux/lib/libtmux/server.rb#L251) | `::LibTmux::CommandResult` | [Raw commands](behavior.md#raw-commands) |
 | [#run_group](../../gems/libtmux/lib/libtmux/group.rb#L32) | `::LibTmux::GroupResult` | [Command groups](behavior.md#command-groups) |
@@ -921,7 +921,7 @@ type checking. See [signature proof](behavior.md#signature-proof).
 | [#set_environment](../../gems/libtmux/lib/libtmux/operations.rb#L115) | `::LibTmux::CommandResult` | [Environment](behavior.md#environment) |
 | [#snapshot](../../gems/libtmux/lib/libtmux/server.rb#L403) | `::LibTmux::Snapshot` | [Snapshot acquisition](behavior.md#snapshot-acquisition) |
 | [#source_file](../../gems/libtmux/lib/libtmux/operations.rb#L64) | `::LibTmux::CommandResult` | [Source files](behavior.md#source-files) |
-| [#start_program](../../gems/libtmux/lib/libtmux/program.rb#L478) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
+| [#start_program](../../gems/libtmux/lib/libtmux/program.rb#L680) | `::LibTmux::Program` / `T` | [Owned terminal programs](behavior.md#owned-terminal-programs) |
 | [#supports_control?](../../gems/libtmux/lib/libtmux/server.rb#L236) | `bool` | [Borrowed bindings](behavior.md#borrowed-bindings) |
 | [#switch_client](../../gems/libtmux/lib/libtmux/terminal.rb#L40) | `::LibTmux::CommandResult` | [Client switching](behavior.md#client-switching) |
 | [#tmux_version](../../gems/libtmux/lib/libtmux/server.rb#L231) | `::String` | [Borrowed bindings](behavior.md#borrowed-bindings) |

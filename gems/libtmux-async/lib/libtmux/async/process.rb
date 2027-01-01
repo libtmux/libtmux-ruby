@@ -36,7 +36,8 @@ module LibTmux
           start_io
           drive
         rescue ::Async::Cancel
-          if observed?
+          # A cancel can land while the I/O tasks start, and a drain needs them all.
+          if observed? && @io_started
             begin
               drive
             rescue Exception => error
@@ -221,6 +222,7 @@ module LibTmux
           end
           update_exit
         end
+        @io_started = true
       end
 
       def read_stream(io, stream)

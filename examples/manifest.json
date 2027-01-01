@@ -7,7 +7,7 @@
       "gem": "libtmux",
       "api": {
         "symbols": ["LibTmux.run_program"],
-        "capabilities": ["owned-terminal-program"],
+        "capabilities": ["program-argv", "program-owned"],
         "description": "Report a terminal program failure with the exit status and the final diagnostic.",
         "output": "Exit 7. Migration stopped: café table missing\n"
       }
@@ -18,7 +18,7 @@
       "gem": "libtmux",
       "api": {
         "symbols": ["LibTmux::Server#start_program", "LibTmux::Program#send_text", "LibTmux::Program#send_keys", "LibTmux::Program#wait"],
-        "capabilities": ["owned-terminal-program"],
+        "capabilities": ["program-argv", "program-owned"],
         "description": "Send literal input on an existing server and verify the program's reply and exit status.",
         "output": "Received: café\n"
       }

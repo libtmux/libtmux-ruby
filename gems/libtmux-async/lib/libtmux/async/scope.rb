@@ -320,6 +320,7 @@ module LibTmux
             join_task(ticket.task, deadline, errors)
             ticket.error = failure || ticket.error || Cancelled.new("command caller was cancelled", **ticket.execution.details(:read))
             Async.__send__(:attach_cleanup, ticket.error, errors)
+            ticket.error.__send__(:attach_caller_task) if !failure && ticket.error.is_a?(Cancelled)
           end
         end
         raise ticket.error if ticket.error

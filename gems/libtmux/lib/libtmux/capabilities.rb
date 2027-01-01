@@ -158,12 +158,38 @@ module LibTmux
       # that accepts control clients.
       CONTROL_CHANNELS = %w[LibTmux::ControlConnection#exchange LibTmux::Async::ControlConnection#exchange].freeze
 
+      # The factories that start a terminal program from the caller's argv.
+      PROGRAM_APIS = %w[
+        LibTmux.start_program LibTmux.run_program LibTmux::Server#start_program
+        LibTmux::Async.start_program LibTmux::Async.run_program
+      ].freeze
+      # One admission check serves those factories, so their entries open together.
+      PROGRAM_SINCE = "3.7"
+
       CAPABILITIES = [
-        Capability.new(id: "owned-terminal-program", name: "Owned terminal program", since: "3.7",
+        Capability.new(id: "program-argv", name: "Literal program arguments", since: PROGRAM_SINCE,
+          handling: :refuse, error: ERROR,
+          summary: "Start a program from an executable and literal arguments that no shell reads.",
+          apis: PROGRAM_APIS,
+          commands: [Command.new(command: "new-session"), Command.new(command: "new-window")]),
+        Capability.new(id: "program-owned", name: "Owned terminal program", since: PROGRAM_SINCE,
           handling: :refuse, error: ERROR,
           summary: "Run literal argv in an owned terminal and retain its final screen on the bound daemon.",
-          apis: ["LibTmux.start_program", "LibTmux.run_program", "LibTmux::Server#start_program", "LibTmux::Async.start_program", "LibTmux::Async.run_program"],
-          commands: []),
+          apis: PROGRAM_APIS,
+          commands: [Command.new(command: "run-shell", flags: ["-C", "-b"]),
+            Command.new(command: "show-options", flags: ["-s"]),
+            Command.new(command: "list-commands", flags: ["-F"]),
+            Command.new(command: "show-environment", flags: ["-g", "-s", "-t"]),
+            Command.new(command: "new-session", flags: ["-d", "-P", "-F", "-s", "-x", "-y"]),
+            Command.new(command: "new-window", flags: ["-P", "-F", "-t", "-n", "-c"]),
+            Command.new(command: "set-option", flags: ["-p", "-s", "-t"]),
+            Command.new(command: "if-shell", flags: ["-F", "-t"]),
+            Command.new(command: "display-message", flags: ["-p", "-t"]),
+            Command.new(command: "capture-pane", flags: ["-p", "-S", "-t"]),
+            Command.new(command: "send-keys", flags: ["-l", "-t"]),
+            Command.new(command: "resize-window", flags: ["-t", "-x", "-y"]),
+            Command.new(command: "kill-pane", flags: ["-t"]),
+            Command.new(command: "list-panes", flags: ["-a", "-F"])]),
         Capability.new(id: "control-mode", name: "Control mode", since: "3.7", handling: :refuse, error: ERROR,
           summary: "Attach a library-managed control client and stream events.",
           apis: ["LibTmux::Server#open_control", "LibTmux::Async::Server#open_control"],

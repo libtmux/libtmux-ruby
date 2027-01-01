@@ -6,7 +6,30 @@
   },
   "capabilities": [
     {
-      "id": "owned-terminal-program",
+      "id": "program-argv",
+      "name": "Literal program arguments",
+      "summary": "Start a program from an executable and literal arguments that no shell reads.",
+      "since": "3.7",
+      "handling": "refuse",
+      "error": "LibTmux::UnsupportedFeatureError",
+      "apis": [
+        "LibTmux.start_program",
+        "LibTmux.run_program",
+        "LibTmux::Server#start_program",
+        "LibTmux::Async.start_program",
+        "LibTmux::Async.run_program"
+      ],
+      "commands": [
+        {
+          "command": "new-session"
+        },
+        {
+          "command": "new-window"
+        }
+      ]
+    },
+    {
+      "id": "program-owned",
       "name": "Owned terminal program",
       "summary": "Run literal argv in an owned terminal and retain its final screen on the bound daemon.",
       "since": "3.7",
@@ -19,7 +42,114 @@
         "LibTmux::Async.start_program",
         "LibTmux::Async.run_program"
       ],
-      "commands": []
+      "commands": [
+        {
+          "command": "run-shell",
+          "flags": [
+            "-C",
+            "-b"
+          ]
+        },
+        {
+          "command": "show-options",
+          "flags": [
+            "-s"
+          ]
+        },
+        {
+          "command": "list-commands",
+          "flags": [
+            "-F"
+          ]
+        },
+        {
+          "command": "show-environment",
+          "flags": [
+            "-g",
+            "-s",
+            "-t"
+          ]
+        },
+        {
+          "command": "new-session",
+          "flags": [
+            "-d",
+            "-P",
+            "-F",
+            "-s",
+            "-x",
+            "-y"
+          ]
+        },
+        {
+          "command": "new-window",
+          "flags": [
+            "-P",
+            "-F",
+            "-t",
+            "-n",
+            "-c"
+          ]
+        },
+        {
+          "command": "set-option",
+          "flags": [
+            "-p",
+            "-s",
+            "-t"
+          ]
+        },
+        {
+          "command": "if-shell",
+          "flags": [
+            "-F",
+            "-t"
+          ]
+        },
+        {
+          "command": "display-message",
+          "flags": [
+            "-p",
+            "-t"
+          ]
+        },
+        {
+          "command": "capture-pane",
+          "flags": [
+            "-p",
+            "-S",
+            "-t"
+          ]
+        },
+        {
+          "command": "send-keys",
+          "flags": [
+            "-l",
+            "-t"
+          ]
+        },
+        {
+          "command": "resize-window",
+          "flags": [
+            "-t",
+            "-x",
+            "-y"
+          ]
+        },
+        {
+          "command": "kill-pane",
+          "flags": [
+            "-t"
+          ]
+        },
+        {
+          "command": "list-panes",
+          "flags": [
+            "-a",
+            "-F"
+          ]
+        }
+      ]
     },
     {
       "id": "control-mode",
