@@ -1315,9 +1315,10 @@ Each capture, input, resize and borrowed-pane retirement checks the
 supervisor PID and launch token in the daemon command queue. Resize also
 requires that the pane still belongs to its original window. A pane respawn
 or daemon replacement invalidates the live handle. So does
-`respawn-pane -k -E` of tmux 3.8, which leaves the pane without a process:
-the handle neither reads nor removes that pane, but tmux removes it by itself
-once the supervisor has ended. If the daemon is gone
+`respawn-pane -k -E` of tmux 3.8 and later, which leaves the pane without a
+process: the handle neither reads nor removes that pane. Once the supervisor
+has ended, tmux 3.8 removes the pane by itself. tmux 3.8b keeps it, and with
+it the program's session on a borrowed daemon. If the daemon is gone
 before the native client connects, the operation raises a
 `TargetNotFoundError` with `delivery: :not_sent`. If a connected native
 client loses the daemon before a reply, the error has `delivery: :possibly_sent`.
