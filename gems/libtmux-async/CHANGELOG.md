@@ -16,6 +16,10 @@ in the [main changelog](../../CHANGELOG.md).
   drain timeout, 0.5 seconds by default, and then raised `DeadlineExceeded`
   with `phase: :drain` before. A `close` of the scope cancels its commands
   this way, so the `close` was held for that time too. (#259)
+- The changes to terminal programs in the
+  [`libtmux` changelog](../libtmux/CHANGELOG.md#015-unreleased) apply to
+  `LibTmux::Async.start_program` and `LibTmux::Async.run_program` as well.
+  (#259)
 
 ## 0.1.5.alpha.3 (2026-12-19)
 

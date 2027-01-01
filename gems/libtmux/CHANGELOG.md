@@ -25,6 +25,23 @@ in the [main changelog](../../CHANGELOG.md).
   `TargetNotFoundError` or `Cancelled` before. A cancellation of the waiter's
   own token or Async task, and its deadline, are reported as before. Rescue
   `ClosedError` around a `wait` that can race a `close`. (#259)
+- **Breaking:** A terminal program gets every value in `environment:` as it is
+  given. tmux replaced some of them before, among them `PATH`, so a program
+  named without a directory was looked up in the caller's `PATH` and ran with
+  it. Remove a `PATH` that the program must not use. The values no longer
+  appear in the arguments of a tmux client, and no longer act on the library's
+  own processes in the pane: an `LD_LIBRARY_PATH` with an unsuitable library
+  made the start time out. (#259)
+- `Program#wait` returns the exit of an application also when tmux never shows
+  the title that marks the end of its output: after an unfinished escape
+  sequence, while the terminal's output is suspended, beside a child that
+  writes without a pause, or when a child or another client sets a title.
+  Earlier releases knew the exit, ran to the deadline and raised
+  `DeadlineExceeded`. Without the title, the last output can be missing from
+  the result's screen, and `screen_truncated?` is true. (#259)
+- A terminal program can signal its own process group, as `trap 'kill 0' EXIT`
+  in a shell script does. Such a signal ended the library's supervisor, and
+  `wait` raised `OutcomeUnknown` in place of the exit, before. (#259)
 - A `Program#wait` that is running when its pane is removed or respawned
   raises `TargetNotFoundError`. Depending on timing, it raised
   `OutcomeUnknown` before. (#259)
@@ -42,8 +59,14 @@ in the [main changelog](../../CHANGELOG.md).
   before. (#259)
 - `Program::Result#screen_truncated?` and `Program::Screen#truncated?` are also
   true when rows scrolled out of the configured history. They covered only the
-  64 KiB cap before. A screen now holds the full `history_lines` above the
-  visible rows, where tmux dropped a tenth of them at a time before. (#259)
+  64 KiB cap before, and missed it when a hook printed a long text after the
+  screen. A screen now holds the full `history_lines` above the visible rows,
+  where tmux dropped a tenth of them at a time before. (#259)
+- A program's screen is read again when tmux ran out of time for the reply,
+  which happens on a busy machine. (#259)
+- A start that fails removes its pane also when a hook has made another pane
+  active and the daemon has `remain-on-exit` on. The dead pane and its session
+  stayed before. (#259)
 - A hook that prints text no longer breaks a terminal program on a borrowed
   daemon, or `Server#new_session` and the other methods that create a window
   or pane. The start raised `CapacityError` or `DeadlineExceeded`, and with an
@@ -53,7 +76,8 @@ in the [main changelog](../../CHANGELOG.md).
   a failing hook can cause it. (#259)
 - The `program-owned` entry in `capabilities.json` also lists `run-shell`,
   `show-options`, `list-commands` and `show-environment`, which a program sends
-  when it starts. (#259)
+  when it starts, and `list-panes`, which a failed start sends. It no longer
+  lists `-e` for `new-window`. (#259)
 
 ## 0.1.5.alpha.3 (2026-12-19)
 
