@@ -167,6 +167,7 @@ module LibTmux
     def wait(timeout: 5.0, cancel: nil)
       ensure_open
       budget = Internal::ServerOps.server_budget(@server, timeout, cancel)
+      patience = nil
       loop do
         options = budget.options
         result = @result_lock.synchronize { @result }

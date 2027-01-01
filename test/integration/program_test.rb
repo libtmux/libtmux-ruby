@@ -546,6 +546,47 @@ class ProgramTest < Minitest::Test
     assert_equal({"core" => [[7, true, true]] * 2, "Async" => [[7, true, true]] * 2}, outcomes)
   end
 
+  def test_an_exit_is_returned_when_the_deadline_is_near
+    return unless require_program_support
+
+    children = {
+      "sets titles" => "(trap '' HUP; while :; do printf '\\033]2;x\\007'; sleep 0.005; done) & child=$!",
+      "writes" => "yes bg & child=$!"
+    }
+    # The application ends at a given time of the system's monotonic clock.
+    ending = "(sleep 9; kill -KILL $child) & \"$1\" --disable=gems -e 'sleep [Float(ARGV[0]) - Process.clock_gettime(Process::CLOCK_MONOTONIC), 0].max' \"$2\"; exit 7"
+    clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+    outcomes = {}
+    check = lambda do |adapter, mod|
+      LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        children.each do |label, child|
+          argv = ->(finish) { ["/bin/sh", "-c", "#{child}; #{ending}", "sh", RbConfig.ruby, finish.to_s] }
+          attempt = lambda do |call, &block|
+            # A busy machine can use up the time of one attempt by itself.
+            3.times do
+              break if (outcomes["#{adapter}, #{label}, #{call}"] = block.call.exit_status) == 7
+            rescue LibTmux::Error => error
+              outcomes["#{adapter}, #{label}, #{call}"] = error.class
+            end
+          end
+          [1.0, 0.5].each do |limit|
+            attempt.call("wait(timeout: #{limit})") do
+              mod.start_program(argv.call(0), server: server, timeout: 20) do |program|
+                assert program.instance_variable_get(:@peer).wait_readable(20), "the program did not end"
+                program.wait(timeout: limit)
+              end
+            end
+          end
+          attempt.call("run_program") { mod.run_program(argv.call(clock.call + 4.2), server: server, timeout: 5) }
+        end
+      end
+    end
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    calls = ["wait(timeout: 1.0)", "wait(timeout: 0.5)", "run_program"]
+    assert_equal %w[core Async].product(children.keys, calls).to_h { |words| [words.join(", "), 7] }, outcomes
+  end
+
   def test_a_program_can_signal_its_own_process_group
     return unless require_program_support
 
