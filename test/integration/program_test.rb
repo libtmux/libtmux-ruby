@@ -643,14 +643,9 @@ class ProgramTest < Minitest::Test
   def test_terminal_eof_does_not_complete_a_live_process
     return unless require_program_support(LibTmux.method(:run_program))
 
-    app = <<~'RUBY'
-      Signal.trap("HUP", "IGNORE")
-      puts "closed café"
-      [STDIN, STDOUT, STDERR].each(&:close)
-      sleep 0.2
-      exit 7
-    RUBY
-    result = LibTmux.run_program([RbConfig.ruby, "-e", app], executable: executable)
+    # Ruby's own close keeps descriptors 0 to 2 open.
+    app = 'trap "" HUP; echo "closed café"; exec <&- >&- 2>&-; sleep 0.2; exit 7'
+    result = LibTmux.run_program(["/bin/sh", "-c", app], executable: executable)
     assert_equal 7, result.exit_status
     assert_includes result.screen, "closed café"
   end
