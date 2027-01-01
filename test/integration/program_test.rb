@@ -419,6 +419,65 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_a_printing_hook_does_not_hide_a_replaced_pane
+    outcomes = {}
+    check = lambda do |adapter, start|
+      LibTmux::Server.start(executable: executable) do |server|
+        program = start.call(["/bin/cat"], server: server, timeout: 20)
+        server.run(["set-hook", "-g", "after-display-message", "display-message -p noise"])
+        server.list_panes.fetch(0).respawn(command: ["/bin/cat"], kill: true)
+        {screen: -> { program.screen }, send_text: -> { program.send_text("theirs") }, wait: -> { program.wait }}.each do |name, call|
+          call.call
+          outcomes["#{adapter}, #{name}"] = "returned"
+        rescue LibTmux::Error => error
+          outcomes["#{adapter}, #{name}"] = error.class.name
+        end
+      ensure
+        program&.close
+      end
+    end
+    return unless require_program_support
+
+    check.call("core", LibTmux.method(:start_program))
+    Async { check.call("Async", LibTmux::Async.method(:start_program)) }.wait
+    labels = %w[core Async].product(%w[screen send_text wait]).map { |pair| pair.join(", ") }
+    assert_equal labels.to_h { |label| [label, "LibTmux::TargetNotFoundError"] }, outcomes
+  end
+
+  def test_a_users_hook_that_prints_or_fails_leaves_nothing_behind
+    failing = {"after-new-session" => "new-session", "after-new-window" => "new-window", "after-show-environment" => "show-environment"}
+    printing = [*failing.keys, "after-set-option", "after-display-message", "after-kill-pane"]
+    outcomes = {}
+    check = lambda do |adapter, run|
+      LibTmux::Server.start(executable: executable) do |server|
+        neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
+        attempt = lambda do |label|
+          result = run.call(["/bin/sh", "-c", "echo hello; exit 5"], server: server, timeout: 20)
+          outcomes["#{adapter}, #{label}"] = [result.exit_status, result.screen.lines(chomp: true).reject(&:empty?)]
+        rescue LibTmux::Error => error
+          outcomes["#{adapter}, #{label}"] = "#{error.class}: #{error.message}"
+        ensure
+          assert_equal [neighbor.id], server.list_sessions.map(&:id), "#{adapter}, #{label}: the start left a session"
+        end
+        printing.each { |hook| server.run(["set-hook", "-g", hook, "run-shell 'echo noise'"]) }
+        attempt.call("print")
+        printing.each { |hook| server.run(["set-hook", "-gu", hook]) }
+        failing.each_key do |hook|
+          server.run(["set-hook", "-g", hook, "run-shell 'exit 1'"])
+          attempt.call(hook)
+          server.run(["set-hook", "-gu", hook])
+        end
+      end
+    end
+    return unless require_program_support
+
+    check.call("core", LibTmux.method(:run_program))
+    Async { check.call("Async", LibTmux::Async.method(:run_program)) }.wait
+    expected = {"print" => [5, ["hello"]]}
+    failing.each { |hook, command| expected[hook] = "LibTmux::CommandError: tmux #{command} failed and gave no reason, which a failing hook can cause" }
+    assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
+  end
+
   def test_closing_ends_a_program_that_left_its_process_group
     return unless require_program_support
 

@@ -171,7 +171,7 @@ module LibTmux
 
         # Also check identity while the worker is running, so a respawn has
         # a definite outcome even if its predecessor never reported an exit.
-        title = guarded("display-message", ["-p", "-t", @pane.id, "\#{pane_title}"], **options).text.chomp
+        title = guarded("display-message", ["-p", "-t", @pane.id, "\#{pane_title}"], **options).text[/\A.*/]
         status = read_status
         if title == @final_title && status
           result = Result.__send__(:new, *status, capture_screen(**budget.options))
@@ -492,7 +492,8 @@ module LibTmux
       marker = "libtmux-replaced-#{SecureRandom.hex(12)}"
       no = Internal::ServerOps.tmux_command([@names.fetch("display-message"), "-p", "--", marker])
       result = Internal::ServerOps.execute_typed(@server, [@names.fetch("if-shell"), "-F", "-t", pane, guard, yes, no], **options)
-      return result unless result.stdout == "#{marker}\n"
+      # A user's after-display-message hook can print after the marker.
+      return result unless result.stdout.start_with?("#{marker}\n")
 
       raise TargetNotFoundError.new("terminal program target changed", phase: :command, delivery: :observed)
     rescue CommandError => error

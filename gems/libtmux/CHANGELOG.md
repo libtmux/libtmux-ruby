@@ -41,6 +41,13 @@ in the [main changelog](../../CHANGELOG.md).
   true when rows scrolled out of the configured history. They covered only the
   64 KiB cap before. A screen now holds the full `history_lines` above the
   visible rows, where tmux dropped a tenth of them at a time before. (#259)
+- A hook that prints text no longer breaks a terminal program on a borrowed
+  daemon, or `Server#new_session` and the other methods that create a window
+  or pane. The start raised `CapacityError` or `DeadlineExceeded`, and with an
+  `after-display-message` hook a program could return the marker of a refused
+  read as its screen. (#259)
+- A `CommandError` for a command that failed without an error message says that
+  a failing hook can cause it. (#259)
 - The `program-owned` entry in `capabilities.json` also lists `run-shell`,
   `show-options`, `list-commands` and `show-environment`, which a program sends
   when it starts. (#259)

@@ -1242,6 +1242,15 @@ from the daemon, from `update-environment` or from `environment:`.
 The factory retires the temporary pane used to set retention before it
 returns or yields the program handle.
 
+Hooks set on a borrowed daemon run for the commands a program sends. Text
+that a hook prints does not disturb a program, with two exceptions:
+`after-show-options` makes the start raise `UnsupportedFeatureError`, and text
+from `after-capture-pane` is part of the screen. A hook that fails makes tmux
+report the command as failed, so the start raises `CommandError` and removes
+what it created. A hook that opens a pane or a window in the program's session
+keeps that session alive after the program closes. The library leaves it
+there, because it did not create what the session then holds.
+
 Use the block form for automatic cleanup. `run_program` returns the
 completion result after closing its program. Startup, setup and completion
 share the caller's timeout and cancellation token. Cancellation of an

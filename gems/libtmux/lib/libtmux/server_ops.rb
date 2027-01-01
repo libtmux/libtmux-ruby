@@ -74,7 +74,7 @@ module LibTmux
           message = "tmux #{command} failed"
           line = result.stderr.byteslice(0, 240).partition(/[\r\n]/).first
           reason = line.force_encoding(Encoding::UTF_8).scrub("?").gsub(/[[:cntrl:]\p{Cf}\p{Zl}\p{Zp}]/, "?")
-          message += ": #{reason}" unless reason.empty?
+          message += reason.empty? ? " and gave no reason, which a failing hook can cause" : ": #{reason}"
           raise CommandError.new(message, result: result, phase: :command)
         end
 
