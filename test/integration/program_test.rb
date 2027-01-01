@@ -994,11 +994,14 @@ class ProgramTest < Minitest::Test
         ensure
           server.close
         end
-        LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        # Bundler sets two of these variables for this process.
+        with_environment(variables.transform_values { nil }) { LibTmux::Server.start(executable: executable, timeout: 20) }.tap do |server|
           server.new_session(command: ["/bin/cat"])
           check.call("#{adapter}, environment:", run, server, environment: variables)
           server.run(["set-option", "-g", "update-environment", variables.keys.join(" ")])
           with_environment(variables) { check.call("#{adapter}, update-environment", run, server) }
+        ensure
+          server.close
         end
       end
       check_each_place.call("core", LibTmux.method(:run_program))
