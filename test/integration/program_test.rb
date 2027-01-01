@@ -1093,6 +1093,33 @@ class ProgramTest < Minitest::Test
     end
   end
 
+  def test_environment_values_reach_only_the_program
+    return unless require_program_support
+
+    Dir.mktmpdir("libtmux-ruby-program-") do |directory|
+      tool = File.join(directory, "libtmux-tool")
+      File.write(tool, "#!/bin/sh\necho \"$PATH $SHELL $TMUX_PANE\"\n", perm: 0o700)
+      preload = {"LD_PRELOAD" => "/nonexistent/library.so"}
+      outcomes = {}
+      check = lambda do |adapter, mod|
+        LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+          server.new_session(name: "neighbor", command: ["/bin/cat"], width: 200, height: 24)
+          run = ->(argv, environment) { rows(mod.run_program(argv, server: server, width: 200, timeout: 20, environment: environment).screen) }
+          # tmux sets each of these itself.
+          outcomes["#{adapter}, replaced"] = run.call(["libtmux-tool"], {"PATH" => directory, "SHELL" => "/bin/other", "TMUX_PANE" => "none"})
+          # The loader warns once for each process that reads this.
+          plain = server.new_session(command: ["/bin/sh", "-c", "echo ready; read line"], environment: preload, width: 200, height: 24).list_panes.first
+          wait_until("the plain pane did not start") { plain.capture.text.include?("ready") }
+          outcomes["#{adapter}, loader"] = run.call(["/bin/sh", "-c", "echo ready"], preload) == rows(plain.capture.text)
+        end
+      end
+      check.call("core", LibTmux)
+      Async { check.call("Async", LibTmux::Async) }.wait
+      expected = {"replaced" => ["#{directory} /bin/other none"], "loader" => true}
+      assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
+    end
+  end
+
   def test_ruby_variables_reach_the_application_and_not_the_supervisor
     return unless require_program_support
 
@@ -1260,6 +1287,11 @@ class ProgramTest < Minitest::Test
     yield
   ensure
     variables.each_key { |name| ENV[name] = saved[name] }
+  end
+
+  # A screen's rows without the empty ones below its text.
+  def rows(screen)
+    screen.lines(chomp: true).reverse.drop_while(&:empty?).reverse
   end
 
   def running?(pid)

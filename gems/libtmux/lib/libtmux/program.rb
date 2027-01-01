@@ -377,17 +377,19 @@ module LibTmux
       # rows back from it. This limit leaves more than history_lines after both.
       setup, @prepare_peer, @prepare_pid = open_candidate("prepare", "=#{session_name}:", budget) do
         # update-environment can copy this process's variables to the session.
-        @server.new_session(name: session_name, command: [*helper(inherited.keys | ENV.keys.grep(RUBY_VARIABLE)), "prepare", @nonce],
+        names = inherited.keys | ENV.keys.map(&:b).grep(RUBY_VARIABLE)
+        @server.new_session(name: session_name, command: [*helper(names), "prepare", @nonce],
           width: width, height: height, receipt: true, **budget.options)
       end
       @prepare_pane = setup.pane.id
       setup.entity.options.set("history-limit", (@history_lines + MAX_HEIGHT) * 10 / 9 + 1, **budget.options)
       inherited = inherited.merge(ruby_environment(["-t", setup.entity.id], budget)).compact
-        .merge(environment.select { |name, _| name.match?(RUBY_VARIABLE) })
-      write_launch_file("environment", inherited.flatten)
+      # Only the program gets the caller's values. In the pane's environment they
+      # would act on the supervisor too, and tmux would replace PATH.
+      write_launch_file("environment", inherited.merge(environment).flatten)
       receipt, @peer, @pid = open_candidate("owner", "=#{session_name}:=program", budget) do
         setup.entity.new_window(name: "program", command: [*helper(inherited.keys), @final_title],
-          cwd: cwd, environment: environment, focus: true, receipt: true, **budget.options)
+          cwd: cwd, focus: true, receipt: true, **budget.options)
       end
       @pane, @window = receipt.pane, receipt.window
       retire_preparation(**budget.options)
