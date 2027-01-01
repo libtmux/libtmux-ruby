@@ -164,16 +164,18 @@ class ProgramTest < Minitest::Test
     end
   end
 
-  def test_private_session_retains_history_when_borrowed_daemon_defaults_to_zero
+  def test_a_program_does_not_depend_on_the_users_history_and_title_options
     LibTmux::Server.start(executable: executable) do |server|
       next unless require_program_support(LibTmux.method(:run_program), server: server)
 
       server.options(scope: :session).set("history-limit", 0)
+      server.run(["set-option", "-gw", "allow-set-title", "off"])
       neighbor = server.new_session(name: "neighbor", command: ["/bin/cat"])
       app = 'puts "retained café"; 55.times { puts "next line" }; exit 7'
       result = LibTmux.run_program([RbConfig.ruby, "-e", app], server: server, height: 8)
       assert_equal 7, result.exit_status
       assert_includes result.screen, "retained café"
+      refute_predicate result, :screen_truncated?
       assert_equal "0", neighbor.display("\#{history_limit}").text.chomp
       assert_equal "0", server.options(scope: :session).get("history-limit").raw
     end
@@ -986,6 +988,7 @@ class ProgramTest < Minitest::Test
       result = LibTmux.run_program(argv, executable: executable, timeout: 2)
       assert_equal 7, result.exit_status
       assert_includes result.screen, "FINAL MARKER"
+      refute_predicate result, :screen_truncated?
     end
     Async do
       next unless require_program_support(LibTmux::Async.method(:run_program))
@@ -993,6 +996,7 @@ class ProgramTest < Minitest::Test
       result = LibTmux::Async.run_program(argv, executable: executable, timeout: 2)
       assert_equal 7, result.exit_status
       assert_includes result.screen, "FINAL MARKER"
+      refute_predicate result, :screen_truncated?
     end.wait
   end
 
