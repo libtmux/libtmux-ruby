@@ -1301,12 +1301,12 @@ Successful waiters share that result. A result has `exit_status` or `signal`
 and `nil` for the other. `signal` is the signal's number, such as 15 for
 `SIGTERM`.
 
-The title can stay out of sight: a child that is still running writes without a
-pause or sets a title of its own, another client sets one, or the terminal's
-output is suspended. `wait` then returns the exit with the screen as it is. It
-does so one second after it first read the exit, or sooner when its deadline is
-near. The application's last output can be missing from that screen, so
-`screen_truncated?` is true.
+The title can come late, beside a child that writes without a pause, or stay
+out of sight: a child that is still running or another client sets a title of
+its own, or the terminal's output is suspended. `wait` then returns the exit
+with the screen as it is. It does so one second after it first read the exit,
+or sooner when its deadline is near. The application's last output can be
+missing from that screen, so `screen_truncated?` is true.
 
 `screen` captures the current terminal on demand. The capture combines
 rendered stdout and stderr, wraps at terminal width and retains up to 64 KiB

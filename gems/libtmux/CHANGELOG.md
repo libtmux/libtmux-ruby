@@ -34,14 +34,14 @@ in the [main changelog](../../CHANGELOG.md).
   made the start time out. (#259)
 - `Program#wait` returns the exit of an application also when tmux never shows
   the title that marks the end of its output: after an unfinished escape
-  sequence, while the terminal's output is suspended, beside a child that
-  writes without a pause, or when a child or another client sets a title.
-  Earlier releases knew the exit, ran to the deadline and raised
-  `DeadlineExceeded`. Without the title, the last output can be missing from
-  the result's screen, and `screen_truncated?` is true. (#259)
+  sequence, while the terminal's output is suspended, or when a child or
+  another client sets a title. Earlier releases knew the exit, ran to the
+  deadline and raised `DeadlineExceeded`. Without the title, the last output
+  can be missing from the result's screen, and `screen_truncated?` is true.
+  (#259)
 - A terminal program can signal its own process group, as `trap 'kill 0' EXIT`
   in a shell script does. Such a signal ended the library's supervisor, and
-  `wait` raised `OutcomeUnknown` in place of the exit, before. (#259)
+  `wait` raised `TargetNotFoundError` or `OutcomeUnknown` before. (#259)
 - A `Program#wait` that is running when its pane is removed or respawned
   raises `TargetNotFoundError`. Depending on timing, it raised
   `OutcomeUnknown` before. (#259)

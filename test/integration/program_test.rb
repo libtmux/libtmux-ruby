@@ -526,7 +526,7 @@ class ProgramTest < Minitest::Test
   def test_an_exit_is_returned_beside_a_child_that_writes_without_a_pause
     return unless require_program_support
 
-    # The terminal always has unread output, so tmux does not see its end.
+    # The terminal always has unread output, which the final title has to pass.
     script = "yes bg & child=$!; (sleep 8; kill -KILL $child) & sleep 0.3; exit 7"
     outcomes = {"core" => [], "Async" => []}
     check = lambda do |adapter, mod|
