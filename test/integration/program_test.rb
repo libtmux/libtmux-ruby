@@ -426,6 +426,21 @@ class ProgramTest < Minitest::Test
     assert_equal({"core" => "nil", "Async" => "nil"}, closed)
   end
 
+  def test_a_supervisor_ends_with_its_terminal
+    LibTmux::Server.start(executable: executable, timeout: 20) do |source|
+      next unless require_program_support(source.method(:start_program))
+
+      source.new_session(name: "witness", command: ["/bin/cat"], timeout: 20)
+      daemon_pid = source.program_support(timeout: 20).fetch(:pid)
+      source.start_program(["/bin/cat"], timeout: 20) do |program|
+        supervisor = program.instance_variable_get(:@pid)
+        Process.kill("KILL", daemon_pid)
+        # The handle is still open, so only the lost terminal can end it.
+        wait_until("the supervisor outlived its terminal") { !running?(supervisor) }
+      end
+    end
+  end
+
   def test_same_start_command_respawn_cannot_reuse_a_completed_generation
     LibTmux::Server.start(executable: executable) do |server|
       next unless require_program_support(server.method(:start_program))
@@ -1635,6 +1650,19 @@ class ProgramTest < Minitest::Test
       expected = {"replaced" => ["#{directory} /bin/other none"], "loader" => true}
       assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
     end
+  end
+
+  def test_the_launch_files_are_gone_before_the_program_starts
+    return unless require_program_support
+
+    # The supervisor's command names their directory.
+    script = "directory=$(ps -ww -o args= -p $PPID | tr ' ' '\\n' | grep libtmux-ruby-program-); " \
+      "echo \"named: ${directory:+yes}\"; ls -d \"$directory\" 2>/dev/null || echo gone"
+    seen = {}
+    check = ->(adapter, mod) { seen[adapter] = rows(mod.run_program(["/bin/sh", "-c", script], executable: executable, environment: {"SECRET" => "value"}, timeout: 30).screen) }
+    check.call("core", LibTmux)
+    Async { check.call("Async", LibTmux::Async) }.wait
+    assert_equal({"core" => ["named: yes", "gone"], "Async" => ["named: yes", "gone"]}, seen)
   end
 
   def test_a_ruby_variable_that_the_session_unsets_stays_unset
