@@ -318,12 +318,38 @@ module LibTmux
 
     def retire_pane
       if @pending_listener
-        cleanup = Internal::ServerOps.server_budget(@server, 0.5, nil)
-        claim_pending(cleanup)
-        retire_guarded_pane(@pending_target, pid: @pending_pid, **cleanup.options)
+        retire_pending_panes
       elsif @pid
         retire_guarded_pane(@pane.id)
       end
+    end
+
+    # Ends a start that failed. Its command may have given no pane ID, and a hook
+    # can have made another pane active, so this finds the panes by their key.
+    def retire_pending_panes
+      begin
+        # A command that was cancelled can still create its pane.
+        claim_pending(Internal::ServerOps.server_budget(@server, 0.5, nil))
+      rescue => unclaimed
+        # Without a helper, a pane that outlived it can still be there.
+      end
+      budget = Internal::ServerOps.server_budget(@server, 1.0, nil)
+      panes = created_panes(budget).each { |pane| retire_guarded_pane(pane, pid: nil, **budget.options) }
+      raise unclaimed if unclaimed && panes.empty?
+    end
+
+    def created_panes(budget)
+      marker = "libtmux-created-#{SecureRandom.hex(12)}"
+      found = []
+      3.times do
+        rows = Internal::ServerOps.execute_query(@server, [@names.fetch("list-panes"), "-a", "-F",
+          "#{marker}=#{created_here} \#{pane_id}"], **budget.options).stdout.lines(chomp: true)
+        # Other rows are a hook's text or were cut short.
+        complete = rows.filter_map { |row| /\A#{marker}=([01]) (%\d+)\z/.match(row)&.captures }
+        found |= complete.filter_map { |ours, pane| pane if ours == "1" }
+        break if complete.length == rows.length
+      end
+      found
     end
 
     def retire_preparation(**options)
@@ -371,23 +397,26 @@ module LibTmux
       if argv.sum { |argument| argument.bytesize + 1 } > 262_144
         raise ArgumentError, "program argv exceeds 256 KiB"
       end
-      @nonce = SecureRandom.hex(12).upcase
-      @final_title = "LIBTMUX-FINISHED-#{@nonce}"
+      # Only the helper's command has the key. The nonce is in the session's name,
+      # which a user's hook can put into the command of a pane that it opens.
+      @key = SecureRandom.hex(16)
+      nonce = SecureRandom.hex(12).upcase
+      @final_title = "LIBTMUX-FINISHED-#{nonce}"
       temporary_root = (Dir.tmpdir.bytesize <= 40) ? Dir.tmpdir : "/tmp"
       @directory = Dir.mktmpdir("libtmux-ruby-program-", temporary_root)
       write_launch_file("argv", argv)
       @names = Internal::ServerOps.builtin_spellings(@server, "if-shell", "display-message", "set-option", "kill-pane",
-        "capture-pane", "send-keys", "resize-window", budget: budget)
-      session_name = "program-#{@nonce}"
+        "capture-pane", "send-keys", "resize-window", "list-panes", budget: budget)
+      session_name = "program-#{nonce}"
       inherited = ruby_environment(["-g"], budget)
       # A grid created with zero history stays disabled even if the session's
       # history-limit increases. Set the limit before creating the real pane.
       # tmux drops a tenth of a full history at once, and a taller pane takes
       # rows back from it. This limit leaves more than history_lines after both.
-      setup, @prepare_peer, @prepare_pid = open_candidate("prepare", "=#{session_name}:", budget) do
+      setup, @prepare_peer, @prepare_pid = open_candidate("prepare", budget) do
         # update-environment can copy this process's variables to the session.
         names = inherited.keys | ENV.keys.map(&:b).grep(RUBY_VARIABLE)
-        @server.new_session(name: session_name, command: [*helper(names), "prepare", @nonce],
+        @server.new_session(name: session_name, command: helper(names, "prepare"),
           width: width, height: height, receipt: true, **budget.options)
       end
       @prepare_pane = setup.pane.id
@@ -396,8 +425,8 @@ module LibTmux
       # Only the program gets the caller's values. In the pane's environment they
       # would act on the supervisor too, and tmux would replace PATH.
       write_launch_file("environment", inherited.merge(environment).flatten)
-      receipt, @peer, @pid = open_candidate("owner", "=#{session_name}:=program", budget) do
-        setup.entity.new_window(name: "program", command: [*helper(inherited.keys), @final_title],
+      receipt, @peer, @pid = open_candidate("owner", budget) do
+        setup.entity.new_window(name: "program", command: helper(inherited.keys, @final_title),
           cwd: cwd, focus: true, receipt: true, **budget.options)
       end
       @pane, @window = receipt.pane, receipt.window
@@ -421,17 +450,17 @@ module LibTmux
 
     # Ruby reads its variables before the supervisor's first line, so env drops
     # them here. The supervisor gives them to the application.
-    def helper(names)
-      ["/usr/bin/env", *names.flat_map { |name| ["-u", name] }, RbConfig.ruby, "--disable=rubyopt,gems", CHILD, @directory]
+    def helper(names, title)
+      ["/usr/bin/env", *names.flat_map { |name| ["-u", name] }, RbConfig.ruby, "--disable=rubyopt,gems", CHILD, @directory, title, @key]
     end
 
     def ruby_environment(flags, budget)
       Internal::ServerOps.list_environment(@server, flags, **budget.options).select { |name, _| name.match?(RUBY_VARIABLE) }
     end
 
-    def open_candidate(name, target, budget)
+    def open_candidate(name, budget)
       path = File.join(@directory, "#{name}.sock")
-      @pending_target, @pending_listener = target, UNIXServer.new(path)
+      @pending_listener = UNIXServer.new(path)
       @pending_peer = @pending_pid = nil
       @handshake = +"".b
       begin
@@ -443,10 +472,9 @@ module LibTmux
         end
         raise
       end
-      @pending_target = receipt.pane.id
       claim_pending(budget)
-      guarded("set-option", ["-p", "-t", @pending_target, "remain-on-exit", "off"],
-        pane: @pending_target, pid: @pending_pid, **budget.options)
+      guarded("set-option", ["-p", "-t", receipt.pane.id, "remain-on-exit", "off"],
+        pane: receipt.pane.id, pid: @pending_pid, **budget.options)
       @pending_listener.close
       File.unlink(path)
       @pending_listener = nil
@@ -515,9 +543,9 @@ module LibTmux
       guarded_command(yes, pane: pane, pid: pid, window: window, **options)
     end
 
-    # New sessions run a supervisor whose startup command includes a fresh
-    # directory. That directory accepts one peer and one launch only.
-    def created_here = "\#{m:*#{@nonce}*,\#{pane_start_command}}"
+    # The whole command of a helper begins with env and ends with the key. In a
+    # command that only quotes it, other text comes first.
+    def created_here = "\#{m:/usr/bin/env *#{@key},\#{pane_start_command}}"
 
     def guarded_command(yes, pane: @pane.id, pid: @pid, window: nil, timeout: 5.0, cancel: nil, **options)
       budget = Internal::ServerOps.server_budget(@server, timeout, cancel)

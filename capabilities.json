@@ -140,6 +140,13 @@
           "flags": [
             "-t"
           ]
+        },
+        {
+          "command": "list-panes",
+          "flags": [
+            "-a",
+            "-F"
+          ]
         }
       ]
     },

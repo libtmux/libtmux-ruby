@@ -80,6 +80,8 @@ class ProgramTest < Minitest::Test
           assert_equal 0, program.wait(**allowed).exit_status
         end
         assert_equal 0, LibTmux.run_program(["/bin/true"], executable: recorder, **allowed).exit_status
+        daemon.run(["set-hook", "-g", "after-new-window", "run-shell 'exit 1'"])
+        assert_raises(LibTmux::CommandError) { server.start_program(["/bin/true"], **allowed) }
 
         names = daemon.run(["list-commands", "-F", "\#{command_list_name}"]).text.lines(chomp: true)
         sent = Hash.new { |commands, name| commands[name] = [] }
@@ -233,6 +235,11 @@ class ProgramTest < Minitest::Test
               outcomes["#{adapter}, #{label}"] = [cut.call(nil), seen.text == expected.text, seen.truncated?]
             end
           end
+          daemon.run(["set-option", "-g", "remain-on-exit", "on"])
+          daemon.run(["set-hook", "-g", "after-new-window", "run-shell 'exit 1'"])
+          cut.call([[/(?<=\}) \#\{pane_id\}\z/, ""]])
+          error = assert_raises(LibTmux::CommandError) { start.call(["/bin/true"], server: server, timeout: 20) }
+          outcomes["#{adapter}, failed start"] = [cut.call(nil), error.cleanup_errors.empty?, daemon.list_panes.one?]
         ensure
           server&.close
         end
@@ -240,7 +247,7 @@ class ProgramTest < Minitest::Test
       check.call("core", ->(argv, **options, &block) { LibTmux.start_program(argv, **options, &block) })
       Async { check.call("Async", ->(argv, **options, &block) { LibTmux::Async.start_program(argv, **options, &block) }) }.wait
     end
-    assert_equal %w[core Async].product(cuts.keys).to_h { |pair| [pair.join(", "), [0, true, true]] }, outcomes
+    assert_equal %w[core Async].product([*cuts.keys, "failed start"]).to_h { |pair| [pair.join(", "), [0, true, true]] }, outcomes
   end
 
   def test_a_hooks_text_does_not_hide_the_byte_limit
@@ -669,6 +676,87 @@ class ProgramTest < Minitest::Test
     expected = {"print" => [5, ["hello"]], "after-show-environment" => [5, ["hello"]]}
     failing.compact.each { |hook, command| expected[hook] = "LibTmux::CommandError: tmux #{command} failed and gave no reason, which a failing hook can cause" }
     assert_equal %w[core Async].product(expected.to_a).to_h { |adapter, (label, outcome)| ["#{adapter}, #{label}", outcome] }, outcomes
+  end
+
+  def test_a_failed_start_removes_its_pane_and_leaves_the_users
+    return unless require_program_support
+
+    hooks = ["new-session", "new-window"].product(["split-window -h 'sleep 60'", "link-window -s neighbor:logs"])
+    left = {}
+    check = lambda do |adapter, run|
+      LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        server.new_session(name: "neighbor", command: ["/bin/cat"]).new_window(name: "logs", command: ["/bin/cat"])
+        # tmux keeps the pane of each process that the cleanup only ends.
+        server.run(["set-option", "-g", "remain-on-exit", "on"])
+        hooks.each do |command, effect|
+          server.run(["set-hook", "-g", "after-#{command}", "#{effect} ; run-shell 'exit 1'"])
+          error = assert_raises(LibTmux::CommandError) { run.call(["/bin/true"], server: server, timeout: 20) }
+          assert_match(/\Atmux #{command} failed/, error.message)
+          server.run(["set-hook", "-gu", "after-#{command}"])
+          commands = server.run(["list-panes", "-a", "-F", "\#{pane_start_command}"]).text.lines(chomp: true)
+          left["#{adapter}, #{command}, #{effect}"] = [error.cleanup_errors, commands.grep(/program_child/).length, commands.grep(/sleep 60/).length]
+          server.run(["kill-session", "-a", "-t", "=neighbor"])
+        end
+      end
+    end
+    check.call("core", LibTmux.method(:run_program))
+    Async { check.call("Async", LibTmux::Async.method(:run_program)) }.wait
+    expected = %w[core Async].product(hooks).to_h do |adapter, (command, effect)|
+      ["#{adapter}, #{command}, #{effect}", [[], 0, effect.start_with?("split-window") ? 1 : 0]]
+    end
+    assert_equal expected, left
+  end
+
+  def test_a_pane_that_a_users_hook_names_after_the_program_survives
+    return unless require_program_support
+
+    # Each hook opens a pane whose command holds the new session's name, and
+    # that of the program's own pane.
+    tmux = Shellwords.escape(executable)
+    watch = "echo watching \#{session_name} ; echo \#{pane_start_command} ; sleep 60"
+    # A slow hook that prints would end a tmux 3.7 server when its client goes.
+    endings = {"prints" => "echo opened", "is slow" => "sleep 2", "fails" => "exit 1"}
+    outcomes = {}
+    check = lambda do |adapter, start|
+      LibTmux::Server.start(executable: executable, timeout: 20) do |server|
+        server.new_session(name: "neighbor", command: ["/bin/cat"])
+        # A pane that only ended would still be listed.
+        server.run(["set-option", "-g", "remain-on-exit", "on"])
+        commands = -> { server.run(["list-panes", "-a", "-F", "\#{pane_dead} \#{pane_start_command}"]).text.lines(chomp: true) }
+        %w[after-new-session after-new-window].product(endings.to_a).each do |hook, (label, ending)|
+          open = "#{tmux} -S #{Shellwords.escape(server.endpoint.socket_path)} split-window -d -t =neighbor: '#{watch}'"
+          server.run(["set-hook", "-g", hook, "run-shell #{LibTmux::Internal::ServerOps.tmux_command(["#{open}; #{ending}"])}"])
+          token = LibTmux::Cancellation.new
+          begin
+            # A caller that gives up during the slow hook has no reply to use.
+            canceller = Thread.new do
+              wait_until("the hook did not run") { commands.call.any? { |command| command.include?("watching") } }
+              token.cancel if label == "is slow"
+            end
+            start.call(["/bin/cat"], server: server, timeout: 20, cancel: token).close
+            outcome = "started"
+          rescue LibTmux::Error => error
+            outcome = error.class
+          end
+          canceller.value
+          seen = commands.call
+          users, others = seen.partition { |command| command.include?("watching") }
+          assert users.all? { |command| command.match?(/\A0 .*program-\h{24}.*program_child/) }, users.inspect
+          outcomes["#{adapter}, #{hook} #{label}"] = [outcome, users.length, others.grep(/program_child/).length]
+        ensure
+          token&.close
+          server.run(["set-hook", "-gu", hook])
+          server.run(["kill-pane", "-a", "-t", "=neighbor:0.0"])
+        end
+      end
+    end
+    check.call("core", LibTmux.method(:start_program))
+    Async { check.call("Async", LibTmux::Async.method(:start_program)) }.wait
+    ends = {"prints" => "started", "is slow" => LibTmux::Cancelled, "fails" => LibTmux::CommandError}
+    expected = %w[core Async].product(%w[after-new-session after-new-window], ends.to_a).to_h do |adapter, hook, (label, outcome)|
+      ["#{adapter}, #{hook} #{label}", [outcome, 1, 0]]
+    end
+    assert_equal expected, outcomes
   end
 
   def test_closing_ends_a_program_that_left_its_process_group
