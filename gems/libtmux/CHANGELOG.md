@@ -59,9 +59,8 @@ in the [main changelog](../../CHANGELOG.md).
   before. (#259)
 - `Program::Result#screen_truncated?` and `Program::Screen#truncated?` are also
   true when rows scrolled out of the configured history. They covered only the
-  64 KiB cap before, and missed it when a hook printed a long text after the
-  screen. A screen now holds the full `history_lines` above the visible rows,
-  where tmux dropped a tenth of them at a time before. (#259)
+  64 KiB cap before. A screen now holds the full `history_lines` above the
+  visible rows, where tmux dropped a tenth of them at a time before. (#259)
 - A program's screen is read again when tmux ran out of time for the reply,
   which happens on a busy machine. (#259)
 - A start that fails removes its pane also when a hook has made another pane
